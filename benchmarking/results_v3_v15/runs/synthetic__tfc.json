@@ -1,0 +1,93 @@
+{
+  "dataset": "synthetic",
+  "model": "tfc",
+  "num_channels": 12,
+  "context_len": 336,
+  "pretrain": {
+    "final_loss": 5.100152015686035,
+    "mean_loss": 5.488631682753563,
+    "steps": 1000,
+    "train_seconds": 39.460534458004986,
+    "step_ms": 39.460534458004986,
+    "peak_vram_mb": 219.31884765625,
+    "num_params": 671616,
+    "trainable_params": 671616
+  },
+  "track_a": {
+    "ood_var_r2": -0.006535818819919214,
+    "ood_var_raw_r2": -0.0418997459201479,
+    "hidden_channels_count": 3,
+    "global_effective_rank": 16.167682647705078,
+    "global_participation_ratio": 9.422884941101074,
+    "synthetic_state_r2": {
+      "s_slow": -0.38743689812244164,
+      "s_osc": -0.24300114149232588,
+      "s_fast": -0.17855888155584565
+    },
+    "synthetic_regime_acc": 0.37065637065637064
+  },
+  "track_b": {
+    "linear_probe": {
+      "96": {
+        "mse": 2.861492704370208,
+        "mae": 1.3174236276335876
+      },
+      "192": {
+        "mse": 2.903007433740426,
+        "mae": 1.3256076757595687
+      },
+      "336": {
+        "mse": 2.974058014004253,
+        "mae": 1.3407076542501415
+      },
+      "720": {
+        "mse": 3.0756248453742425,
+        "mae": 1.3654997885996984
+      }
+    },
+    "finetune": {
+      "96": {
+        "mse": 2.838846009391145,
+        "mae": 1.312099372173626
+      },
+      "192": {
+        "mse": 2.964869177533496,
+        "mae": 1.3387708691514657
+      },
+      "336": {
+        "mse": 3.047363779341822,
+        "mae": 1.3619691866424897
+      },
+      "720": {
+        "mse": 3.128400292504873,
+        "mae": 1.3773987618107186
+      }
+    }
+  },
+  "track_c": {
+    "blackout_30pct": {
+      "mse": 0.5159030774319612,
+      "r2": -0.003034641466547577,
+      "dead_channels": 4,
+      "alpha": 10000.0
+    },
+    "blackout_50pct": {
+      "mse": 0.4646245309832505,
+      "r2": -0.0039860085847578134,
+      "dead_channels": 6,
+      "alpha": 10000.0
+    }
+  },
+  "track_d": {
+    "anomaly": {
+      "total_auroc": 0.4943695068359375,
+      "total_ap": 0.4982292141066864
+    },
+    "counterfactual": {
+      "descendant_response": 0.0,
+      "non_descendant_response": 0.0,
+      "causal_discrimination_ratio": 0.0
+    }
+  },
+  "elapsed_seconds": 124.08810702899791
+}

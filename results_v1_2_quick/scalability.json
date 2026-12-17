@@ -1,0 +1,37 @@
+{
+  "device": "cpu",
+  "quick": true,
+  "batch_size": 1,
+  "seq_len": 128,
+  "patch_len": 8,
+  "patches": 16,
+  "d_model": 128,
+  "top_k": 8,
+  "lag_window": 3,
+  "rows": [
+    {
+      "channels": 12,
+      "method": "sparse",
+      "step_ms": 11.076668997702654,
+      "peak_cuda_allocated_mib": null
+    },
+    {
+      "channels": 12,
+      "method": "dense",
+      "step_ms": 1.6245859951595776,
+      "peak_cuda_allocated_mib": null
+    },
+    {
+      "channels": 21,
+      "method": "sparse",
+      "step_ms": 13.49307499913266,
+      "peak_cuda_allocated_mib": null
+    },
+    {
+      "channels": 21,
+      "method": "dense",
+      "step_ms": 3.1394469988299534,
+      "peak_cuda_allocated_mib": null
+    }
+  ]
+}

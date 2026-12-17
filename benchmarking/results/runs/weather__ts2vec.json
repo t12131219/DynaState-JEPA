@@ -1,0 +1,40 @@
+{
+  "dataset": "weather",
+  "model": "ts2vec",
+  "num_channels": 21,
+  "pretrain": {
+    "final_loss": 0.4457300007343292,
+    "mean_loss": 0.7079857398569583,
+    "steps": 400,
+    "train_seconds": 17.49293105899983,
+    "step_ms": 43.73232764749957,
+    "peak_vram_mb": 253.87109375,
+    "num_params": 330752,
+    "trainable_params": 330752
+  },
+  "track_a": {
+    "ood_var_r2": -0.19327350848026512,
+    "hidden_channels_count": 5,
+    "global_effective_rank": 24.32505989074707,
+    "global_participation_ratio": 14.658037185668945
+  },
+  "track_b": {
+    "96": {
+      "mse": 0.17541509519809137,
+      "mae": 0.2297888401324156
+    },
+    "192": {
+      "mse": 0.21851023605891637,
+      "mae": 0.2673465335179889
+    },
+    "336": {
+      "mse": 0.27387908761103047,
+      "mae": 0.30619096143265523
+    },
+    "720": {
+      "mse": 0.362008705340996,
+      "mae": 0.3606087982339203
+    }
+  },
+  "elapsed_seconds": 24.473295588999918
+}

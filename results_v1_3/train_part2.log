@@ -1,0 +1,16 @@
+Already completed: 4
+Running v1_3_slot_scaling / electricity / ci_patch_jepa
+Done v1_3_slot_scaling / electricity / ci_patch_jepa (5/11)
+Running v1_3_slot_scaling / electricity / slots_1
+Done v1_3_slot_scaling / electricity / slots_1 (6/11)
+Running v1_3_slot_scaling / electricity / slots_8
+Done v1_3_slot_scaling / electricity / slots_8 (7/11)
+Running v1_3_slot_scaling / weather / slots_1
+Done v1_3_slot_scaling / weather / slots_1 (8/11)
+Running v1_3_slot_scaling / weather / slots_4
+Done v1_3_slot_scaling / weather / slots_4 (9/11)
+Running v1_3_synthetic / synthetic / slots_1
+Done v1_3_synthetic / synthetic / slots_1 (10/11)
+Running v1_3_synthetic / synthetic / slots_4
+Done v1_3_synthetic / synthetic / slots_4 (11/11)
+ALL_V1_3_DONE

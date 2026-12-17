@@ -1,0 +1,46 @@
+{
+  "dataset": "synthetic",
+  "model": "ts2vec",
+  "num_channels": 12,
+  "pretrain": {
+    "final_loss": 0.21840371191501617,
+    "mean_loss": 0.46820911910384894,
+    "steps": 400,
+    "train_seconds": 21.773599818999855,
+    "step_ms": 54.433999547499646,
+    "peak_vram_mb": 253.013671875,
+    "num_params": 330176,
+    "trainable_params": 330176
+  },
+  "track_a": {
+    "ood_var_r2": 0.6116924882326482,
+    "hidden_channels_count": 3,
+    "global_effective_rank": 26.76399803161621,
+    "global_participation_ratio": 17.862140655517578,
+    "synthetic_state_r2": {
+      "s_slow": 0.6744313432426269,
+      "s_osc": 0.9201756495558379,
+      "s_fast": 0.8091547465534359
+    },
+    "synthetic_regime_acc": 0.8245614035087719
+  },
+  "track_b": {
+    "96": {
+      "mse": 2.5804246864427527,
+      "mae": 1.250748692482625
+    },
+    "192": {
+      "mse": 2.7753410230674636,
+      "mae": 1.2988264143636763
+    },
+    "336": {
+      "mse": 2.8196074681792456,
+      "mae": 1.3118949694511217
+    },
+    "720": {
+      "mse": 2.859151596257716,
+      "mae": 1.3244056995822946
+    }
+  },
+  "elapsed_seconds": 31.57602050799983
+}

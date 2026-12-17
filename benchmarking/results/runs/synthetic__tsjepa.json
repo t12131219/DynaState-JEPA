@@ -1,0 +1,46 @@
+{
+  "dataset": "synthetic",
+  "model": "tsjepa",
+  "num_channels": 12,
+  "pretrain": {
+    "final_loss": 0.005119014997035265,
+    "mean_loss": 0.02419773826492019,
+    "steps": 400,
+    "train_seconds": 9.832523691999995,
+    "step_ms": 24.581309229999988,
+    "peak_vram_mb": 393.58251953125,
+    "num_params": 913408,
+    "trainable_params": 498560
+  },
+  "track_a": {
+    "ood_var_r2": -0.025941707068671455,
+    "hidden_channels_count": 3,
+    "global_effective_rank": 2.361745834350586,
+    "global_participation_ratio": 1.4434641599655151,
+    "synthetic_state_r2": {
+      "s_slow": -0.10642271405715342,
+      "s_osc": 0.32176272328214994,
+      "s_fast": 0.06784463813273234
+    },
+    "synthetic_regime_acc": 0.3719298245614035
+  },
+  "track_b": {
+    "96": {
+      "mse": 2.793375046776231,
+      "mae": 1.305816431942149
+    },
+    "192": {
+      "mse": 2.9623289168050824,
+      "mae": 1.3412122753610638
+    },
+    "336": {
+      "mse": 3.0374288544210417,
+      "mae": 1.3556303714415288
+    },
+    "720": {
+      "mse": 3.169982059257775,
+      "mae": 1.3849679162586064
+    }
+  },
+  "elapsed_seconds": 17.59119304700016
+}

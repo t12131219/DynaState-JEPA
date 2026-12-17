@@ -1,0 +1,24 @@
+dataset: ETTh2.csv
+seed: 42
+length: 12000
+batch_size: 128
+epochs: 20
+lr: 0.001
+eval_stride: 8
+probe_epochs: 20
+pred_len: 24
+model:
+  n_slots: 1
+  seq_len: 128
+  patch_len: 4
+  d_model: 128
+  d_slow: 48
+  d_fast: 80
+  d_pred: 64
+  n_heads: 4
+  top_k: 4
+  lag_window: 3
+  causal_lag: true
+  sig_weight: 0.05
+  sig_grad_scale: 0.25
+  sig_slices: 128

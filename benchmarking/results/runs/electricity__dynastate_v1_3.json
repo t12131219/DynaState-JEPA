@@ -1,0 +1,40 @@
+{
+  "dataset": "electricity",
+  "model": "dynastate_v1_3",
+  "num_channels": 321,
+  "pretrain": {
+    "final_loss": 0.11900635063648224,
+    "mean_loss": 0.36740556413928666,
+    "steps": 300,
+    "train_seconds": 191.67356120699992,
+    "step_ms": 638.9118706899998,
+    "peak_vram_mb": 8756.525390625,
+    "num_params": 1070972,
+    "trainable_params": 611464
+  },
+  "track_a": {
+    "ood_var_r2": 0.3060148663086024,
+    "hidden_channels_count": 80,
+    "global_effective_rank": 2.8899528980255127,
+    "global_participation_ratio": 2.035766839981079
+  },
+  "track_b": {
+    "96": {
+      "mse": 0.36582876861033536,
+      "mae": 0.44368516387886636
+    },
+    "192": {
+      "mse": 0.3772959928687529,
+      "mae": 0.45111867060253635
+    },
+    "336": {
+      "mse": 0.3983694477474596,
+      "mae": 0.46411527807113767
+    },
+    "720": {
+      "mse": 0.44265752140730463,
+      "mae": 0.4876059675101138
+    }
+  },
+  "elapsed_seconds": 247.33151617
+}

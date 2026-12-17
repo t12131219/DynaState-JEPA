@@ -1,0 +1,40 @@
+{
+  "dataset": "ETTh1",
+  "model": "dynastate_v1_3",
+  "num_channels": 7,
+  "pretrain": {
+    "final_loss": 0.14615318179130554,
+    "mean_loss": 0.36447676111012695,
+    "steps": 400,
+    "train_seconds": 79.91971112500005,
+    "step_ms": 199.79927781250012,
+    "peak_vram_mb": 417.9521484375,
+    "num_params": 1070972,
+    "trainable_params": 611464
+  },
+  "track_a": {
+    "ood_var_r2": -0.5325128011122955,
+    "hidden_channels_count": 2,
+    "global_effective_rank": 5.696450233459473,
+    "global_participation_ratio": 3.267637252807617
+  },
+  "track_b": {
+    "96": {
+      "mse": 0.5089010791861134,
+      "mae": 0.49809866240530304
+    },
+    "192": {
+      "mse": 0.5567138209487452,
+      "mae": 0.5327449363719505
+    },
+    "336": {
+      "mse": 0.5966136170377242,
+      "mae": 0.5608659601535927
+    },
+    "720": {
+      "mse": 0.7074994386761965,
+      "mae": 0.6268607367386664
+    }
+  },
+  "elapsed_seconds": 87.79052736400013
+}

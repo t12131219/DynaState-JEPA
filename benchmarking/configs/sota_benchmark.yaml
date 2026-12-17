@@ -1,0 +1,101 @@
+# Top-Venue Standard LTSF Aligned SOTA Benchmarking Configuration (v2)
+# Protocol:
+#   - Lookback L = 336, patch_len = 12 (28 patches), horizons H in {96, 192, 336, 720}
+#   - ETTh1/ETTh2: 12 / 4 / 4 month split; others: 70 / 10 / 20 split
+#   - Test evaluation: stride = 1 FULL test split (zero subsampling)
+#   - Dual Track B protocols: Frozen Linear Probing (Flatten-Head / Ridge) + End-to-End Fine-Tuning
+seed: 42
+context_len: 336
+horizons: [96, 192, 336, 720]
+
+datasets:
+  - ETTh1
+  - ETTh2
+  - weather
+  - electricity
+  - traffic
+  - synthetic
+
+ssl_models:
+  - dynastate_v1_3
+  - dynastate_v1_4
+  - ts2vec
+  - tfc
+  - shufflemtm
+  - tsjepa
+
+include_dlinear: true
+run_finetune: true
+
+training:
+  batch_size: 64
+  pretrain_steps: 600
+  high_channel_steps: 400
+  probe_epochs: 10
+  freeze_epochs: 2
+  finetune_epochs: 5
+  lr: 0.001
+
+model_configs:
+  dynastate_v1_3:
+    n_slots: 4
+    patch_len: 12
+    d_model: 128
+    d_slow: 48
+    d_fast: 80
+    d_pred: 64
+    n_heads: 4
+    top_k: 4
+    lag_window: 3
+    causal_lag: true
+    sig_weight: 0.05
+    sig_grad_scale: 0.25
+    sig_slices: 128
+    use_freq_residual: false
+  dynastate_v1_4:
+    n_slots: 4
+    patch_len: 12
+    d_model: 128
+    d_slow: 48
+    d_fast: 80
+    d_pred: 64
+    n_heads: 4
+    top_k: 4
+    lag_window: 3
+    causal_lag: true
+    sig_weight: 0.05
+    sig_grad_scale: 0.25
+    sig_slices: 128
+    use_freq_residual: true
+  ts2vec:
+    output_dims: 320
+    hidden_dims: 64
+    depth: 10
+  tfc:
+    d_model: 128
+    patch_len: 12
+    n_heads: 4
+    n_layers: 2
+    lambda_tf: 0.2
+    max_train_channels: 32
+    chunk_size: 64
+  shufflemtm:
+    patch_len: 12
+    d_model: 128
+    n_heads: 4
+    e_layers: 3
+    d_layers: 1
+    d_ff: 256
+    mask_ratio: 0.4
+    max_train_channels: 32
+    chunk_size: 64
+  tsjepa:
+    patch_len: 12
+    d_model: 128
+    d_pred: 64
+    n_heads: 4
+    e_layers: 3
+    pred_layers: 2
+    mask_ratio: 0.4
+    max_train_channels: 32
+    chunk_size: 64

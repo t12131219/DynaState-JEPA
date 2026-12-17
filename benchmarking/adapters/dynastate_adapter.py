@@ -1,0 +1,161 @@
+"""DynaState-JEPA v1.3, v1.4, and v1.5 adapters (100% fair encoder-only readouts, zero raw shortcuts)."""
+
+from __future__ import annotations
+
+import math
+from typing import Any, Dict, List, Optional, Tuple
+
+import torch
+from torch.nn import functional as F
+
+from dynastate_jepa.models.baselines import build_model
+
+from .base import SSLAdapter, subsample_channels
+
+
+def _cosine_anneal(start: float, end: float, progress: float) -> float:
+    return end + (start - end) * (1.0 + math.cos(math.pi * progress)) / 2.0
+
+
+class DynaStateAdapter(SSLAdapter):
+    """Adapter for DynaState-JEPA v1.3 (Competitive Multi-Slot PMA + Causal Lag Graph + SIGReg)."""
+
+    name = "dynastate_v1_3"
+    forecast_mode = "per_channel"
+    default_use_freq_residual = False
+    default_v15_mode = False
+
+    def __init__(
+        self,
+        num_channels: int,
+        context_len: int = 336,
+        config: Optional[Dict[str, Any]] = None,
+        seed: int = 42,
+    ) -> None:
+        super().__init__(num_channels=num_channels, context_len=context_len, config=config, seed=seed)
+        default_patch = 12 if context_len % 12 == 0 else 4
+        v15 = bool(self.config.get("v15_mode", self.default_v15_mode))
+        self.v15_mode = v15
+        self.max_train_channels = int(self.config.get("max_train_channels", 64 if v15 else 0))
+        self.ema_start = float(self.config.get("ema_start", 0.985 if v15 else 0.996))
+        self.ema_end = float(self.config.get("ema_end", 0.999 if v15 else 0.9999))
+        model_cfg = {
+            "n_slots": int(self.config.get("n_slots", 4)),
+            "seq_len": int(context_len),
+            "patch_len": int(self.config.get("patch_len", default_patch)),
+            "d_model": int(self.config.get("d_model", 128)),
+            "d_slow": int(self.config.get("d_slow", 48)),
+            "d_fast": int(self.config.get("d_fast", 80)),
+            "d_pred": int(self.config.get("d_pred", 64)),
+            "n_heads": int(self.config.get("n_heads", 4)),
+            "top_k": int(self.config.get("top_k", 4)),
+            "lag_window": int(self.config.get("lag_window", 3)),
+            "causal_lag": bool(self.config.get("causal_lag", True)),
+            "sig_weight": float(self.config.get("sig_weight", 0.05)),
+            "sig_grad_scale": float(self.config.get("sig_grad_scale", 0.25)),
+            "sig_slices": int(self.config.get("sig_slices", 128)),
+            "use_freq_residual": bool(self.config.get("use_freq_residual", self.default_use_freq_residual)),
+            "v15_mode": v15,
+        }
+        torch.manual_seed(self.seed)
+        self.model = build_model("dynastate_mvp", **model_cfg)
+        self.base_sig = float(self.model.sig_weight)
+        self._last_ema = self.ema_start
+
+    def backbone_parameters(self):
+        return [p for p in self.model.encoder.parameters() if p.requires_grad]
+
+    def pretrain_step(self, x: torch.Tensor, step: int, total_steps: int) -> torch.Tensor:
+        if self.max_train_channels > 0:
+            x = subsample_channels(x, self.max_train_channels)
+        fraction = step / max(1, total_steps - 1)
+        warmup = max(1, total_steps // 5)
+        eff_sig = self.base_sig * min(1.0, (step + 1) / warmup)
+        tau = _cosine_anneal(1.0, 0.1, fraction)
+        rec = _cosine_anneal(0.5, 0.05, fraction)
+        self._last_ema = _cosine_anneal(self.ema_start, self.ema_end, fraction)
+        losses, _ = self.model.forward_pretrain(
+            x,
+            tau_s=tau,
+            rec_weight=rec,
+            return_graph=False,
+            sig_weight=eff_sig,
+        )
+        return losses["loss"]
+
+    def on_step_end(self, step: int, total_steps: int) -> None:
+        self.model.update_ema(self._last_ema)
+
+    def encode_for_forecast(
+        self,
+        x: torch.Tensor,
+    ) -> Tuple[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
+        # Strictly encoder-only Flatten-Patch + state readout (zero unfair raw_norm shortcut).
+        rep = self.model.encode(x, visible=None, graphs=False)
+        c = x.size(-1)
+        flat_patches = rep["h_L2"].flatten(2)  # [B, C, P * d_model]
+        state_ctx = rep["S_L3"][:, -1].unsqueeze(1).expand(-1, c, -1)  # [B, C, d_slow]
+        features = torch.cat((flat_patches, state_ctx), dim=-1)
+        return features, rep["norm_stats"]
+
+    @torch.no_grad()
+    def encode(
+        self,
+        x: torch.Tensor,
+        visible_idx: Optional[List[int]] = None,
+    ) -> Dict[str, torch.Tensor]:
+        self.model.eval()
+        x = x.to(self.device)
+        b, l, c = x.shape
+        p = l // self.model.patch_len
+        visible = None
+        if visible_idx is not None:
+            visible = torch.zeros((b, c, p), device=self.device, dtype=torch.bool)
+            visible[:, visible_idx, :] = True
+
+        rep = self.model.encode(x, visible=visible, graphs=False)
+        if self.v15_mode:
+            # v1.5 compact dual-timescale global_repr: z_slow (S_L3 + S_global) + instantaneous z_fast[-1]
+            s_last = F.layer_norm(rep["S_L3"][:, -1].float(), (self.model.d_slow,))
+            s_glob = F.layer_norm(rep["S_global"].float(), (self.model.d_slow,))
+            if visible_idx is not None:
+                z_fast_last = rep["z_fast"][:, visible_idx, -1, :].mean(dim=1).float()
+            else:
+                z_fast_last = rep["z_fast"][:, :, -1, :].mean(dim=1).float()
+            z_fast_last = F.layer_norm(z_fast_last, (self.model.d_fast,))
+            global_repr = torch.cat((s_last, s_glob, z_fast_last), dim=-1)
+        else:
+            slots = rep.get("S_L3_slots")
+            if slots is not None and slots.size(-2) > 1:
+                global_repr = torch.cat(
+                    (slots[:, -1].flatten(-2), rep["S_global_slots"].flatten(-2)),
+                    dim=-1,
+                )
+            else:
+                global_repr = torch.cat((rep["S_L3"][:, -1], rep["S_global"]), dim=-1)
+
+        flat_patches = rep["h_L2"].flatten(2)
+        state_ctx = rep["S_L3"][:, -1].unsqueeze(1).expand(-1, c, -1)
+        channel_repr = torch.cat((flat_patches, state_ctx), dim=-1)
+
+        return {
+            "global_repr": global_repr.float(),
+            "channel_repr": channel_repr.float(),
+            "norm_stats": tuple(s.float() for s in rep["norm_stats"]),
+        }
+
+
+class DynaStateV14Adapter(DynaStateAdapter):
+    """DynaState-JEPA v1.4 (fair encoder-only readout, raw_norm shortcut removed)."""
+
+    name = "dynastate_v1_4"
+    default_use_freq_residual = True
+    default_v15_mode = False
+
+
+class DynaStateV15Adapter(DynaStateAdapter):
+    """DynaState-JEPA v1.5: 25% proportional masking + fast spectra + AC spectral residual + perm-equivariant."""
+
+    name = "dynastate_v1_5"
+    default_use_freq_residual = True
+    default_v15_mode = True

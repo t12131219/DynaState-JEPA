@@ -1,0 +1,154 @@
+[SOTA LTSF v2] device=cuda L=336 quick=False resume=True finetune=True
+[SOTA LTSF v2] datasets=['ETTh1', 'ETTh2', 'weather', 'electricity', 'traffic', 'synthetic'] models=['dynastate_v1_3', 'ts2vec', 'tfc', 'shufflemtm', 'tsjepa', 'dlinear'] horizons=[96, 192, 336, 720]
+  [RUN] ETTh1 / dlinear (L=336, horizons=[96, 192, 336, 720])
+  [DONE] ETTh1 / dlinear in 39.3s | H=96: MSE=0.3506, H=192: MSE=0.3781, H=336: MSE=0.3982, H=720: MSE=0.4423
+  [RUN] ETTh1 (C=7, L=336) / dynastate_v1_3 (steps=1000)
+[SOTA LTSF v2] device=cuda L=336 quick=False resume=True finetune=True
+[SOTA LTSF v2] datasets=['ETTh1', 'ETTh2', 'weather', 'electricity', 'traffic', 'synthetic'] models=['dynastate_v1_3', 'ts2vec', 'tfc', 'shufflemtm', 'tsjepa', 'dlinear'] horizons=[96, 192, 336, 720]
+  [RESUME] ETTh1 / dlinear
+  [RUN] ETTh1 (C=7, L=336) / dynastate_v1_3 (steps=600)
+  [DONE] ETTh1 / dynastate_v1_3 in 376.0s | OOD=-10.2458 | LP: H=96:0.3704, H=192:0.4102, H=336:0.4385, H=720:0.4985 | FT: H=96:0.3869, H=192:0.4355, H=336:0.4454, H=720:0.5736
+  [RUN] ETTh1 (C=7, L=336) / ts2vec (steps=600)
+  [DONE] ETTh1 / ts2vec in 69.1s | OOD=-6.3870 | LP: H=96:0.4393, H=192:0.4917, H=336:0.5759, H=720:0.7355 | FT: H=96:0.4139, H=192:0.4882, H=336:0.5615, H=720:0.7274
+  [RUN] ETTh1 (C=7, L=336) / tfc (steps=600)
+  [DONE] ETTh1 / tfc in 70.6s | OOD=-4.9458 | LP: H=96:0.3947, H=192:0.4456, H=336:0.4694, H=720:0.5616 | FT: H=96:0.4075, H=192:0.4519, H=336:0.5115, H=720:0.5830
+  [RUN] ETTh1 (C=7, L=336) / shufflemtm (steps=600)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] ETTh1 / shufflemtm in 57.9s | OOD=-4.8297 | LP: H=96:0.3615, H=192:0.3966, H=336:0.4133, H=720:0.4663 | FT: H=96:0.3817, H=192:0.3973, H=336:0.4128, H=720:0.4747
+  [RUN] ETTh1 (C=7, L=336) / tsjepa (steps=600)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] ETTh1 / tsjepa in 56.6s | OOD=-6.0781 | LP: H=96:0.3578, H=192:0.3858, H=336:0.4020, H=720:0.4538 | FT: H=96:0.3698, H=192:0.3993, H=336:0.4043, H=720:0.4659
+  [RUN] ETTh2 / dlinear (L=336, horizons=[96, 192, 336, 720])
+  [DONE] ETTh2 / dlinear in 24.9s | H=96: MSE=0.2410, H=192: MSE=0.2783, H=336: MSE=0.3079, H=720: MSE=0.3985
+  [RUN] ETTh2 (C=7, L=336) / dynastate_v1_3 (steps=600)
+  [DONE] ETTh2 / dynastate_v1_3 in 374.3s | OOD=-7.5531 | LP: H=96:0.2589, H=192:0.3370, H=336:0.3689, H=720:0.4399 | FT: H=96:0.2506, H=192:0.3075, H=336:0.3611, H=720:0.4562
+  [RUN] ETTh2 (C=7, L=336) / ts2vec (steps=600)
+  [DONE] ETTh2 / ts2vec in 60.3s | OOD=-8.0866 | LP: H=96:2.9134, H=192:6.1108, H=336:24.9802, H=720:77.4349 | FT: H=96:0.3113, H=192:0.3521, H=336:0.3682, H=720:0.4942
+  [RUN] ETTh2 (C=7, L=336) / tfc (steps=600)
+  [DONE] ETTh2 / tfc in 72.9s | OOD=-8.8267 | LP: H=96:0.3037, H=192:0.3556, H=336:0.3715, H=720:0.4464 | FT: H=96:0.2976, H=192:0.3471, H=336:0.3528, H=720:0.4491
+  [RUN] ETTh2 (C=7, L=336) / shufflemtm (steps=600)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] ETTh2 / shufflemtm in 58.6s | OOD=-9.1905 | LP: H=96:0.2546, H=192:0.3029, H=336:0.3297, H=720:0.4320 | FT: H=96:0.2606, H=192:0.3212, H=336:0.3217, H=720:0.4280
+  [RUN] ETTh2 (C=7, L=336) / tsjepa (steps=600)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] ETTh2 / tsjepa in 54.4s | OOD=-9.4256 | LP: H=96:0.2451, H=192:0.2875, H=336:0.3148, H=720:0.4406 | FT: H=96:0.2549, H=192:0.3018, H=336:0.3372, H=720:0.4199
+  [RUN] weather / dlinear (L=336, horizons=[96, 192, 336, 720])
+  [DONE] weather / dlinear in 72.6s | H=96: MSE=0.1704, H=192: MSE=0.2118, H=336: MSE=0.2593, H=720: MSE=0.3339
+  [RUN] weather (C=21, L=336) / dynastate_v1_3 (steps=600)
+  [DONE] weather / dynastate_v1_3 in 424.3s | OOD=0.0585 | LP: H=96:0.1574, H=192:0.1995, H=336:0.2490, H=720:0.3240 | FT: H=96:0.1518, H=192:0.1938, H=336:0.2451, H=720:0.3202
+  [RUN] weather (C=21, L=336) / ts2vec (steps=600)
+  [DONE] weather / ts2vec in 72.6s | OOD=-0.1494 | LP: H=96:8.3680, H=192:15.3134, H=336:23.0210, H=720:22.8175 | FT: H=96:0.1563, H=192:0.2022, H=336:0.2539, H=720:0.3399
+  [RUN] weather (C=21, L=336) / tfc (steps=600)
+  [DONE] weather / tfc in 98.3s | OOD=-0.3367 | LP: H=96:0.1644, H=192:0.2075, H=336:0.2582, H=720:0.3323 | FT: H=96:0.1574, H=192:0.1998, H=336:0.2533, H=720:0.3294
+  [RUN] weather (C=21, L=336) / shufflemtm (steps=600)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] weather / shufflemtm in 88.0s | OOD=-0.2284 | LP: H=96:0.1633, H=192:0.2054, H=336:0.2542, H=720:0.3279 | FT: H=96:0.1526, H=192:0.1946, H=336:0.2459, H=720:0.3215
+  [RUN] weather (C=21, L=336) / tsjepa (steps=600)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] weather / tsjepa in 83.9s | OOD=-0.2668 | LP: H=96:0.1653, H=192:0.2065, H=336:0.2548, H=720:0.3278 | FT: H=96:0.1569, H=192:0.1996, H=336:0.2498, H=720:0.3251
+  [RUN] electricity / dlinear (L=336, horizons=[96, 192, 336, 720])
+  [DONE] electricity / dlinear in 143.3s | H=96: MSE=0.1291, H=192: MSE=0.1454, H=336: MSE=0.1656, H=720: MSE=0.2097
+  [RUN] electricity (C=321, L=336) / dynastate_v1_3 (steps=400)
+  [DONE] electricity / dynastate_v1_3 in 888.1s | OOD=-1.1799 | LP: H=96:0.1658, H=192:0.1794, H=336:0.2003, H=720:0.2424 | FT: H=96:0.1493, H=192:0.1650, H=336:0.1860, H=720:0.2300
+  [RUN] electricity (C=321, L=336) / ts2vec (steps=400)
+  [DONE] electricity / ts2vec in 91.1s | OOD=0.2223 | LP: H=96:0.4176, H=192:0.7670, H=336:1.4571, H=720:2.3112 | FT: H=96:0.1975, H=192:0.2307, H=336:0.2534, H=720:0.2907
+  [RUN] electricity (C=321, L=336) / tfc (steps=400)
+  [DONE] electricity / tfc in 257.2s | OOD=-1.2567 | LP: H=96:0.1424, H=192:0.1583, H=336:0.1778, H=720:0.2226 | FT: H=96:0.1364, H=192:0.1528, H=336:0.1730, H=720:0.2175
+  [RUN] electricity (C=321, L=336) / shufflemtm (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] electricity / shufflemtm in 203.4s | OOD=-0.2837 | LP: H=96:0.1342, H=192:0.1529, H=336:0.1703, H=720:0.2174 | FT: H=96:0.1345, H=192:0.1505, H=336:0.1710, H=720:0.2160
+  [RUN] electricity (C=321, L=336) / tsjepa (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] electricity / tsjepa in 203.5s | OOD=-0.1849 | LP: H=96:0.1619, H=192:0.1771, H=336:0.1974, H=720:0.2421 | FT: H=96:0.1506, H=192:0.1660, H=336:0.1867, H=720:0.2312
+  [RUN] traffic / dlinear (L=336, horizons=[96, 192, 336, 720])
+  [DONE] traffic / dlinear in 148.5s | H=96: MSE=0.3974, H=192: MSE=0.4073, H=336: MSE=0.4217, H=720: MSE=0.4654
+  [RUN] traffic (C=862, L=336) / dynastate_v1_3 (steps=400)
+  [DONE] traffic / dynastate_v1_3 in 1279.8s | OOD=-1.7861 | LP: H=96:0.5131, H=192:0.5209, H=336:0.5302, H=720:0.5663 | FT: H=96:0.4537, H=192:0.4672, H=336:0.4799, H=720:0.5253
+  [RUN] traffic (C=862, L=336) / ts2vec (steps=400)
+  [DONE] traffic / ts2vec in 112.5s | OOD=-0.3958 | LP: H=96:0.7235, H=192:0.9073, H=336:1.4369, H=720:2.0625 | FT: H=96:0.7867, H=192:0.8400, H=336:0.8700, H=720:0.9145
+  [RUN] traffic (C=862, L=336) / tfc (steps=400)
+  [DONE] traffic / tfc in 558.8s | OOD=-2.7157 | LP: H=96:0.4396, H=192:0.4491, H=336:0.4632, H=720:0.5030 | FT: H=96:0.4319, H=192:0.4418, H=336:0.4556, H=720:0.4927
+  [RUN] traffic (C=862, L=336) / shufflemtm (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] traffic / shufflemtm in 417.0s | OOD=-0.3475 | LP: H=96:0.4129, H=192:0.4219, H=336:0.4360, H=720:0.4752 | FT: H=96:0.4167, H=192:0.4282, H=336:0.4391, H=720:0.4790
+  [RUN] traffic (C=862, L=336) / tsjepa (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] traffic / tsjepa in 421.5s | OOD=-0.2615 | LP: H=96:0.4824, H=192:0.4938, H=336:0.5048, H=720:0.5426 | FT: H=96:0.4645, H=192:0.4726, H=336:0.4824, H=720:0.5205
+  [RUN] synthetic / dlinear (L=336, horizons=[96, 192, 336, 720])
+  [DONE] synthetic / dlinear in 49.6s | H=96: MSE=2.6745, H=192: MSE=2.7963, H=336: MSE=2.9029, H=720: MSE=3.1116
+  [RUN] synthetic (C=12, L=336) / dynastate_v1_3 (steps=600)
+  [DONE] synthetic / dynastate_v1_3 in 409.6s | OOD=0.0117 | LP: H=96:2.6480, H=192:2.7603, H=336:2.8804, H=720:2.9490 | FT: H=96:2.6908, H=192:2.7822, H=336:2.9346, H=720:3.0069
+  [RUN] synthetic (C=12, L=336) / ts2vec (steps=600)
+  [DONE] synthetic / ts2vec in 85.6s | OOD=0.5720 | LP: H=96:2.3543, H=192:2.5062, H=336:2.6242, H=720:2.7857 | FT: H=96:2.3590, H=192:2.5424, H=336:2.6027, H=720:2.6186
+  [RUN] synthetic (C=12, L=336) / tfc (steps=600)
+  [DONE] synthetic / tfc in 94.1s | OOD=-0.1747 | LP: H=96:2.8165, H=192:2.8618, H=336:2.9691, H=720:3.2272 | FT: H=96:2.8223, H=192:3.0639, H=336:3.0082, H=720:3.1263
+  [RUN] synthetic (C=12, L=336) / shufflemtm (steps=600)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] synthetic / shufflemtm in 93.6s | OOD=-0.0244 | LP: H=96:2.7461, H=192:2.8877, H=336:2.9995, H=720:3.0716 | FT: H=96:2.7385, H=192:2.8914, H=336:2.9558, H=720:3.0361
+  [RUN] synthetic (C=12, L=336) / tsjepa (steps=600)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] synthetic / tsjepa in 86.2s | OOD=-0.0093 | LP: H=96:2.6506, H=192:2.7679, H=336:2.9352, H=720:2.9784 | FT: H=96:2.6643, H=192:2.7842, H=336:2.8938, H=720:3.0169
+[SOTA LTSF v2] ALL COMPLETE in 7665.8s -> benchmarking/results_v2_ltsf
+[SOTA LTSF v2] device=cuda L=336 quick=False resume=True finetune=True
+[SOTA LTSF v2] datasets=['ETTh1', 'ETTh2', 'weather', 'electricity', 'traffic', 'synthetic'] models=['dynastate_v1_3', 'dynastate_v1_4', 'ts2vec', 'tfc', 'shufflemtm', 'tsjepa', 'dlinear'] horizons=[96, 192, 336, 720]
+  [RESUME] ETTh1 / dlinear
+  [RESUME] ETTh1 / dynastate_v1_3
+  [RUN] ETTh1 (C=7, L=336) / dynastate_v1_4 (steps=600)
+  [DONE] ETTh1 / dynastate_v1_4 in 388.3s | OOD=-7.6565 | LP: H=96:0.3807, H=192:0.4521, H=336:0.4730, H=720:0.5721 | FT: H=96:0.4095, H=192:0.4404, H=336:0.5184, H=720:0.6030
+  [RESUME] ETTh1 / ts2vec
+  [RESUME] ETTh1 / tfc
+  [RESUME] ETTh1 / shufflemtm
+  [RESUME] ETTh1 / tsjepa
+  [RESUME] ETTh2 / dlinear
+  [RESUME] ETTh2 / dynastate_v1_3
+  [RUN] ETTh2 (C=7, L=336) / dynastate_v1_4 (steps=600)
+  [DONE] ETTh2 / dynastate_v1_4 in 381.7s | OOD=-2.7124 | LP: H=96:0.2725, H=192:0.3321, H=336:0.3639, H=720:0.4609 | FT: H=96:0.2645, H=192:0.3240, H=336:0.3687, H=720:0.4272
+  [RESUME] ETTh2 / ts2vec
+  [RESUME] ETTh2 / tfc
+  [RESUME] ETTh2 / shufflemtm
+  [RESUME] ETTh2 / tsjepa
+  [RESUME] weather / dlinear
+  [RESUME] weather / dynastate_v1_3
+  [RUN] weather (C=21, L=336) / dynastate_v1_4 (steps=600)
+  [DONE] weather / dynastate_v1_4 in 434.1s | OOD=0.0057 | LP: H=96:0.1582, H=192:0.1997, H=336:0.2494, H=720:0.3251 | FT: H=96:0.1521, H=192:0.1929, H=336:0.2436, H=720:0.3197
+  [RESUME] weather / ts2vec
+  [RESUME] weather / tfc
+  [RESUME] weather / shufflemtm
+  [RESUME] weather / tsjepa
+  [RESUME] electricity / dlinear
+  [RESUME] electricity / dynastate_v1_3
+  [RUN] electricity (C=321, L=336) / dynastate_v1_4 (steps=400)
+  [DONE] electricity / dynastate_v1_4 in 964.0s | OOD=-0.8224 | LP: H=96:0.1320, H=192:0.1536, H=336:0.1691, H=720:0.2158 | FT: H=96:0.1336, H=192:0.1501, H=336:0.1707, H=720:0.2141
+  [RESUME] electricity / ts2vec
+  [RESUME] electricity / tfc
+  [RESUME] electricity / shufflemtm
+  [RESUME] electricity / tsjepa
+  [RESUME] traffic / dlinear
+  [RESUME] traffic / dynastate_v1_3
+  [RUN] traffic (C=862, L=336) / dynastate_v1_4 (steps=400)
+  [DONE] traffic / dynastate_v1_4 in 1361.2s | OOD=-0.6433 | LP: H=96:0.4390, H=192:0.4445, H=336:0.4586, H=720:0.4987 | FT: H=96:0.4340, H=192:0.4456, H=336:0.4611, H=720:0.5027
+  [RESUME] traffic / ts2vec
+  [RESUME] traffic / tfc
+  [RESUME] traffic / shufflemtm
+  [RESUME] traffic / tsjepa
+  [RESUME] synthetic / dlinear
+  [RESUME] synthetic / dynastate_v1_3
+  [RUN] synthetic (C=12, L=336) / dynastate_v1_4 (steps=600)
+  [DONE] synthetic / dynastate_v1_4 in 431.2s | OOD=0.1180 | LP: H=96:2.8732, H=192:2.8379, H=336:3.1152, H=720:3.1831 | FT: H=96:2.7868, H=192:2.9202, H=336:2.9893, H=720:3.0525
+  [RESUME] synthetic / ts2vec
+  [RESUME] synthetic / tfc
+  [RESUME] synthetic / shufflemtm
+  [RESUME] synthetic / tsjepa
+[SOTA LTSF v2] ALL COMPLETE in 3964.8s -> benchmarking/results_v2_ltsf

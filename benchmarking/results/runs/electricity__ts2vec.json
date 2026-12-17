@@ -1,0 +1,40 @@
+{
+  "dataset": "electricity",
+  "model": "ts2vec",
+  "num_channels": 321,
+  "pretrain": {
+    "final_loss": 0.23651880025863647,
+    "mean_loss": 0.49356970394651095,
+    "steps": 300,
+    "train_seconds": 17.652894122000134,
+    "step_ms": 58.842980406667124,
+    "peak_vram_mb": 148.05322265625,
+    "num_params": 349952,
+    "trainable_params": 349952
+  },
+  "track_a": {
+    "ood_var_r2": 0.37447898381421196,
+    "hidden_channels_count": 80,
+    "global_effective_rank": 12.674531936645508,
+    "global_participation_ratio": 7.425975322723389
+  },
+  "track_b": {
+    "96": {
+      "mse": 0.9447587337738175,
+      "mae": 0.7869032057316173
+    },
+    "192": {
+      "mse": 0.9563560961191528,
+      "mae": 0.7917326507621176
+    },
+    "336": {
+      "mse": 0.9161886681035748,
+      "mae": 0.7757751573495564
+    },
+    "720": {
+      "mse": 0.9400170822381231,
+      "mae": 0.783592855634609
+    }
+  },
+  "elapsed_seconds": 40.54094704299996
+}

@@ -1,0 +1,97 @@
+{
+  "dataset": "synthetic",
+  "model": "ts2vec",
+  "num_channels": 12,
+  "context_len": 336,
+  "pretrain": {
+    "final_loss": 0.05201791599392891,
+    "mean_loss": 0.2075065192990005,
+    "steps": 1000,
+    "train_seconds": 58.52832115300407,
+    "step_ms": 58.52832115300407,
+    "peak_vram_mb": 1075.13134765625,
+    "num_params": 637952,
+    "trainable_params": 637952
+  },
+  "track_a": {
+    "ood_var_r2": 0.6809182594653135,
+    "ood_var_raw_r2": 0.5829029616990506,
+    "hidden_channels_count": 3,
+    "global_effective_rank": 46.212310791015625,
+    "global_participation_ratio": 30.309274673461914,
+    "synthetic_state_r2": {
+      "s_slow": 0.7012320007109759,
+      "s_osc": 0.9213866924148014,
+      "s_fast": 0.7797818478013967
+    },
+    "synthetic_regime_acc": 0.8146718146718147
+  },
+  "track_b": {
+    "linear_probe": {
+      "96": {
+        "mse": 2.4114078312164393,
+        "mae": 1.2041124535315986,
+        "ridge_alpha": 1000.0
+      },
+      "192": {
+        "mse": 2.4517386926889717,
+        "mae": 1.2237818179471294,
+        "ridge_alpha": 100000.0
+      },
+      "336": {
+        "mse": 2.431856302000354,
+        "mae": 1.2221001504691096,
+        "ridge_alpha": 100000.0
+      },
+      "720": {
+        "mse": 2.4908023543990088,
+        "mae": 1.238608099270274,
+        "ridge_alpha": 100000.0
+      }
+    },
+    "finetune": {
+      "96": {
+        "mse": 2.4114540457774765,
+        "mae": 1.205131174108796
+      },
+      "192": {
+        "mse": 2.5072876625738574,
+        "mae": 1.2375535411117786
+      },
+      "336": {
+        "mse": 2.673907858948233,
+        "mae": 1.2773709342705786
+      },
+      "720": {
+        "mse": 2.6042323140403414,
+        "mae": 1.267119906526713
+      }
+    }
+  },
+  "track_c": {
+    "blackout_30pct": {
+      "mse": 0.1743138186347193,
+      "r2": 0.661093708827509,
+      "dead_channels": 4,
+      "alpha": 10.0
+    },
+    "blackout_50pct": {
+      "mse": 0.21441573525779473,
+      "r2": 0.5366787935977494,
+      "dead_channels": 6,
+      "alpha": 10.0
+    }
+  },
+  "track_d": {
+    "anomaly": {
+      "total_auroc": 0.3392181396484375,
+      "total_ap": 0.3939962669974193
+    },
+    "counterfactual": {
+      "descendant_response": 0.0,
+      "non_descendant_response": 0.0,
+      "causal_discrimination_ratio": 0.0
+    }
+  },
+  "elapsed_seconds": 118.95122101999732
+}

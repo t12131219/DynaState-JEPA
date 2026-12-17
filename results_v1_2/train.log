@@ -1,0 +1,13 @@
+exp3_v1_2_sigreg / synthetic / none
+exp3_v1_2_sigreg / synthetic / sig_0.01
+exp3_v1_2_sigreg / synthetic / sig_0.05
+exp3_v1_2_sigreg / synthetic / sig_0.2
+exp3_v1_2_sigreg / synthetic / all_subspaces
+real_v1_2_core / weather / ci_patch_jepa
+real_v1_2_core / weather / dynastate_v1_2
+real_v1_2_core / etth1 / ci_patch_jepa
+real_v1_2_core / etth1 / dynastate_v1_2
+real_v1_2_high_c / electricity / ci_patch_jepa
+real_v1_2_high_c / electricity / dynastate_v1_2
+real_v1_2_high_c / traffic / ci_patch_jepa
+real_v1_2_high_c / traffic / dynastate_v1_2

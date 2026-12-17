@@ -1,0 +1,3260 @@
+{
+  "quick": true,
+  "device": "cpu",
+  "trials": [
+    {
+      "experiment": "exp1_falsification",
+      "dataset": "synthetic",
+      "name": "mode1_naive",
+      "config": {
+        "dataset": "synthetic",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05
+        },
+        "variant": "mode1_naive",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.028941077645868063,
+            "pred_loss": 0.028941077645868063,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.008769520558416843,
+            "pred_loss": 0.008769520558416843,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 21.11159324645996,
+              "participation_ratio": 14.209718704223633
+            },
+            "z_fast": {
+              "effective_rank": 23.29034996032715,
+              "participation_ratio": 14.573407173156738
+            },
+            "delta_t_shuffle_sensitivity": null,
+            "transition_r_at_1": null,
+            "transition_candidates": 0,
+            "gate_health": null,
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  0.9999999403953552,
+                  0.9999999403953552,
+                  0.7393684387207031
+                ],
+                [
+                  0.9999999403953552,
+                  0.9999999403953552,
+                  0.7393684387207031
+                ],
+                [
+                  0.7393684387207031,
+                  0.7393684387207031,
+                  0.9999998807907104
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -0.20531213283538818,
+            "lejepa_proxy": null,
+            "graph_auc": null,
+            "lag_mae": null,
+            "lag_edge_coverage": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "attentive_probe": {
+          "s_slow": -46.22679901123047,
+          "s_osc": -0.0002791881561279297,
+          "s_fast": -2.5431253910064697,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "mean_pool": {
+          "s_slow": -0.0667414665222168,
+          "s_osc": -0.04428911209106445,
+          "s_fast": -0.0067026615142822266,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "state_ridge": {
+          "s_slow": -0.03171861171722412,
+          "s_osc": -0.058200716972351074,
+          "s_fast": 0.0004277229309082031
+        },
+        "ood_var": {
+          "r2": -0.05397025868296623,
+          "hidden_channels": [
+            6,
+            8,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "exp1_falsification",
+      "dataset": "synthetic",
+      "name": "mode2_naive",
+      "config": {
+        "dataset": "synthetic",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05
+        },
+        "variant": "mode2_naive",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.0352313918992877,
+            "pred_loss": 0.0352313918992877,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.014749910682439804,
+            "pred_loss": 0.014749910682439804,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 19.13031768798828,
+              "participation_ratio": 11.38651180267334
+            },
+            "z_fast": {
+              "effective_rank": 20.860811233520508,
+              "participation_ratio": 11.598116874694824
+            },
+            "delta_t_shuffle_sensitivity": null,
+            "transition_r_at_1": null,
+            "transition_candidates": 0,
+            "gate_health": null,
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  1.0,
+                  0.8362464308738708
+                ],
+                [
+                  1.0,
+                  1.0,
+                  0.8362464308738708
+                ],
+                [
+                  0.8362463116645813,
+                  0.8362463116645813,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -0.20501501858234406,
+            "lejepa_proxy": null,
+            "graph_auc": null,
+            "lag_mae": null,
+            "lag_edge_coverage": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "attentive_probe": {
+          "s_slow": -53.80561065673828,
+          "s_osc": -0.04302656650543213,
+          "s_fast": -2.686800003051758,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "mean_pool": {
+          "s_slow": -0.03776562213897705,
+          "s_osc": -0.007955312728881836,
+          "s_fast": -0.348616361618042,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "state_ridge": {
+          "s_slow": -0.03260207176208496,
+          "s_osc": -0.06316637992858887,
+          "s_fast": -0.004826068878173828
+        },
+        "ood_var": {
+          "r2": -0.052361685782670975,
+          "hidden_channels": [
+            6,
+            8,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "exp1_falsification",
+      "dataset": "synthetic",
+      "name": "vanilla_jepa",
+      "config": {
+        "dataset": "synthetic",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05
+        },
+        "variant": "vanilla_jepa",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.8969576060771942,
+            "pred_loss": 0.8969576060771942,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.7164573669433594,
+            "pred_loss": 0.7164573669433594,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 12.115762710571289,
+              "participation_ratio": 5.515876770019531
+            },
+            "z_fast": {
+              "effective_rank": 10.483643531799316,
+              "participation_ratio": 4.290589809417725
+            },
+            "delta_t_shuffle_sensitivity": -5.608797073364258e-05,
+            "transition_r_at_1": 0.1875,
+            "transition_candidates": 4,
+            "gate_health": null,
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  1.0,
+                  0.8945148587226868
+                ],
+                [
+                  1.0,
+                  1.0,
+                  0.8945148587226868
+                ],
+                [
+                  0.8945148587226868,
+                  0.8945148587226868,
+                  0.9999997019767761
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -0.2042750120162964,
+            "lejepa_proxy": null,
+            "graph_auc": null,
+            "lag_mae": null,
+            "lag_edge_coverage": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "attentive_probe": {
+          "s_slow": -26.412397384643555,
+          "s_osc": -0.9500939846038818,
+          "s_fast": -0.9413086175918579,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "mean_pool": {
+          "s_slow": -0.0634537935256958,
+          "s_osc": -0.6413273811340332,
+          "s_fast": -0.257161021232605,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "state_ridge": {
+          "s_slow": -0.03079807758331299,
+          "s_osc": -0.06051349639892578,
+          "s_fast": -0.006581425666809082
+        },
+        "ood_var": {
+          "r2": -0.05427702143788338,
+          "hidden_channels": [
+            6,
+            8,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "exp1_falsification",
+      "dataset": "synthetic",
+      "name": "dynastate_mvp",
+      "config": {
+        "dataset": "synthetic",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 1.2180152833461761,
+            "pred_loss": 0.840079665184021,
+            "sigreg_loss": 0.6624500155448914,
+            "recon_loss": 1.2631213068962097
+          },
+          "val": {
+            "loss": 0.8252029418945312,
+            "pred_loss": 0.6725929379463196,
+            "sigreg_loss": 1.880267858505249,
+            "recon_loss": 1.171932339668274
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 13.481426239013672,
+              "participation_ratio": 5.87234354019165
+            },
+            "z_fast": {
+              "effective_rank": 13.48143196105957,
+              "participation_ratio": 5.537566661834717
+            },
+            "delta_t_shuffle_sensitivity": -0.0010239481925964355,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.0,
+              "normalized_row_entropy": 0.5324029922485352,
+              "regime_switch_edge_variance": 0.0034593732561916113
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  0.9999997615814209,
+                  0.9245433211326599,
+                  0.6640903353691101
+                ],
+                [
+                  0.9245433807373047,
+                  1.0,
+                  0.7824277281761169
+                ],
+                [
+                  0.6640903353691101,
+                  0.7824277877807617,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -0.20173771679401398,
+            "lejepa_proxy": 2.2292783652106833,
+            "graph_auc": 0.47572185315226584,
+            "lag_mae": 16.765348434448242,
+            "lag_grid_oracle_mae": 1.6603001356124878,
+            "lag_edge_coverage": 0.32548844814300537,
+            "lag_route_coverage": 0.32593250274658203
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "attentive_probe": {
+          "s_slow": -38.25108337402344,
+          "s_osc": -1.1882095336914062,
+          "s_fast": -0.22469353675842285,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "mean_pool": {
+          "s_slow": -0.36440205574035645,
+          "s_osc": -1.6385760307312012,
+          "s_fast": -0.10595083236694336,
+          "regime_accuracy": 0.30000001192092896
+        },
+        "state_ridge": {
+          "s_slow": -0.022669553756713867,
+          "s_osc": -0.03472542762756348,
+          "s_fast": -0.009769916534423828
+        },
+        "ood_var": {
+          "r2": -0.05550007149577141,
+          "hidden_channels": [
+            6,
+            8,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "exp2_constraints",
+      "dataset": "synthetic",
+      "name": "ci",
+      "config": {
+        "dataset": "synthetic",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05,
+          "sigreg_scope": "none",
+          "use_recon": false,
+          "use_subspace_binding": false
+        },
+        "variant": "ci_patch_jepa",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.8382064998149872,
+            "pred_loss": 0.8382064998149872,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.6872408986091614,
+            "pred_loss": 0.6872408986091614,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 13.077348709106445,
+              "participation_ratio": 5.9932050704956055
+            },
+            "z_fast": {
+              "effective_rank": 11.642634391784668,
+              "participation_ratio": 4.887584209442139
+            },
+            "delta_t_shuffle_sensitivity": 0.0,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": null,
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  1.0,
+                  0.8798828125
+                ],
+                [
+                  1.0,
+                  1.0,
+                  0.8798828125
+                ],
+                [
+                  0.8798828125,
+                  0.8798828125,
+                  0.9999998807907104
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -0.20374400913715363,
+            "lejepa_proxy": null,
+            "graph_auc": null,
+            "lag_mae": null,
+            "lag_edge_coverage": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "attentive_probe": {
+          "s_slow": -38.73030471801758,
+          "s_osc": -0.09524142742156982,
+          "s_fast": -3.778913974761963,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "mean_pool": {
+          "s_slow": -0.0902937650680542,
+          "s_osc": -0.9696274995803833,
+          "s_fast": -0.20983028411865234,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "state_ridge": {
+          "s_slow": -0.032730937004089355,
+          "s_osc": -0.05601000785827637,
+          "s_fast": -0.005762815475463867
+        },
+        "ood_var": {
+          "r2": -0.05509774014353752,
+          "hidden_channels": [
+            6,
+            8,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "exp2_constraints",
+      "dataset": "synthetic",
+      "name": "frequency_route",
+      "config": {
+        "dataset": "synthetic",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 0,
+          "sig_weight": 0.05,
+          "use_delta": false,
+          "use_loo_mask": false,
+          "cross_channel_masks": false,
+          "sigreg_scope": "none",
+          "use_recon": false,
+          "use_subspace_binding": false
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.848038911819458,
+            "pred_loss": 0.848038911819458,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.6827391386032104,
+            "pred_loss": 0.6827391386032104,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 12.55147647857666,
+              "participation_ratio": 5.402516841888428
+            },
+            "z_fast": {
+              "effective_rank": 12.917500495910645,
+              "participation_ratio": 5.116024971008301
+            },
+            "delta_t_shuffle_sensitivity": 0.0,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.26255738735198975,
+              "normalized_row_entropy": 0.5535732507705688,
+              "regime_switch_edge_variance": 0.0029419446364045143
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  0.9921759963035583,
+                  0.897043764591217
+                ],
+                [
+                  0.9921759366989136,
+                  1.0,
+                  0.9151307940483093
+                ],
+                [
+                  0.8970437049865723,
+                  0.9151307940483093,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -0.20343387126922607,
+            "lejepa_proxy": null,
+            "graph_auc": 0.5045239179118598,
+            "lag_mae": 4.580031871795654,
+            "lag_grid_oracle_mae": 4.580031871795654,
+            "lag_edge_coverage": 0.2801953852176666,
+            "lag_route_coverage": 0.2801953852176666
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "attentive_probe": {
+          "s_slow": -65.5267105102539,
+          "s_osc": -0.03261923789978027,
+          "s_fast": -2.400390148162842,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "mean_pool": {
+          "s_slow": -0.0535503625869751,
+          "s_osc": -1.7440545558929443,
+          "s_fast": -0.13179004192352295,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "state_ridge": {
+          "s_slow": -0.030404329299926758,
+          "s_osc": -0.04654848575592041,
+          "s_fast": -0.016690850257873535
+        },
+        "ood_var": {
+          "r2": -0.05088130757212639,
+          "hidden_channels": [
+            6,
+            8,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "exp2_constraints",
+      "dataset": "synthetic",
+      "name": "sharp_lag",
+      "config": {
+        "dataset": "synthetic",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05,
+          "use_delta": false,
+          "use_loo_mask": false,
+          "cross_channel_masks": false,
+          "sigreg_scope": "none",
+          "use_recon": false,
+          "use_subspace_binding": false
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.9506853818893433,
+            "pred_loss": 0.9506853818893433,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.758918285369873,
+            "pred_loss": 0.758918285369873,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 11.808917045593262,
+              "participation_ratio": 4.9067063331604
+            },
+            "z_fast": {
+              "effective_rank": 12.2472505569458,
+              "participation_ratio": 4.645684719085693
+            },
+            "delta_t_shuffle_sensitivity": 0.0,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.2598792016506195,
+              "normalized_row_entropy": 0.554635763168335,
+              "regime_switch_edge_variance": 0.002761096926406026
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  0.9761632084846497,
+                  0.739066481590271
+                ],
+                [
+                  0.9761632084846497,
+                  1.0,
+                  0.8163265585899353
+                ],
+                [
+                  0.7390665411949158,
+                  0.8163264989852905,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -0.2033146172761917,
+            "lejepa_proxy": null,
+            "graph_auc": 0.4855419743099025,
+            "lag_mae": 4.262499809265137,
+            "lag_grid_oracle_mae": 1.4874999523162842,
+            "lag_edge_coverage": 0.2486678510904312,
+            "lag_route_coverage": 0.2486678510904312
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "attentive_probe": {
+          "s_slow": -68.80021667480469,
+          "s_osc": -5.049798965454102,
+          "s_fast": -0.5073983669281006,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "mean_pool": {
+          "s_slow": -0.035552382469177246,
+          "s_osc": -1.4436731338500977,
+          "s_fast": -0.40536725521087646,
+          "regime_accuracy": 0.25
+        },
+        "state_ridge": {
+          "s_slow": -0.037760257720947266,
+          "s_osc": -0.028359532356262207,
+          "s_fast": -0.021053433418273926
+        },
+        "ood_var": {
+          "r2": -0.05102413892745972,
+          "hidden_channels": [
+            6,
+            8,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "exp2_constraints",
+      "dataset": "synthetic",
+      "name": "delta_and_loo",
+      "config": {
+        "dataset": "synthetic",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05,
+          "sigreg_scope": "none",
+          "use_recon": false,
+          "use_subspace_binding": false
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.9396985471248627,
+            "pred_loss": 0.9396985471248627,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.7472924590110779,
+            "pred_loss": 0.7472924590110779,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 11.449000358581543,
+              "participation_ratio": 4.6518354415893555
+            },
+            "z_fast": {
+              "effective_rank": 11.711830139160156,
+              "participation_ratio": 4.363747596740723
+            },
+            "delta_t_shuffle_sensitivity": -1.9073486328125e-06,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.0,
+              "normalized_row_entropy": 0.5542030930519104,
+              "regime_switch_edge_variance": 0.003170953132212162
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  0.9770341515541077,
+                  0.7688262462615967
+                ],
+                [
+                  0.977034330368042,
+                  0.9999999403953552,
+                  0.8342289328575134
+                ],
+                [
+                  0.7688261866569519,
+                  0.8342289328575134,
+                  0.9999998211860657
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -0.20394408702850342,
+            "lejepa_proxy": null,
+            "graph_auc": 0.482150397552079,
+            "lag_mae": 6.8273091316223145,
+            "lag_grid_oracle_mae": 1.6358768939971924,
+            "lag_edge_coverage": 0.33170515298843384,
+            "lag_route_coverage": 0.33170515298843384
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "attentive_probe": {
+          "s_slow": -59.57853698730469,
+          "s_osc": -5.901574611663818,
+          "s_fast": -0.9478309154510498,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "mean_pool": {
+          "s_slow": -0.025792241096496582,
+          "s_osc": -0.9635758399963379,
+          "s_fast": -0.4088881015777588,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "state_ridge": {
+          "s_slow": -0.036499977111816406,
+          "s_osc": -0.009220361709594727,
+          "s_fast": -0.02338719367980957
+        },
+        "ood_var": {
+          "r2": -0.050865013152360916,
+          "hidden_channels": [
+            6,
+            8,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "exp2_constraints",
+      "dataset": "weather.csv",
+      "name": "ci",
+      "config": {
+        "dataset": "weather.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05,
+          "sigreg_scope": "none",
+          "use_recon": false,
+          "use_subspace_binding": false
+        },
+        "variant": "ci_patch_jepa",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.8177950382232666,
+            "pred_loss": 0.8177950382232666,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.6691153645515442,
+            "pred_loss": 0.6691153645515442,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 4.6308465003967285,
+              "participation_ratio": 2.4678843021392822
+            },
+            "z_fast": {
+              "effective_rank": 3.707797050476074,
+              "participation_ratio": 1.9662611484527588
+            },
+            "delta_t_shuffle_sensitivity": 0.0,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": null,
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  1.0,
+                  0.9523298144340515
+                ],
+                [
+                  1.0,
+                  1.0,
+                  0.9523298144340515
+                ],
+                [
+                  0.9523298144340515,
+                  0.9523298144340515,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -2.2081449031829834,
+            "lejepa_proxy": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -72982072393728.0,
+          "hidden_channels": [
+            15,
+            8,
+            13,
+            7,
+            11
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.2192628921024383,
+          "mae": 0.27757735176691933
+        },
+        "time_mean_pool": {
+          "mse": 0.24303903731088788,
+          "mae": 0.29952209109351746
+        },
+        "dlinear": {
+          "mse": 0.1939794419303773,
+          "mae": 0.2526534004816933
+        }
+      }
+    },
+    {
+      "experiment": "exp2_constraints",
+      "dataset": "weather.csv",
+      "name": "frequency_route",
+      "config": {
+        "dataset": "weather.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 0,
+          "sig_weight": 0.05,
+          "use_delta": false,
+          "use_loo_mask": false,
+          "cross_channel_masks": false,
+          "sigreg_scope": "none",
+          "use_recon": false,
+          "use_subspace_binding": false
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.837338000535965,
+            "pred_loss": 0.837338000535965,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.6844106316566467,
+            "pred_loss": 0.6844106316566467,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 4.68798303604126,
+              "participation_ratio": 2.3950915336608887
+            },
+            "z_fast": {
+              "effective_rank": 4.509641647338867,
+              "participation_ratio": 2.2496063709259033
+            },
+            "delta_t_shuffle_sensitivity": 0.0,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.2592495083808899,
+              "normalized_row_entropy": 0.45301270484924316,
+              "regime_switch_edge_variance": null
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  0.9868039488792419,
+                  0.9534903168678284
+                ],
+                [
+                  0.9868039488792419,
+                  1.0,
+                  0.9693602323532104
+                ],
+                [
+                  0.9534904360771179,
+                  0.9693601131439209,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -2.195444107055664,
+            "lejepa_proxy": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -73235299303424.0,
+          "hidden_channels": [
+            15,
+            8,
+            13,
+            7,
+            11
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.2231714309207977,
+          "mae": 0.2833681590973385
+        },
+        "time_mean_pool": {
+          "mse": 0.2614499198065864,
+          "mae": 0.31556683494931176
+        },
+        "dlinear": {
+          "mse": 0.1939794419303773,
+          "mae": 0.2526534004816933
+        }
+      }
+    },
+    {
+      "experiment": "exp2_constraints",
+      "dataset": "weather.csv",
+      "name": "sharp_lag",
+      "config": {
+        "dataset": "weather.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05,
+          "use_delta": false,
+          "use_loo_mask": false,
+          "cross_channel_masks": false,
+          "sigreg_scope": "none",
+          "use_recon": false,
+          "use_subspace_binding": false
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.9462135136127472,
+            "pred_loss": 0.9462135136127472,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.7608912587165833,
+            "pred_loss": 0.7608912587165833,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 5.2692179679870605,
+              "participation_ratio": 2.6156821250915527
+            },
+            "z_fast": {
+              "effective_rank": 5.395198822021484,
+              "participation_ratio": 2.571011781692505
+            },
+            "delta_t_shuffle_sensitivity": 0.0,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.2566649317741394,
+              "normalized_row_entropy": 0.4530802071094513,
+              "regime_switch_edge_variance": null
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  0.9999997615814209,
+                  0.9552171230316162,
+                  0.8286357522010803
+                ],
+                [
+                  0.955217182636261,
+                  1.0,
+                  0.9383245706558228
+                ],
+                [
+                  0.8286357522010803,
+                  0.9383246898651123,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -2.190155029296875,
+            "lejepa_proxy": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -72740463706112.0,
+          "hidden_channels": [
+            15,
+            8,
+            13,
+            7,
+            11
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.23528666723342168,
+          "mae": 0.2909500969780816
+        },
+        "time_mean_pool": {
+          "mse": 0.26663094172402035,
+          "mae": 0.3177048698304191
+        },
+        "dlinear": {
+          "mse": 0.1939794419303773,
+          "mae": 0.2526534004816933
+        }
+      }
+    },
+    {
+      "experiment": "exp2_constraints",
+      "dataset": "weather.csv",
+      "name": "delta_and_loo",
+      "config": {
+        "dataset": "weather.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05,
+          "sigreg_scope": "none",
+          "use_recon": false,
+          "use_subspace_binding": false
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.9366210401058197,
+            "pred_loss": 0.9366210401058197,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.7562776207923889,
+            "pred_loss": 0.7562776207923889,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 5.08830451965332,
+              "participation_ratio": 2.544412136077881
+            },
+            "z_fast": {
+              "effective_rank": 4.963016986846924,
+              "participation_ratio": 2.356421947479248
+            },
+            "delta_t_shuffle_sensitivity": 5.7220458984375e-05,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.0,
+              "normalized_row_entropy": 0.4510018825531006,
+              "regime_switch_edge_variance": null
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  0.9295333623886108,
+                  0.7803606986999512
+                ],
+                [
+                  0.9295333623886108,
+                  0.9999996423721313,
+                  0.9357631802558899
+                ],
+                [
+                  0.7803606390953064,
+                  0.9357632994651794,
+                  0.9999998211860657
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -2.1709654331207275,
+            "lejepa_proxy": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -73434025426944.0,
+          "hidden_channels": [
+            15,
+            8,
+            13,
+            7,
+            11
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.23059959714374845,
+          "mae": 0.28707714989071803
+        },
+        "time_mean_pool": {
+          "mse": 0.2511733251904684,
+          "mae": 0.3084220553201342
+        },
+        "dlinear": {
+          "mse": 0.1939794419303773,
+          "mae": 0.2526534004816933
+        }
+      }
+    },
+    {
+      "experiment": "exp2_constraints",
+      "dataset": "ETTh2.csv",
+      "name": "ci",
+      "config": {
+        "dataset": "ETTh2.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05,
+          "sigreg_scope": "none",
+          "use_recon": false,
+          "use_subspace_binding": false
+        },
+        "variant": "ci_patch_jepa",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.8296088874340057,
+            "pred_loss": 0.8296088874340057,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.6733978390693665,
+            "pred_loss": 0.6733978390693665,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 12.660005569458008,
+              "participation_ratio": 6.963859558105469
+            },
+            "z_fast": {
+              "effective_rank": 10.996308326721191,
+              "participation_ratio": 5.301514625549316
+            },
+            "delta_t_shuffle_sensitivity": 0.0,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": null,
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  1.0,
+                  0.9141952395439148
+                ],
+                [
+                  1.0,
+                  1.0,
+                  0.9141952395439148
+                ],
+                [
+                  0.9141952991485596,
+                  0.9141952991485596,
+                  0.9999998211860657
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -19.650650024414062,
+            "lejepa_proxy": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -1.1881401538848877,
+          "hidden_channels": [
+            1,
+            6
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.23691600390842982,
+          "mae": 0.35181818462553477
+        },
+        "time_mean_pool": {
+          "mse": 0.2451875232514881,
+          "mae": 0.3508564313252767
+        },
+        "dlinear": {
+          "mse": 0.1741600717817034,
+          "mae": 0.29420221873692104
+        }
+      }
+    },
+    {
+      "experiment": "exp2_constraints",
+      "dataset": "ETTh2.csv",
+      "name": "frequency_route",
+      "config": {
+        "dataset": "ETTh2.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 0,
+          "sig_weight": 0.05,
+          "use_delta": false,
+          "use_loo_mask": false,
+          "cross_channel_masks": false,
+          "sigreg_scope": "none",
+          "use_recon": false,
+          "use_subspace_binding": false
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.8370810151100159,
+            "pred_loss": 0.8370810151100159,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.6682943105697632,
+            "pred_loss": 0.6682943105697632,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 11.983281135559082,
+              "participation_ratio": 5.9340620040893555
+            },
+            "z_fast": {
+              "effective_rank": 10.965373992919922,
+              "participation_ratio": 4.866635322570801
+            },
+            "delta_t_shuffle_sensitivity": 0.0,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.2686081528663635,
+              "normalized_row_entropy": 0.7067127823829651,
+              "regime_switch_edge_variance": null
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  0.9900591969490051,
+                  0.9164559245109558
+                ],
+                [
+                  0.9900591969490051,
+                  0.9999998211860657,
+                  0.9348042011260986
+                ],
+                [
+                  0.9164559841156006,
+                  0.9348040819168091,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -19.757587432861328,
+            "lejepa_proxy": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -1.2345185279846191,
+          "hidden_channels": [
+            1,
+            6
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.2535678591047015,
+          "mae": 0.3628141494024368
+        },
+        "time_mean_pool": {
+          "mse": 0.26633263996669226,
+          "mae": 0.3676049414135161
+        },
+        "dlinear": {
+          "mse": 0.1741600717817034,
+          "mae": 0.29420221873692104
+        }
+      }
+    },
+    {
+      "experiment": "exp2_constraints",
+      "dataset": "ETTh2.csv",
+      "name": "sharp_lag",
+      "config": {
+        "dataset": "ETTh2.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05,
+          "use_delta": false,
+          "use_loo_mask": false,
+          "cross_channel_masks": false,
+          "sigreg_scope": "none",
+          "use_recon": false,
+          "use_subspace_binding": false
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.9476064145565033,
+            "pred_loss": 0.9476064145565033,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.755393385887146,
+            "pred_loss": 0.755393385887146,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 11.730388641357422,
+              "participation_ratio": 5.472593784332275
+            },
+            "z_fast": {
+              "effective_rank": 11.502942085266113,
+              "participation_ratio": 5.027419567108154
+            },
+            "delta_t_shuffle_sensitivity": 0.0,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.26459458470344543,
+              "normalized_row_entropy": 0.7063847780227661,
+              "regime_switch_edge_variance": null
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  0.9999996423721313,
+                  0.9868707060813904,
+                  0.8876993656158447
+                ],
+                [
+                  0.9868708252906799,
+                  0.9999998211860657,
+                  0.9161168932914734
+                ],
+                [
+                  0.8876994848251343,
+                  0.9161168932914734,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -18.517059326171875,
+            "lejepa_proxy": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -1.137951135635376,
+          "hidden_channels": [
+            1,
+            6
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.24775427409580775,
+          "mae": 0.3559939929417201
+        },
+        "time_mean_pool": {
+          "mse": 0.28463328452337355,
+          "mae": 0.3825432323274158
+        },
+        "dlinear": {
+          "mse": 0.1741600717817034,
+          "mae": 0.29420221873692104
+        }
+      }
+    },
+    {
+      "experiment": "exp2_constraints",
+      "dataset": "ETTh2.csv",
+      "name": "delta_and_loo",
+      "config": {
+        "dataset": "ETTh2.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05,
+          "sigreg_scope": "none",
+          "use_recon": false,
+          "use_subspace_binding": false
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.9387295544147491,
+            "pred_loss": 0.9387295544147491,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.7631030082702637,
+            "pred_loss": 0.7631030082702637,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 11.64419174194336,
+              "participation_ratio": 5.304734706878662
+            },
+            "z_fast": {
+              "effective_rank": 11.523078918457031,
+              "participation_ratio": 4.80672025680542
+            },
+            "delta_t_shuffle_sensitivity": 2.7239322662353516e-05,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.0,
+              "normalized_row_entropy": 0.7066113948822021,
+              "regime_switch_edge_variance": null
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  0.988296627998352,
+                  0.8896180391311646
+                ],
+                [
+                  0.988296627998352,
+                  1.0,
+                  0.9201273918151855
+                ],
+                [
+                  0.8896181583404541,
+                  0.9201273322105408,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -18.42713165283203,
+            "lejepa_proxy": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -1.1189250946044922,
+          "hidden_channels": [
+            1,
+            6
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.2471572694324312,
+          "mae": 0.3578943933759417
+        },
+        "time_mean_pool": {
+          "mse": 0.28917957033429825,
+          "mae": 0.3851050195239839
+        },
+        "dlinear": {
+          "mse": 0.1741600717817034,
+          "mae": 0.29420221873692104
+        }
+      }
+    },
+    {
+      "experiment": "exp3_collapse",
+      "dataset": "synthetic",
+      "name": "none",
+      "config": {
+        "dataset": "synthetic",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05,
+          "sigreg_scope": "none",
+          "use_recon": false
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.8485343158245087,
+            "pred_loss": 0.8485343158245087,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.6773767471313477,
+            "pred_loss": 0.6773767471313477,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 13.178095817565918,
+              "participation_ratio": 5.587688446044922
+            },
+            "z_fast": {
+              "effective_rank": 13.201240539550781,
+              "participation_ratio": 5.2121758460998535
+            },
+            "delta_t_shuffle_sensitivity": -0.0008373856544494629,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.0,
+              "normalized_row_entropy": 0.5440525412559509,
+              "regime_switch_edge_variance": 0.0034193587489426136
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  0.9746226072311401,
+                  0.7471796870231628
+                ],
+                [
+                  0.9746226072311401,
+                  1.0,
+                  0.8012215495109558
+                ],
+                [
+                  0.7471797466278076,
+                  0.801221489906311,
+                  0.9999998807907104
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -0.2028297632932663,
+            "lejepa_proxy": null,
+            "graph_auc": 0.4759326621082529,
+            "lag_mae": 17.52666664123535,
+            "lag_grid_oracle_mae": 1.628000020980835,
+            "lag_edge_coverage": 0.33303728699684143,
+            "lag_route_coverage": 0.3334813416004181
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "attentive_probe": {
+          "s_slow": -70.8219223022461,
+          "s_osc": -1.2376677989959717,
+          "s_fast": -0.28028249740600586,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "mean_pool": {
+          "s_slow": -0.1338198184967041,
+          "s_osc": -0.6966336965560913,
+          "s_fast": -0.11731255054473877,
+          "regime_accuracy": 0.25
+        },
+        "state_ridge": {
+          "s_slow": -0.014258742332458496,
+          "s_osc": -0.03917109966278076,
+          "s_fast": -0.01599740982055664
+        },
+        "ood_var": {
+          "r2": -0.05325239896774292,
+          "hidden_channels": [
+            6,
+            8,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "exp3_collapse",
+      "dataset": "synthetic",
+      "name": "all",
+      "config": {
+        "dataset": "synthetic",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05,
+          "sigreg_scope": "all"
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 1.3757492005825043,
+            "pred_loss": 0.8488753139972687,
+            "sigreg_loss": 0.6228723227977753,
+            "recon_loss": 1.4613151550292969
+          },
+          "val": {
+            "loss": 0.8300434350967407,
+            "pred_loss": 0.6786930561065674,
+            "sigreg_loss": 1.85349702835083,
+            "recon_loss": 1.173511028289795
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 13.585967063903809,
+              "participation_ratio": 6.057621955871582
+            },
+            "z_fast": {
+              "effective_rank": 13.910187721252441,
+              "participation_ratio": 5.529269695281982
+            },
+            "delta_t_shuffle_sensitivity": -0.0006765127182006836,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.0,
+              "normalized_row_entropy": 0.5034248232841492,
+              "regime_switch_edge_variance": 0.003731532720848918
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  0.9593236446380615,
+                  0.6502846479415894
+                ],
+                [
+                  0.9593236446380615,
+                  1.0,
+                  0.7063198685646057
+                ],
+                [
+                  0.6502846479415894,
+                  0.7063198685646057,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -0.2072131633758545,
+            "lejepa_proxy": 2.2494969263531654,
+            "graph_auc": 0.477387218821058,
+            "lag_mae": 14.710990905761719,
+            "lag_grid_oracle_mae": 1.6526458263397217,
+            "lag_edge_coverage": 0.327264666557312,
+            "lag_route_coverage": 0.33303728699684143
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "attentive_probe": {
+          "s_slow": -68.51370239257812,
+          "s_osc": -1.3065190315246582,
+          "s_fast": -0.1602391004562378,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "mean_pool": {
+          "s_slow": -0.02813398838043213,
+          "s_osc": -0.05555522441864014,
+          "s_fast": -0.017305493354797363,
+          "regime_accuracy": 0.30000001192092896
+        },
+        "state_ridge": {
+          "s_slow": -0.03381550312042236,
+          "s_osc": -0.0070449113845825195,
+          "s_fast": -0.010343074798583984
+        },
+        "ood_var": {
+          "r2": -0.04700346663594246,
+          "hidden_channels": [
+            6,
+            8,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "exp3_collapse",
+      "dataset": "synthetic",
+      "name": "fast_only",
+      "config": {
+        "dataset": "synthetic",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 1.2180152833461761,
+            "pred_loss": 0.840079665184021,
+            "sigreg_loss": 0.6624500155448914,
+            "recon_loss": 1.2631213068962097
+          },
+          "val": {
+            "loss": 0.8252029418945312,
+            "pred_loss": 0.6725929379463196,
+            "sigreg_loss": 1.880267858505249,
+            "recon_loss": 1.171932339668274
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 13.481426239013672,
+              "participation_ratio": 5.87234354019165
+            },
+            "z_fast": {
+              "effective_rank": 13.48143196105957,
+              "participation_ratio": 5.537566661834717
+            },
+            "delta_t_shuffle_sensitivity": -0.0010239481925964355,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.0,
+              "normalized_row_entropy": 0.5324029922485352,
+              "regime_switch_edge_variance": 0.0034593732561916113
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  0.9999997615814209,
+                  0.9245433211326599,
+                  0.6640903353691101
+                ],
+                [
+                  0.9245433807373047,
+                  1.0,
+                  0.7824277281761169
+                ],
+                [
+                  0.6640903353691101,
+                  0.7824277877807617,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -0.20173771679401398,
+            "lejepa_proxy": 2.2292783652106833,
+            "graph_auc": 0.47572185315226584,
+            "lag_mae": 16.765348434448242,
+            "lag_grid_oracle_mae": 1.6603001356124878,
+            "lag_edge_coverage": 0.32548844814300537,
+            "lag_route_coverage": 0.32593250274658203
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "attentive_probe": {
+          "s_slow": -38.25108337402344,
+          "s_osc": -1.1882095336914062,
+          "s_fast": -0.22469353675842285,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "mean_pool": {
+          "s_slow": -0.36440205574035645,
+          "s_osc": -1.6385760307312012,
+          "s_fast": -0.10595083236694336,
+          "regime_accuracy": 0.30000001192092896
+        },
+        "state_ridge": {
+          "s_slow": -0.022669553756713867,
+          "s_osc": -0.03472542762756348,
+          "s_fast": -0.009769916534423828
+        },
+        "ood_var": {
+          "r2": -0.05550007149577141,
+          "hidden_channels": [
+            6,
+            8,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "exp3_collapse",
+      "dataset": "synthetic",
+      "name": "no_recon",
+      "config": {
+        "dataset": "synthetic",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05,
+          "use_recon": false
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.8723017275333405,
+            "pred_loss": 0.841059535741806,
+            "sigreg_loss": 0.6248440146446228,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.7819021940231323,
+            "pred_loss": 0.6829139590263367,
+            "sigreg_loss": 1.979764699935913,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 14.528956413269043,
+              "participation_ratio": 6.359866142272949
+            },
+            "z_fast": {
+              "effective_rank": 14.648865699768066,
+              "participation_ratio": 6.085806369781494
+            },
+            "delta_t_shuffle_sensitivity": -0.0006992816925048828,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.0,
+              "normalized_row_entropy": 0.5372841954231262,
+              "regime_switch_edge_variance": 0.0034103046637028456
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  0.9999998807907104,
+                  0.9626675248146057,
+                  0.7573665976524353
+                ],
+                [
+                  0.9626675248146057,
+                  1.0,
+                  0.805499255657196
+                ],
+                [
+                  0.7573665380477905,
+                  0.805499255657196,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -0.20189647376537323,
+            "lejepa_proxy": 2.263486914992397,
+            "graph_auc": 0.47839066658487056,
+            "lag_mae": 10.092961311340332,
+            "lag_grid_oracle_mae": 1.633466124534607,
+            "lag_edge_coverage": 0.3343694508075714,
+            "lag_route_coverage": 0.33481350541114807
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "attentive_probe": {
+          "s_slow": -50.593379974365234,
+          "s_osc": -0.0710221529006958,
+          "s_fast": -0.009100556373596191,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "mean_pool": {
+          "s_slow": -0.19895517826080322,
+          "s_osc": -0.2654024362564087,
+          "s_fast": -0.011098384857177734,
+          "regime_accuracy": 0.25
+        },
+        "state_ridge": {
+          "s_slow": -0.036515235900878906,
+          "s_osc": -0.02741062641143799,
+          "s_fast": -0.017007827758789062
+        },
+        "ood_var": {
+          "r2": -0.0535760335624218,
+          "hidden_channels": [
+            6,
+            8,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "exp3_collapse",
+      "dataset": "synthetic",
+      "name": "sequential_batch",
+      "config": {
+        "dataset": "synthetic",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": true
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 1.1497355699539185,
+            "pred_loss": 0.8472301363945007,
+            "sigreg_loss": 0.7600765824317932,
+            "recon_loss": 1.0257891416549683
+          },
+          "val": {
+            "loss": 0.8373870253562927,
+            "pred_loss": 0.6791077852249146,
+            "sigreg_loss": 1.9938819408416748,
+            "recon_loss": 1.171703577041626
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 14.179727554321289,
+              "participation_ratio": 6.3669233322143555
+            },
+            "z_fast": {
+              "effective_rank": 14.777555465698242,
+              "participation_ratio": 6.178781032562256
+            },
+            "delta_t_shuffle_sensitivity": -0.00043720006942749023,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.0,
+              "normalized_row_entropy": 0.5352019667625427,
+              "regime_switch_edge_variance": 0.0033181365579366684
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  0.999999463558197,
+                  0.9394534826278687,
+                  0.7265496253967285
+                ],
+                [
+                  0.9394535422325134,
+                  0.9999999403953552,
+                  0.8066878914833069
+                ],
+                [
+                  0.7265496850013733,
+                  0.8066878318786621,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -0.20400452613830566,
+            "lejepa_proxy": 2.2508715269455792,
+            "graph_auc": 0.4841552147320165,
+            "lag_mae": 16.579973220825195,
+            "lag_grid_oracle_mae": 1.6228868961334229,
+            "lag_edge_coverage": 0.3414742350578308,
+            "lag_route_coverage": 0.34191828966140747
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "attentive_probe": {
+          "s_slow": -58.54594802856445,
+          "s_osc": -2.867780923843384,
+          "s_fast": -0.349845290184021,
+          "regime_accuracy": 0.44999998807907104
+        },
+        "mean_pool": {
+          "s_slow": -0.14802801609039307,
+          "s_osc": -2.0623207092285156e-05,
+          "s_fast": -0.0540851354598999,
+          "regime_accuracy": 0.30000001192092896
+        },
+        "state_ridge": {
+          "s_slow": -0.014371871948242188,
+          "s_osc": -0.03811812400817871,
+          "s_fast": -0.011288881301879883
+        },
+        "ood_var": {
+          "r2": -0.05559134483337402,
+          "hidden_channels": [
+            6,
+            8,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "real_data",
+      "dataset": "weather.csv",
+      "name": "ci_patch_jepa",
+      "config": {
+        "dataset": "weather.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05
+        },
+        "variant": "ci_patch_jepa",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.8177950382232666,
+            "pred_loss": 0.8177950382232666,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.6691153645515442,
+            "pred_loss": 0.6691153645515442,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 4.6308465003967285,
+              "participation_ratio": 2.4678843021392822
+            },
+            "z_fast": {
+              "effective_rank": 3.707797050476074,
+              "participation_ratio": 1.9662611484527588
+            },
+            "delta_t_shuffle_sensitivity": 0.0,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": null,
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  1.0,
+                  0.9523298144340515
+                ],
+                [
+                  1.0,
+                  1.0,
+                  0.9523298144340515
+                ],
+                [
+                  0.9523298144340515,
+                  0.9523298144340515,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -2.2081449031829834,
+            "lejepa_proxy": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -72982072393728.0,
+          "hidden_channels": [
+            15,
+            8,
+            13,
+            7,
+            11
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.2192628921024383,
+          "mae": 0.27757735176691933
+        },
+        "time_mean_pool": {
+          "mse": 0.24303903731088788,
+          "mae": 0.29952209109351746
+        },
+        "dlinear": {
+          "mse": 0.1939794419303773,
+          "mae": 0.2526534004816933
+        }
+      }
+    },
+    {
+      "experiment": "real_data",
+      "dataset": "weather.csv",
+      "name": "dynastate_mvp",
+      "config": {
+        "dataset": "weather.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 1.1960408985614777,
+            "pred_loss": 0.8565878868103027,
+            "sigreg_loss": 0.6502439081668854,
+            "recon_loss": 1.2351155877113342
+          },
+          "val": {
+            "loss": 0.8131678700447083,
+            "pred_loss": 0.6789194941520691,
+            "sigreg_loss": 1.8683936595916748,
+            "recon_loss": 0.8165737390518188
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 4.9263434410095215,
+              "participation_ratio": 2.5270774364471436
+            },
+            "z_fast": {
+              "effective_rank": 5.258824825286865,
+              "participation_ratio": 2.710230827331543
+            },
+            "delta_t_shuffle_sensitivity": -0.0007119178771972656,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.0,
+              "normalized_row_entropy": 0.4467162787914276,
+              "regime_switch_edge_variance": null
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  0.7521350979804993,
+                  0.5412800908088684
+                ],
+                [
+                  0.7521350979804993,
+                  1.0,
+                  0.9395784735679626
+                ],
+                [
+                  0.5412801504135132,
+                  0.9395784735679626,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -2.313159465789795,
+            "lejepa_proxy": 2.250247444842757
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -75755044208640.0,
+          "hidden_channels": [
+            15,
+            8,
+            13,
+            7,
+            11
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.21402005695161366,
+          "mae": 0.27265136960953
+        },
+        "time_mean_pool": {
+          "mse": 0.2766892539130317,
+          "mae": 0.32386515783885167
+        },
+        "dlinear": {
+          "mse": 0.1939794419303773,
+          "mae": 0.2526534004816933
+        }
+      }
+    },
+    {
+      "experiment": "real_data",
+      "dataset": "ETTh2.csv",
+      "name": "ci_patch_jepa",
+      "config": {
+        "dataset": "ETTh2.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05
+        },
+        "variant": "ci_patch_jepa",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.8296088874340057,
+            "pred_loss": 0.8296088874340057,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.6733978390693665,
+            "pred_loss": 0.6733978390693665,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 12.660005569458008,
+              "participation_ratio": 6.963859558105469
+            },
+            "z_fast": {
+              "effective_rank": 10.996308326721191,
+              "participation_ratio": 5.301514625549316
+            },
+            "delta_t_shuffle_sensitivity": 0.0,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": null,
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  1.0,
+                  0.9141952395439148
+                ],
+                [
+                  1.0,
+                  1.0,
+                  0.9141952395439148
+                ],
+                [
+                  0.9141952991485596,
+                  0.9141952991485596,
+                  0.9999998211860657
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -19.650650024414062,
+            "lejepa_proxy": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -1.1881401538848877,
+          "hidden_channels": [
+            1,
+            6
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.23691600390842982,
+          "mae": 0.35181818462553477
+        },
+        "time_mean_pool": {
+          "mse": 0.2451875232514881,
+          "mae": 0.3508564313252767
+        },
+        "dlinear": {
+          "mse": 0.1741600717817034,
+          "mae": 0.29420221873692104
+        }
+      }
+    },
+    {
+      "experiment": "real_data",
+      "dataset": "ETTh2.csv",
+      "name": "dynastate_mvp",
+      "config": {
+        "dataset": "ETTh2.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 1.186507523059845,
+            "pred_loss": 0.8462218046188354,
+            "sigreg_loss": 0.7327244877815247,
+            "recon_loss": 0.872244119644165
+          },
+          "val": {
+            "loss": 0.8228976726531982,
+            "pred_loss": 0.6859170794487,
+            "sigreg_loss": 2.001008987426758,
+            "recon_loss": 0.7386029362678528
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 12.460491180419922,
+              "participation_ratio": 6.466991424560547
+            },
+            "z_fast": {
+              "effective_rank": 13.500265121459961,
+              "participation_ratio": 6.96808385848999
+            },
+            "delta_t_shuffle_sensitivity": -0.000467836856842041,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.0,
+              "normalized_row_entropy": 0.6785306334495544,
+              "regime_switch_edge_variance": null
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  0.9583258628845215,
+                  0.8331342339515686
+                ],
+                [
+                  0.9583258032798767,
+                  0.9999998807907104,
+                  0.8702940940856934
+                ],
+                [
+                  0.8331342339515686,
+                  0.8702940344810486,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -19.552928924560547,
+            "lejepa_proxy": 2.2734406195408545
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -1.2625247240066528,
+          "hidden_channels": [
+            1,
+            6
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.24217935970851354,
+          "mae": 0.35327507654825846
+        },
+        "time_mean_pool": {
+          "mse": 0.2730214618501209,
+          "mae": 0.3715969585237049
+        },
+        "dlinear": {
+          "mse": 0.1741600717817034,
+          "mae": 0.29420221873692104
+        }
+      }
+    },
+    {
+      "experiment": "real_data",
+      "dataset": "exchange_rate.csv",
+      "name": "ci_patch_jepa",
+      "config": {
+        "dataset": "exchange_rate.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05
+        },
+        "variant": "ci_patch_jepa",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 0.8222960233688354,
+            "pred_loss": 0.8222960233688354,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "val": {
+            "loss": 0.6573286652565002,
+            "pred_loss": 0.6573286652565002,
+            "sigreg_loss": 0.0,
+            "recon_loss": 0.0
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 3.4793660640716553,
+              "participation_ratio": 1.8792141675949097
+            },
+            "z_fast": {
+              "effective_rank": 3.223827838897705,
+              "participation_ratio": 1.7998791933059692
+            },
+            "delta_t_shuffle_sensitivity": 0.0,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": null,
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  1.0,
+                  0.9894160628318787
+                ],
+                [
+                  1.0,
+                  1.0,
+                  0.9894160628318787
+                ],
+                [
+                  0.9894161224365234,
+                  0.9894161224365234,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -49.51850128173828,
+            "lejepa_proxy": null
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -27.524490356445312,
+          "hidden_channels": [
+            6,
+            3
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.06055939296881358,
+          "mae": 0.17883418798446654
+        },
+        "time_mean_pool": {
+          "mse": 0.09709867437680562,
+          "mae": 0.22363356749216715
+        },
+        "dlinear": {
+          "mse": 0.05076135694980621,
+          "mae": 0.16702768405278523
+        }
+      }
+    },
+    {
+      "experiment": "real_data",
+      "dataset": "exchange_rate.csv",
+      "name": "dynastate_mvp",
+      "config": {
+        "dataset": "exchange_rate.csv",
+        "seed": 42,
+        "length": 12000,
+        "batch_size": 64,
+        "epochs": 5,
+        "lr": 0.001,
+        "eval_stride": 8,
+        "probe_epochs": 12,
+        "pred_len": 24,
+        "model": {
+          "seq_len": 128,
+          "patch_len": 8,
+          "d_model": 128,
+          "d_slow": 48,
+          "d_fast": 80,
+          "d_pred": 64,
+          "n_heads": 4,
+          "top_k": 4,
+          "lag_window": 3,
+          "sig_weight": 0.05
+        },
+        "variant": "dynastate_mvp",
+        "sequential_batch": false
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train": {
+            "loss": 1.1633500754833221,
+            "pred_loss": 0.8479647040367126,
+            "sigreg_loss": 0.8334957361221313,
+            "recon_loss": 1.0743513703346252
+          },
+          "val": {
+            "loss": 0.8231644630432129,
+            "pred_loss": 0.664171576499939,
+            "sigreg_loss": 1.9117295742034912,
+            "recon_loss": 1.2681280374526978
+          },
+          "diagnostics": {
+            "z_slow": {
+              "effective_rank": 4.245556354522705,
+              "participation_ratio": 2.232970714569092
+            },
+            "z_fast": {
+              "effective_rank": 4.282822608947754,
+              "participation_ratio": 2.256563901901245
+            },
+            "delta_t_shuffle_sensitivity": -0.00046813488006591797,
+            "transition_r_at_1": 0.25,
+            "transition_candidates": 4,
+            "gate_health": {
+              "self_loop_ratio": 0.0,
+              "normalized_row_entropy": 0.6146475076675415,
+              "regime_switch_edge_variance": null
+            },
+            "linear_cka": {
+              "layers": [
+                "h_L1",
+                "h_L2",
+                "S_L3"
+              ],
+              "matrix": [
+                [
+                  1.0,
+                  0.9511688351631165,
+                  0.9227369427680969
+                ],
+                [
+                  0.9511687755584717,
+                  1.0,
+                  0.9820938110351562
+                ],
+                [
+                  0.9227368831634521,
+                  0.9820936918258667,
+                  1.0
+                ]
+              ]
+            },
+            "ood_var_linear_probe": -49.13716125488281,
+            "lejepa_proxy": 2.2013661499332553
+          }
+        }
+      ],
+      "peak_cuda_allocated_mib": null,
+      "track_a": {
+        "ood_var": {
+          "r2": -27.154815673828125,
+          "hidden_channels": [
+            6,
+            3
+          ]
+        }
+      },
+      "track_b": {
+        "last_step_enc_pred_concat": {
+          "mse": 0.06391334484020869,
+          "mae": 0.18365391691525776
+        },
+        "time_mean_pool": {
+          "mse": 0.09878070851167044,
+          "mae": 0.22782820065816242
+        },
+        "dlinear": {
+          "mse": 0.05076135694980621,
+          "mae": 0.16702768405278523
+        }
+      }
+    }
+  ]
+}

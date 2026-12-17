@@ -1,0 +1,23 @@
+dataset: electricity.csv
+seed: 42
+epochs: 15
+steps_per_epoch: 150
+batch_size: 32
+probe_epochs: 12
+pred_len: 24
+eval_stride: 16
+model:
+  n_slots: 8
+  seq_len: 128
+  patch_len: 8
+  d_model: 128
+  d_slow: 48
+  d_fast: 80
+  d_pred: 64
+  n_heads: 4
+  top_k: 8
+  lag_window: 3
+  causal_lag: true
+  sig_weight: 0.05
+  sig_grad_scale: 0.25
+  sig_slices: 128

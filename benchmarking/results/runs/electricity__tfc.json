@@ -1,0 +1,40 @@
+{
+  "dataset": "electricity",
+  "model": "tfc",
+  "num_channels": 321,
+  "pretrain": {
+    "final_loss": 6.115054607391357,
+    "mean_loss": 6.706588346163432,
+    "steps": 300,
+    "train_seconds": 12.280779936999807,
+    "step_ms": 40.93593312333269,
+    "peak_vram_mb": 157.15771484375,
+    "num_params": 668288,
+    "trainable_params": 668288
+  },
+  "track_a": {
+    "ood_var_r2": -0.25794622835529113,
+    "hidden_channels_count": 80,
+    "global_effective_rank": 8.964457511901855,
+    "global_participation_ratio": 4.481710910797119
+  },
+  "track_b": {
+    "96": {
+      "mse": 0.7040051347700194,
+      "mae": 0.6635014278825158
+    },
+    "192": {
+      "mse": 0.71672131983043,
+      "mae": 0.6680767591455974
+    },
+    "336": {
+      "mse": 0.731090095013355,
+      "mae": 0.6734887208793824
+    },
+    "720": {
+      "mse": 0.7663692387657566,
+      "mae": 0.6868409386222525
+    }
+  },
+  "elapsed_seconds": 43.650617436000175
+}

@@ -1,0 +1,40 @@
+{
+  "dataset": "ETTh1",
+  "model": "ts2vec",
+  "num_channels": 7,
+  "pretrain": {
+    "final_loss": 0.24180103838443756,
+    "mean_loss": 0.5034136152639985,
+    "steps": 400,
+    "train_seconds": 17.19266638299996,
+    "step_ms": 42.9816659574999,
+    "peak_vram_mb": 252.53955078125,
+    "num_params": 329856,
+    "trainable_params": 329856
+  },
+  "track_a": {
+    "ood_var_r2": -0.794691911738052,
+    "hidden_channels_count": 2,
+    "global_effective_rank": 15.643183708190918,
+    "global_participation_ratio": 8.261138916015625
+  },
+  "track_b": {
+    "96": {
+      "mse": 0.5435507296827793,
+      "mae": 0.5244280166956253
+    },
+    "192": {
+      "mse": 0.6188702185604651,
+      "mae": 0.570506420933667
+    },
+    "336": {
+      "mse": 0.6821792203061385,
+      "mae": 0.61217423004358
+    },
+    "720": {
+      "mse": 0.8262173469253548,
+      "mae": 0.6935134983108616
+    }
+  },
+  "elapsed_seconds": 22.89170114500007
+}

@@ -1,0 +1,93 @@
+{
+  "dataset": "synthetic",
+  "model": "shufflemtm",
+  "num_channels": 12,
+  "context_len": 336,
+  "pretrain": {
+    "final_loss": 0.9421994686126709,
+    "mean_loss": 0.9590686113834381,
+    "steps": 1000,
+    "train_seconds": 32.627627297006256,
+    "step_ms": 32.627627297006256,
+    "peak_vram_mb": 785.4560546875,
+    "num_params": 537100,
+    "trainable_params": 537100
+  },
+  "track_a": {
+    "ood_var_r2": 0.11480279677887384,
+    "ood_var_raw_r2": 0.020527837977643,
+    "hidden_channels_count": 3,
+    "global_effective_rank": 14.349767684936523,
+    "global_participation_ratio": 6.149179935455322,
+    "synthetic_state_r2": {
+      "s_slow": 0.13248080562164322,
+      "s_osc": 0.4851075093849032,
+      "s_fast": 0.18460988409903922
+    },
+    "synthetic_regime_acc": 0.5096525096525096
+  },
+  "track_b": {
+    "linear_probe": {
+      "96": {
+        "mse": 2.857217885284865,
+        "mae": 1.3183152782183352
+      },
+      "192": {
+        "mse": 2.8496071055623826,
+        "mae": 1.309829450667963
+      },
+      "336": {
+        "mse": 3.0508156799219166,
+        "mae": 1.3551251136427285
+      },
+      "720": {
+        "mse": 3.1297330514035178,
+        "mae": 1.3801716282038456
+      }
+    },
+    "finetune": {
+      "96": {
+        "mse": 2.742503560510168,
+        "mae": 1.2874833602148952
+      },
+      "192": {
+        "mse": 2.875619278363776,
+        "mae": 1.3140346770540636
+      },
+      "336": {
+        "mse": 2.964074628878014,
+        "mae": 1.3352944477909876
+      },
+      "720": {
+        "mse": 3.0557586667400805,
+        "mae": 1.360639451121588
+      }
+    }
+  },
+  "track_c": {
+    "blackout_30pct": {
+      "mse": 0.3964215435888417,
+      "r2": 0.2292650340011025,
+      "dead_channels": 4,
+      "alpha": 1.0
+    },
+    "blackout_50pct": {
+      "mse": 0.40773746941437644,
+      "r2": 0.11893865439802419,
+      "dead_channels": 6,
+      "alpha": 1000.0
+    }
+  },
+  "track_d": {
+    "anomaly": {
+      "total_auroc": 0.4738616943359375,
+      "total_ap": 0.4637303301715292
+    },
+    "counterfactual": {
+      "descendant_response": 0.0,
+      "non_descendant_response": 0.0,
+      "causal_discrimination_ratio": 0.0
+    }
+  },
+  "elapsed_seconds": 113.97096569199493
+}

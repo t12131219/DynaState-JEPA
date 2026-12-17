@@ -1,0 +1,40 @@
+{
+  "dataset": "traffic",
+  "model": "dynastate_v1_3",
+  "num_channels": 862,
+  "pretrain": {
+    "final_loss": 0.10606138408184052,
+    "mean_loss": 0.331349675382177,
+    "steps": 300,
+    "train_seconds": 151.58375516499973,
+    "step_ms": 505.2791838833324,
+    "peak_vram_mb": 5881.32080078125,
+    "num_params": 1070972,
+    "trainable_params": 611464
+  },
+  "track_a": {
+    "ood_var_r2": 0.4780385185381171,
+    "hidden_channels_count": 216,
+    "global_effective_rank": 4.053889274597168,
+    "global_participation_ratio": 2.8713386058807373
+  },
+  "track_b": {
+    "96": {
+      "mse": 1.2463678513199974,
+      "mae": 0.6655526146342834
+    },
+    "192": {
+      "mse": 1.2048556609284748,
+      "mae": 0.6481251090490142
+    },
+    "336": {
+      "mse": 1.2204117182727972,
+      "mae": 0.6562027106500352
+    },
+    "720": {
+      "mse": 1.225871580445488,
+      "mae": 0.6607997547044338
+    }
+  },
+  "elapsed_seconds": 253.7683539059999
+}

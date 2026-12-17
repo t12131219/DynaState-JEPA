@@ -1,0 +1,12 @@
+{'channels': 12, 'method': 'sparse', 'step_ms': 23.067364666644607, 'peak_cuda_allocated_mib': 53.796875}
+{'channels': 12, 'method': 'dense', 'step_ms': 2.229622333364508, 'peak_cuda_allocated_mib': 25.392578125}
+{'channels': 21, 'method': 'sparse', 'step_ms': 24.48702766666126, 'peak_cuda_allocated_mib': 81.69287109375}
+{'channels': 21, 'method': 'dense', 'step_ms': 2.1299336666515956, 'peak_cuda_allocated_mib': 38.22021484375}
+{'channels': 64, 'method': 'sparse', 'step_ms': 23.580708000016177, 'peak_cuda_allocated_mib': 214.6083984375}
+{'channels': 64, 'method': 'dense', 'step_ms': 5.544343666656459, 'peak_cuda_allocated_mib': 159.72265625}
+{'channels': 128, 'method': 'sparse', 'step_ms': 23.392012333336726, 'peak_cuda_allocated_mib': 412.5302734375}
+{'channels': 128, 'method': 'dense', 'step_ms': 22.34186866667187, 'peak_cuda_allocated_mib': 544.78515625}
+{'channels': 321, 'method': 'sparse', 'step_ms': 26.02771566667646, 'peak_cuda_allocated_mib': 1018.37158203125}
+{'channels': 321, 'method': 'dense', 'step_ms': 186.8371670000215, 'peak_cuda_allocated_mib': 3174.22998046875}
+{'channels': 862, 'method': 'sparse', 'step_ms': 48.419193999999756, 'peak_cuda_allocated_mib': 2689.908203125}
+{'channels': 862, 'method': 'dense', 'step_ms': 'OOM', 'peak_cuda_allocated_mib': 'OOM'}

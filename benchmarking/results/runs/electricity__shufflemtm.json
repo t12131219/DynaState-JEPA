@@ -1,0 +1,40 @@
+{
+  "dataset": "electricity",
+  "model": "shufflemtm",
+  "num_channels": 321,
+  "pretrain": {
+    "final_loss": 0.8156696557998657,
+    "mean_loss": 0.9377740057309468,
+    "steps": 300,
+    "train_seconds": 9.977417827999943,
+    "step_ms": 33.25805942666648,
+    "peak_vram_mb": 1189.5341796875,
+    "num_params": 535556,
+    "trainable_params": 535556
+  },
+  "track_a": {
+    "ood_var_r2": 0.22917790541872338,
+    "hidden_channels_count": 80,
+    "global_effective_rank": 1.902278184890747,
+    "global_participation_ratio": 1.4831781387329102
+  },
+  "track_b": {
+    "96": {
+      "mse": 0.5172805706907532,
+      "mae": 0.5402833133801823
+    },
+    "192": {
+      "mse": 0.5293457649207189,
+      "mae": 0.5463179855373088
+    },
+    "336": {
+      "mse": 0.5475618386665921,
+      "mae": 0.5569576121388125
+    },
+    "720": {
+      "mse": 0.5857606156524028,
+      "mae": 0.5758136901116033
+    }
+  },
+  "elapsed_seconds": 37.931167950000145
+}

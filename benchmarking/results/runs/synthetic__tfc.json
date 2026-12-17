@@ -1,0 +1,46 @@
+{
+  "dataset": "synthetic",
+  "model": "tfc",
+  "num_channels": 12,
+  "pretrain": {
+    "final_loss": 5.798065185546875,
+    "mean_loss": 6.240041131973267,
+    "steps": 400,
+    "train_seconds": 14.506585724999923,
+    "step_ms": 36.26646431249981,
+    "peak_vram_mb": 150.63525390625,
+    "num_params": 668288,
+    "trainable_params": 668288
+  },
+  "track_a": {
+    "ood_var_r2": -0.3242698298027908,
+    "hidden_channels_count": 3,
+    "global_effective_rank": 21.667217254638672,
+    "global_participation_ratio": 14.21108627319336,
+    "synthetic_state_r2": {
+      "s_slow": -0.5192320986284105,
+      "s_osc": 0.028573286822430766,
+      "s_fast": -0.09401665859187269
+    },
+    "synthetic_regime_acc": 0.41754385964912283
+  },
+  "track_b": {
+    "96": {
+      "mse": 2.9743427983036748,
+      "mae": 1.3470920073680388
+    },
+    "192": {
+      "mse": 3.1903905319692063,
+      "mae": 1.3892612435539224
+    },
+    "336": {
+      "mse": 3.2230507055336157,
+      "mae": 1.3942258009640822
+    },
+    "720": {
+      "mse": 3.2992069347993827,
+      "mae": 1.411189746186491
+    }
+  },
+  "elapsed_seconds": 20.810388958999965
+}

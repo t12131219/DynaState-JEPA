@@ -1,0 +1,40 @@
+{
+  "dataset": "ETTh2",
+  "model": "shufflemtm",
+  "num_channels": 7,
+  "pretrain": {
+    "final_loss": 0.9017994403839111,
+    "mean_loss": 0.9350950284302235,
+    "steps": 400,
+    "train_seconds": 10.751349944999902,
+    "step_ms": 26.878374862499754,
+    "peak_vram_mb": 536.7958984375,
+    "num_params": 535556,
+    "trainable_params": 535556
+  },
+  "track_a": {
+    "ood_var_r2": -0.3532341761121289,
+    "hidden_channels_count": 2,
+    "global_effective_rank": 5.431973457336426,
+    "global_participation_ratio": 3.192094087600708
+  },
+  "track_b": {
+    "96": {
+      "mse": 0.2036306477556325,
+      "mae": 0.32003201791562386
+    },
+    "192": {
+      "mse": 0.23496769689034247,
+      "mae": 0.34460658283976764
+    },
+    "336": {
+      "mse": 0.2557147754047168,
+      "mae": 0.357310596875765
+    },
+    "720": {
+      "mse": 0.3019181174186057,
+      "mae": 0.387221861706725
+    }
+  },
+  "elapsed_seconds": 16.61340148399995
+}

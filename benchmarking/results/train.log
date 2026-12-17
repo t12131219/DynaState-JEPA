@@ -1,0 +1,190 @@
+[SOTA Benchmark] device=cuda quick=False resume=True
+[SOTA Benchmark] datasets=['synthetic', 'weather', 'ETTh1', 'ETTh2', 'electricity', 'traffic'] models=['dynastate_v1_3', 'ts2vec', 'tfc', 'shufflemtm', 'tsjepa', 'dlinear'] horizons=[96, 192, 336, 720]
+  [RUN] synthetic / dlinear (horizons=[96, 192, 336, 720])
+  [DONE] synthetic / dlinear in 6.4s | H=96: MSE=2.8398, H=192: MSE=3.1242, H=336: MSE=3.1834, H=720: MSE=3.2858
+  [RUN] synthetic (C=12) / dynastate_v1_3 (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+  [DONE] synthetic / dynastate_v1_3 in 93.1s | OOD_R2=-0.0652 | VRAM=685.4MB | H=96: MSE=2.7810, H=192: MSE=2.9638, H=336: MSE=3.0448, H=720: MSE=3.1738
+  [RUN] synthetic (C=12) / ts2vec (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+  [DONE] synthetic / ts2vec in 31.6s | OOD_R2=0.6117 | VRAM=253.0MB | H=96: MSE=2.5804, H=192: MSE=2.7753, H=336: MSE=2.8196, H=720: MSE=2.8592
+  [RUN] synthetic (C=12) / tfc (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+  [DONE] synthetic / tfc in 20.8s | OOD_R2=-0.3243 | VRAM=150.6MB | H=96: MSE=2.9743, H=192: MSE=3.1904, H=336: MSE=3.2231, H=720: MSE=3.2992
+  [RUN] synthetic (C=12) / shufflemtm (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:685: ConvergenceWarning: lbfgs failed to converge after 500 iteration(s) (status=1):
+STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT
+
+Increase the number of iterations to improve the convergence (max_iter=500).
+You might also want to scale the data as shown in:
+    https://scikit-learn.org/stable/modules/preprocessing.html
+Please also refer to the documentation for alternative solver options:
+    https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression
+  n_iter_i = _check_optimize_result(
+  [DONE] synthetic / shufflemtm in 31.9s | OOD_R2=-0.0105 | VRAM=890.9MB | H=96: MSE=2.8145, H=192: MSE=3.0307, H=336: MSE=3.1347, H=720: MSE=3.2533
+  [RUN] synthetic (C=12) / tsjepa (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+  [DONE] synthetic / tsjepa in 17.6s | OOD_R2=-0.0259 | VRAM=393.6MB | H=96: MSE=2.7934, H=192: MSE=2.9623, H=336: MSE=3.0374, H=720: MSE=3.1700
+  [RUN] weather / dlinear (horizons=[96, 192, 336, 720])
+  [DONE] weather / dlinear in 8.4s | H=96: MSE=0.1914, H=192: MSE=0.2319, H=336: MSE=0.2813, H=720: MSE=0.3607
+  [RUN] weather (C=21) / dynastate_v1_3 (steps=400)
+  [DONE] weather / dynastate_v1_3 in 91.6s | OOD_R2=-0.0268 | VRAM=1182.8MB | H=96: MSE=0.1820, H=192: MSE=0.2228, H=336: MSE=0.2734, H=720: MSE=0.3537
+  [RUN] weather (C=21) / ts2vec (steps=400)
+  [DONE] weather / ts2vec in 24.5s | OOD_R2=-0.1933 | VRAM=253.9MB | H=96: MSE=0.1754, H=192: MSE=0.2185, H=336: MSE=0.2739, H=720: MSE=0.3620
+  [RUN] weather (C=21) / tfc (steps=400)
+  [DONE] weather / tfc in 22.3s | OOD_R2=-0.3190 | VRAM=150.9MB | H=96: MSE=0.2084, H=192: MSE=0.2487, H=336: MSE=0.2959, H=720: MSE=0.3710
+  [RUN] weather (C=21) / shufflemtm (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] weather / shufflemtm in 19.7s | OOD_R2=-0.1377 | VRAM=1589.7MB | H=96: MSE=0.1880, H=192: MSE=0.2277, H=336: MSE=0.2779, H=720: MSE=0.3577
+  [RUN] weather (C=21) / tsjepa (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] weather / tsjepa in 17.0s | OOD_R2=-0.2748 | VRAM=675.2MB | H=96: MSE=0.1891, H=192: MSE=0.2282, H=336: MSE=0.2771, H=720: MSE=0.3569
+  [RUN] ETTh1 / dlinear (horizons=[96, 192, 336, 720])
+  [DONE] ETTh1 / dlinear in 6.8s | H=96: MSE=0.4772, H=192: MSE=0.5300, H=336: MSE=0.5766, H=720: MSE=0.7103
+  [RUN] ETTh1 (C=7) / dynastate_v1_3 (steps=400)
+  [DONE] ETTh1 / dynastate_v1_3 in 87.8s | OOD_R2=-0.5325 | VRAM=418.0MB | H=96: MSE=0.5089, H=192: MSE=0.5567, H=336: MSE=0.5966, H=720: MSE=0.7075
+  [RUN] ETTh1 (C=7) / ts2vec (steps=400)
+  [DONE] ETTh1 / ts2vec in 22.9s | OOD_R2=-0.7947 | VRAM=252.5MB | H=96: MSE=0.5436, H=192: MSE=0.6189, H=336: MSE=0.6822, H=720: MSE=0.8262
+  [RUN] ETTh1 (C=7) / tfc (steps=400)
+  [DONE] ETTh1 / tfc in 20.2s | OOD_R2=-1.1846 | VRAM=150.5MB | H=96: MSE=0.8344, H=192: MSE=0.8915, H=336: MSE=0.9371, H=720: MSE=1.0754
+  [RUN] ETTh1 (C=7) / shufflemtm (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] ETTh1 / shufflemtm in 16.5s | OOD_R2=-0.6025 | VRAM=536.8MB | H=96: MSE=0.6653, H=192: MSE=0.7119, H=336: MSE=0.7506, H=720: MSE=0.8668
+  [RUN] ETTh1 (C=7) / tsjepa (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] ETTh1 / tsjepa in 15.1s | OOD_R2=-0.8695 | VRAM=241.7MB | H=96: MSE=0.7530, H=192: MSE=0.7958, H=336: MSE=0.8313, H=720: MSE=0.9472
+  [RUN] ETTh2 / dlinear (horizons=[96, 192, 336, 720])
+  [DONE] ETTh2 / dlinear in 7.2s | H=96: MSE=0.1895, H=192: MSE=0.2233, H=336: MSE=0.2461, H=720: MSE=0.2945
+  [RUN] ETTh2 (C=7) / dynastate_v1_3 (steps=400)
+  [DONE] ETTh2 / dynastate_v1_3 in 88.5s | OOD_R2=-0.0974 | VRAM=418.0MB | H=96: MSE=0.1905, H=192: MSE=0.2178, H=336: MSE=0.2269, H=720: MSE=0.2494
+  [RUN] ETTh2 (C=7) / ts2vec (steps=400)
+  [DONE] ETTh2 / ts2vec in 22.3s | OOD_R2=-0.1262 | VRAM=252.5MB | H=96: MSE=0.2126, H=192: MSE=0.2366, H=336: MSE=0.2539, H=720: MSE=0.3149
+  [RUN] ETTh2 (C=7) / tfc (steps=400)
+  [DONE] ETTh2 / tfc in 20.1s | OOD_R2=-0.5948 | VRAM=150.5MB | H=96: MSE=0.2823, H=192: MSE=0.3130, H=336: MSE=0.3275, H=720: MSE=0.3626
+  [RUN] ETTh2 (C=7) / shufflemtm (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] ETTh2 / shufflemtm in 16.6s | OOD_R2=-0.3532 | VRAM=536.8MB | H=96: MSE=0.2036, H=192: MSE=0.2350, H=336: MSE=0.2557, H=720: MSE=0.3019
+  [RUN] ETTh2 (C=7) / tsjepa (steps=400)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] ETTh2 / tsjepa in 14.5s | OOD_R2=-0.2905 | VRAM=241.7MB | H=96: MSE=0.2006, H=192: MSE=0.2298, H=336: MSE=0.2518, H=720: MSE=0.3061
+  [RUN] electricity / dlinear (horizons=[96, 192, 336, 720])
+  [DONE] electricity / dlinear in 25.5s | H=96: MSE=0.1631, H=192: MSE=0.1772, H=336: MSE=0.1952, H=720: MSE=0.2403
+  [RUN] electricity (C=321) / dynastate_v1_3 (steps=300)
+  [DONE] electricity / dynastate_v1_3 in 247.3s | OOD_R2=0.3060 | VRAM=8756.5MB | H=96: MSE=0.3658, H=192: MSE=0.3773, H=336: MSE=0.3984, H=720: MSE=0.4427
+  [RUN] electricity (C=321) / ts2vec (steps=300)
+  [DONE] electricity / ts2vec in 40.5s | OOD_R2=0.3745 | VRAM=148.1MB | H=96: MSE=0.9448, H=192: MSE=0.9564, H=336: MSE=0.9162, H=720: MSE=0.9400
+  [RUN] electricity (C=321) / tfc (steps=300)
+  [DONE] electricity / tfc in 43.7s | OOD_R2=-0.2579 | VRAM=157.2MB | H=96: MSE=0.7040, H=192: MSE=0.7167, H=336: MSE=0.7311, H=720: MSE=0.7664
+  [RUN] electricity (C=321) / shufflemtm (steps=300)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] electricity / shufflemtm in 37.9s | OOD_R2=0.2292 | VRAM=1189.5MB | H=96: MSE=0.5173, H=192: MSE=0.5293, H=336: MSE=0.5476, H=720: MSE=0.5858
+  [RUN] electricity (C=321) / tsjepa (steps=300)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] electricity / tsjepa in 38.0s | OOD_R2=0.3853 | VRAM=530.1MB | H=96: MSE=0.5446, H=192: MSE=0.5571, H=336: MSE=0.5749, H=720: MSE=0.6120
+  [RUN] traffic / dlinear (horizons=[96, 192, 336, 720])
+  [DONE] traffic / dlinear in 36.9s | H=96: MSE=0.6346, H=192: MSE=0.6255, H=336: MSE=0.6231, H=720: MSE=0.6753
+  [RUN] traffic (C=862) / dynastate_v1_3 (steps=300)
+Traceback (most recent call last):
+  File "/workspace/Pre-Train-JEPA/benchmarking/run_sota_benchmark.py", line 340, in <module>
+    main()
+  File "/workspace/Pre-Train-JEPA/benchmarking/run_sota_benchmark.py", line 293, in main
+    pre_metrics = adapter.pretrain(train_loader, val_loader, steps=pretrain_steps, device=device, lr=lr)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pre-Train-JEPA/benchmarking/adapters/base.py", line 149, in pretrain
+    scaler.scale(loss).backward()
+  File "/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/_tensor.py", line 626, in backward
+    torch.autograd.backward(
+  File "/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/autograd/__init__.py", line 347, in backward
+    _engine_run_backward(
+  File "/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/autograd/graph.py", line 823, in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/utils/checkpoint.py", line 1125, in unpack_hook
+    frame.recompute_fn(*args)
+  File "/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/utils/checkpoint.py", line 1519, in recompute_fn
+    fn(*args, **kwargs)
+  File "/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1739, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1750, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pre-Train-JEPA/src/dynastate_jepa/models/predictor.py", line 37, in forward
+    x = x + self.out(modulated * (1 + gate))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1739, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1750, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/linear.py", line 125, in forward
+    return F.linear(input, self.weight, self.bias)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 108.00 MiB. GPU 0 has a total capacity of 23.52 GiB of which 107.75 MiB is free. Including non-PyTorch memory, this process has 23.40 GiB memory in use. Of the allocated memory 22.28 GiB is allocated by PyTorch, and 655.34 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+[SOTA Benchmark] device=cuda quick=False resume=True
+[SOTA Benchmark] datasets=['synthetic', 'weather', 'ETTh1', 'ETTh2', 'electricity', 'traffic'] models=['dynastate_v1_3', 'ts2vec', 'tfc', 'shufflemtm', 'tsjepa', 'dlinear'] horizons=[96, 192, 336, 720]
+  [RESUME] synthetic / dlinear
+  [RESUME] synthetic / dynastate_v1_3
+  [RESUME] synthetic / ts2vec
+  [RESUME] synthetic / tfc
+  [RESUME] synthetic / shufflemtm
+  [RESUME] synthetic / tsjepa
+  [RESUME] weather / dlinear
+  [RESUME] weather / dynastate_v1_3
+  [RESUME] weather / ts2vec
+  [RESUME] weather / tfc
+  [RESUME] weather / shufflemtm
+  [RESUME] weather / tsjepa
+  [RESUME] ETTh1 / dlinear
+  [RESUME] ETTh1 / dynastate_v1_3
+  [RESUME] ETTh1 / ts2vec
+  [RESUME] ETTh1 / tfc
+  [RESUME] ETTh1 / shufflemtm
+  [RESUME] ETTh1 / tsjepa
+  [RESUME] ETTh2 / dlinear
+  [RESUME] ETTh2 / dynastate_v1_3
+  [RESUME] ETTh2 / ts2vec
+  [RESUME] ETTh2 / tfc
+  [RESUME] ETTh2 / shufflemtm
+  [RESUME] ETTh2 / tsjepa
+  [RESUME] electricity / dlinear
+  [RESUME] electricity / dynastate_v1_3
+  [RESUME] electricity / ts2vec
+  [RESUME] electricity / tfc
+  [RESUME] electricity / shufflemtm
+  [RESUME] electricity / tsjepa
+  [RESUME] traffic / dlinear
+  [RUN] traffic (C=862) / dynastate_v1_3 (steps=300)
+  [DONE] traffic / dynastate_v1_3 in 253.8s | OOD_R2=0.4780 | VRAM=5881.3MB | H=96: MSE=1.2464, H=192: MSE=1.2049, H=336: MSE=1.2204, H=720: MSE=1.2259
+  [RUN] traffic (C=862) / ts2vec (steps=300)
+  [DONE] traffic / ts2vec in 50.4s | OOD_R2=-0.0658 | VRAM=58.9MB | H=96: MSE=1.5533, H=192: MSE=1.3432, H=336: MSE=1.3505, H=720: MSE=1.3517
+  [RUN] traffic (C=862) / tfc (steps=300)
+  [DONE] traffic / tfc in 69.0s | OOD_R2=-0.1231 | VRAM=147.2MB | H=96: MSE=1.5884, H=192: MSE=1.5839, H=336: MSE=1.5879, H=720: MSE=1.5951
+  [RUN] traffic (C=862) / shufflemtm (steps=300)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] traffic / shufflemtm in 58.4s | OOD_R2=0.0325 | VRAM=319.0MB | H=96: MSE=1.5738, H=192: MSE=1.5548, H=336: MSE=1.5691, H=720: MSE=1.5727
+  [RUN] traffic (C=862) / tsjepa (steps=300)
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] traffic / tsjepa in 57.7s | OOD_R2=0.3434 | VRAM=153.4MB | H=96: MSE=1.3390, H=192: MSE=1.3260, H=336: MSE=1.3346, H=720: MSE=1.3394
+[SOTA Benchmark] ALL COMPLETE in 496.3s -> benchmarking/results

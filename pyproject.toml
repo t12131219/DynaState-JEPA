@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dynastate-jepa"
+version = "0.1.0"
+description = "DynaState-JEPA for multivariate time series"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.6", "numpy", "pandas>=2", "scikit-learn", "pyyaml"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

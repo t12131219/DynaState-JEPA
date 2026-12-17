@@ -1,0 +1,40 @@
+{
+  "dataset": "electricity",
+  "model": "tsjepa",
+  "num_channels": 321,
+  "pretrain": {
+    "final_loss": 0.005628736224025488,
+    "mean_loss": 0.030595483579672872,
+    "steps": 300,
+    "train_seconds": 8.354341033999845,
+    "step_ms": 27.84780344666615,
+    "peak_vram_mb": 530.05908203125,
+    "num_params": 913408,
+    "trainable_params": 498560
+  },
+  "track_a": {
+    "ood_var_r2": 0.3853177908223905,
+    "hidden_channels_count": 80,
+    "global_effective_rank": 1.9841605424880981,
+    "global_participation_ratio": 1.537625789642334
+  },
+  "track_b": {
+    "96": {
+      "mse": 0.5445750154975212,
+      "mae": 0.5690243088196372
+    },
+    "192": {
+      "mse": 0.5570685662955881,
+      "mae": 0.5750942487706772
+    },
+    "336": {
+      "mse": 0.5749231766789071,
+      "mae": 0.5849654835220591
+    },
+    "720": {
+      "mse": 0.612043551819897,
+      "mae": 0.6018237772292713
+    }
+  },
+  "elapsed_seconds": 37.96495570599973
+}

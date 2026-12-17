@@ -1,0 +1,108 @@
+# Stage 1 + Stage 2 Clean SOTA & World-Model Moat Benchmark Configuration (v3 / DynaState v1.5)
+# Fixes all reviewer objections:
+#   - Zero unfair raw_norm shortcuts (100% fair encoder-only Flatten-Patch heads)
+#   - Fixed TS2Vec official Ridge (raw StandardScaled targets, wide alpha grid, stratified full-C tuning)
+#   - Fair dual-protocol Track A OOD_var (RevIN-normalized + Raw, val-tuned RidgeCV)
+#   - Unified val split (512 windows) across all models
+#   - Adds Stage 2 World-Model Moat Suites: Track C (30%/50% Sensor Blackout) & Track D (Relational Anomaly + Causal do())
+seed: 42
+context_len: 336
+horizons: [96, 192, 336, 720]
+
+datasets:
+  - weather
+  - ETTh1
+  - ETTh2
+  - electricity
+  - traffic
+  - synthetic
+
+ssl_models:
+  - dynastate_v1_5
+  - dynastate_v1_3
+  - shufflemtm
+  - tsjepa
+  - tfc
+  - ts2vec
+
+include_dlinear: true
+run_finetune: true
+run_moat: true
+
+training:
+  batch_size: 64
+  pretrain_steps: 1000
+  high_channel_steps: 800
+  probe_epochs: 12
+  freeze_epochs: 2
+  finetune_epochs: 6
+  lr: 0.001
+
+model_configs:
+  dynastate_v1_5:
+    n_slots: 4
+    patch_len: 12
+    d_model: 128
+    d_slow: 48
+    d_fast: 80
+    d_pred: 64
+    n_heads: 4
+    top_k: 4
+    lag_window: 3
+    causal_lag: true
+    sig_weight: 0.05
+    sig_grad_scale: 0.25
+    sig_slices: 128
+    use_freq_residual: true
+    v15_mode: true
+    max_train_channels: 64
+    ema_start: 0.985
+    ema_end: 0.999
+  dynastate_v1_3:
+    n_slots: 4
+    patch_len: 12
+    d_model: 128
+    d_slow: 48
+    d_fast: 80
+    d_pred: 64
+    n_heads: 4
+    top_k: 4
+    lag_window: 3
+    causal_lag: true
+    sig_weight: 0.05
+    sig_grad_scale: 0.25
+    sig_slices: 128
+    use_freq_residual: false
+    v15_mode: false
+  ts2vec:
+    output_dims: 320
+    hidden_dims: 64
+    depth: 10
+  tfc:
+    d_model: 128
+    patch_len: 12
+    n_heads: 4
+    n_layers: 2
+    lambda_tf: 0.2
+    max_train_channels: 32
+    chunk_size: 64
+  shufflemtm:
+    patch_len: 12
+    d_model: 128
+    n_heads: 4
+    e_layers: 3
+    d_layers: 1
+    d_ff: 256
+    mask_ratio: 0.4
+    max_train_channels: 32
+    chunk_size: 64
+  tsjepa:
+    patch_len: 12
+    d_model: 128
+    d_pred: 64
+    n_heads: 4
+    e_layers: 3
+    pred_layers: 2
+    mask_ratio: 0.4
+    max_train_channels: 32
+    chunk_size: 64
