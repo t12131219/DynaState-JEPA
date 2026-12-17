@@ -35,13 +35,15 @@ from benchmarking.world_model_moat import (
     evaluate_track_c_blackout,
     evaluate_track_d_counterfactual_do,
     evaluate_track_d_relational_anomaly,
+    evaluate_track_e_classification,
 )
 
 
 MODEL_DISPLAY_NAMES = {
     "dynastate_v1_3": "DynaState-JEPA v1.3",
     "dynastate_v1_4": "DynaState-JEPA v1.4",
-    "dynastate_v1_5": "DynaState-JEPA v1.5 (Ours)",
+    "dynastate_v1_5": "DynaState-JEPA v1.5",
+    "dynastate_v2": "DynaState-JEPA v2.0 (Ours)",
     "ts2vec": "TS2Vec",
     "tfc": "TF-C",
     "shufflemtm": "ShuffleMTM",
@@ -255,6 +257,49 @@ def generate_reports(
                     row.append("—")
             md_lines.append("| " + " | ".join(row) + " |")
 
+        md_lines += [
+            "",
+            "## Track F: Composite Standard MTSAD — Point/Contextual/Shape (Strict AUROC ↑ / PR-AUC ↑)",
+            "",
+            "| Dataset | " + " | ".join(MODEL_DISPLAY_NAMES.get(m, m) for m in ssl_models) + " |",
+            "|---|" + "|".join(["---:" for _ in ssl_models]) + "|",
+        ]
+        for ds in datasets:
+            if not any("std_mtsad_auroc" in all_results.get(ds, {}).get(m, {}).get("track_d", {}).get("anomaly", {}) for m in ssl_models):
+                continue
+            row = [ds]
+            for m in ssl_models:
+                an = all_results.get(ds, {}).get(m, {}).get("track_d", {}).get("anomaly", {})
+                if "std_mtsad_auroc" in an and "std_mtsad_ap" in an:
+                    row.append(f"{an['std_mtsad_auroc']:.4f} / {an['std_mtsad_ap']:.4f}")
+                else:
+                    row.append("—")
+            md_lines.append("| " + " | ".join(row) + " |")
+
+    has_track_e = any(
+        bool(all_results.get(ds, {}).get(m, {}).get("track_e"))
+        for ds in datasets for m in ssl_models
+    )
+    if has_track_e:
+        md_lines += [
+            "",
+            "## Track E: Real-World Multivariate Classification (Accuracy ↑ / Macro-F1 ↑)",
+            "",
+            "| Dataset | " + " | ".join(MODEL_DISPLAY_NAMES.get(m, m) for m in ssl_models) + " |",
+            "|---|" + "|".join(["---:" for _ in ssl_models]) + "|",
+        ]
+        for ds in datasets:
+            if not any(bool(all_results.get(ds, {}).get(m, {}).get("track_e")) for m in ssl_models):
+                continue
+            row = [ds]
+            for m in ssl_models:
+                te = all_results.get(ds, {}).get(m, {}).get("track_e", {})
+                if "accuracy" in te and "macro_f1" in te:
+                    row.append(f"{te['accuracy']:.4f} / {te['macro_f1']:.4f}")
+                else:
+                    row.append("—")
+            md_lines.append("| " + " | ".join(row) + " |")
+
         if "synthetic" in all_results and any(
             "counterfactual" in all_results["synthetic"].get(m, {}).get("track_d", {}) for m in ssl_models
         ):
@@ -456,6 +501,7 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
             )
             track_c = {}
             track_d = {}
+            track_e = {}
             if run_moat:
                 if ds in ("weather", "electricity", "traffic", "synthetic"):
                     track_c = evaluate_track_c_blackout(
@@ -469,6 +515,10 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
                     track_d["counterfactual"] = evaluate_track_d_counterfactual_do(
                         adapter, device, context_len=context_len, seed=seed, quick=args.quick
                     )
+                if ds in ("weather", "ETTh1", "ETTh2", "electricity", "traffic"):
+                    track_e = evaluate_track_e_classification(
+                        adapter, ds, device, context_len=context_len, batch_size=batch_size, seed=seed, quick=args.quick
+                    )
             entry = {
                 "dataset": ds,
                 "model": m,
@@ -479,6 +529,7 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
                 "track_b": track_b,
                 "track_c": track_c,
                 "track_d": track_d,
+                "track_e": track_e,
                 "elapsed_seconds": time.perf_counter() - t0,
             }
             save_json_atomic(run_file, entry)

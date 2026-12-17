@@ -6,6 +6,7 @@ from typing import Any, Dict, Optional, Type
 
 from .base import SSLAdapter
 from .dynastate_adapter import DynaStateAdapter, DynaStateV14Adapter, DynaStateV15Adapter
+from .dynastate_v2_adapter import DynaStateV2Adapter
 from .shufflemtm_adapter import ShuffleMTMAdapter
 from .tfc_adapter import TFCAdapter
 from .ts2vec_adapter import TS2VecAdapter
@@ -15,6 +16,7 @@ ADAPTER_REGISTRY: Dict[str, Type[SSLAdapter]] = {
     "dynastate_v1_3": DynaStateAdapter,
     "dynastate_v1_4": DynaStateV14Adapter,
     "dynastate_v1_5": DynaStateV15Adapter,
+    "dynastate_v2": DynaStateV2Adapter,
     "ts2vec": TS2VecAdapter,
     "tfc": TFCAdapter,
     "shufflemtm": ShuffleMTMAdapter,
