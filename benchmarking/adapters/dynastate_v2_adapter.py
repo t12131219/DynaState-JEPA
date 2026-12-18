@@ -55,7 +55,7 @@ class DynaStateV2Adapter(SSLAdapter):
         self._last_ema = self.ema_start
 
     def backbone_parameters(self):
-        # Selective fine-tuning: unfreeze ONLY the forecasting-active path (prevents ETT overfitting!)
+        # Selective fine-tuning: unfreeze ONLY the strict-CI z_spec forecasting path (prevents small-sample ETT overfitting!)
         params = []
         for mod in (
             self.model.stem,
@@ -63,8 +63,6 @@ class DynaStateV2Adapter(SSLAdapter):
             self.model.freq_residual,
             self.model.trend_residual,
             self.model.spec_norm,
-            self.model.lag_graph,
-            self.model.enc_norm,
         ):
             params.extend(p for p in mod.parameters() if p.requires_grad)
         return params
@@ -87,9 +85,8 @@ class DynaStateV2Adapter(SSLAdapter):
         self,
         x: torch.Tensor,
     ) -> Tuple[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
-        # 100% fair encoder-only Flatten-Patch readout: [B, C, P * d_model] (exact 3584 dims, same as ShuffleMTM!)
-        rep = self.model.encode(x, visible=None, tau_s=0.5, graphs=False, loo_mask=False)
-        return rep["h_L2"].flatten(2), rep["norm_stats"]
+        # 100% fair encoder-only Flatten-Patch readout from pure Subspace 1 (z_spec): [B, C, P * d_model]
+        return self.model.encode_spec_for_forecast(x)
 
     @torch.no_grad()
     def encode(

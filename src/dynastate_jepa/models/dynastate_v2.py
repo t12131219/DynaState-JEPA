@@ -49,7 +49,7 @@ class CleanDualPatchStem(nn.Module):
             nn.GELU(),
             nn.Linear(d_model, d_model),
         )
-        self.gamma_det = nn.Parameter(torch.full((1, 1, 1, d_model), 0.1))
+        self.gamma_det = nn.Parameter(torch.zeros(1, 1, 1, d_model))
         self.pos_embed = nn.Parameter(torch.zeros(1, 1, num_patches, d_model))
         self.mask_token = nn.Parameter(torch.zeros(1, 1, 1, d_model))
         self.dropout = nn.Dropout(dropout)
@@ -505,6 +505,12 @@ class DynaStateJEPAv2(nn.Module):
         h = freq(h, vis_flat)
         h = trend(h, vis_flat)
         return norm(h).reshape(b, c, p, d)
+
+    def encode_spec_for_forecast(self, x: torch.Tensor) -> Tuple[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
+        """Fast, strict-CI Subspace 1 (z_spec) readout for LTSF forecasting (zero cross-channel leakage)."""
+        raw, stats = self.revin(x)
+        h_spec = self._encode_spec(raw, visible=None, target=False)
+        return h_spec.flatten(2), stats
 
     def encode(
         self,

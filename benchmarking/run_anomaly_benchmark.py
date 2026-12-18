@@ -11,6 +11,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import yaml
+from sklearn.cluster import MiniBatchKMeans
 from sklearn.metrics import average_precision_score, precision_recall_curve, roc_auc_score
 from torch.utils.data import DataLoader
 
@@ -180,37 +181,35 @@ def _compute_window_ad_components(
     recon_head: nn.Module,
     xb: torch.Tensor,
 ) -> Dict[str, np.ndarray]:
-    """Compute per-timestep reconstruction error + window-level latent & graph features."""
+    """Compute per-timestep per-channel squared reconstruction error + window-level latent features."""
     z_out = adapter.encode_for_forecast(xb)
     z_flat = z_out[0] if isinstance(z_out, tuple) else z_out
     if getattr(recon_head, "_is_multivar", False):
         x_hat = recon_head(z_flat).view(xb.shape[0], recon_head._win_size, recon_head._num_channels)
     else:
         x_hat = recon_head(z_flat).transpose(1, 2)  # (B, L, C)
-    # Per-timestep MSE across channels: (B, L)
-    # Combine mean + top-20% channels to catch single-sensor faults on high-C systems (SMD/SWaT)
-    sq_err = (xb - x_hat).pow(2)  # (B, L, C)
-    k_top = max(1, int(round(sq_err.shape[-1] * 0.2)))
-    top_err = torch.topk(sq_err, k=k_top, dim=-1).values.mean(dim=-1)
-    recon_pt = (0.5 * sq_err.mean(dim=-1) + 0.5 * top_err).detach().cpu().numpy()
+
+    sq_err_ch = (xb - x_hat).pow(2).detach().cpu().numpy().astype(np.float32)  # (B, L, C)
 
     enc = adapter.encode(xb, visible_idx=None)
     g_repr = enc["global_repr"].detach().cpu().numpy().astype(np.float64)
 
-    out: Dict[str, np.ndarray] = {
-        "recon_pt": np.nan_to_num(recon_pt, nan=0.0, posinf=1e4, neginf=0.0),
+    return {
+        "sq_err_ch": np.nan_to_num(sq_err_ch, nan=0.0, posinf=1e4, neginf=0.0),
         "global_repr": np.nan_to_num(g_repr, nan=0.0, posinf=0.0, neginf=0.0),
     }
 
-    # Physical graph / complex-coherence coupling signature (native to DynaState v1.5 / v2.0)
-    if "graph" in enc and enc["graph"] is not None:
-        G = enc["graph"].detach().float().cpu().numpy()
-        g_vec = G.reshape(G.shape[0], -1)
-        if "coh_matrix" in enc and enc["coh_matrix"] is not None:
-            coh = enc["coh_matrix"].detach().float().cpu().numpy().reshape(G.shape[0], -1)
-            g_vec = np.concatenate([g_vec, coh], axis=-1)
-        out["graph_vec"] = np.nan_to_num(g_vec, nan=0.0, posinf=0.0, neginf=0.0)
-    return out
+
+def _aggregate_channel_z_err(sq_err_ch: np.ndarray, ch_mu: np.ndarray, ch_sd: np.ndarray) -> np.ndarray:
+    """Per-channel normal-calibrated z-score error aggregated via 0.35*mean + 0.65*topK (catches 1-sensor faults!)."""
+    # sq_err_ch: (B, L, C), ch_mu/ch_sd: (1, 1, C)
+    z_ch = np.clip((sq_err_ch - ch_mu) / ch_sd, -2.0, 50.0)
+    mean_err = z_ch.mean(axis=-1)
+    C = z_ch.shape[-1]
+    k_top = min(C, max(1, min(3, int(round(C * 0.1)))))
+    part = np.partition(z_ch, C - k_top, axis=-1)[..., -k_top:]
+    top_err = part.mean(axis=-1)
+    return 0.35 * mean_err + 0.65 * top_err
 
 
 def _evaluate_mtsad_pointwise(
@@ -225,37 +224,43 @@ def _evaluate_mtsad_pointwise(
     batch_size: int = 64,
     quick: bool = False,
 ) -> Dict[str, float]:
-    """Calibrate normal-only statistics on train tail, score full test set point-by-point."""
+    """V2.1 Normal-only Multi-Regime (K-Means R=8) + Per-Channel Calibrated Point-wise AD Scoring (100% fair)."""
     adapter.to(device).eval()
     recon_head.to(device).eval()
 
-    # 1. Fit normal reference statistics on normal training windows (zero test leakage)
+    # 1. Fit per-channel normal recon statistics & multi-regime latent manifold on normal training windows ONLY
     ref_ds = SlidingWindowADDataset(
         x_train, win_size=win_size, stride=win_size, max_windows=64 if quick else 1024
     )
-    ref_recon, ref_g, ref_graph = [], [], []
+    ref_sq_list, ref_g_list = [], []
     for xb, _ in DataLoader(ref_ds, batch_size=batch_size, shuffle=False):
         comp = _compute_window_ad_components(adapter, recon_head, xb.to(device))
-        ref_recon.append(comp["recon_pt"].reshape(-1))
-        ref_g.append(comp["global_repr"])
-        if "graph_vec" in comp:
-            ref_graph.append(comp["graph_vec"])
+        ref_sq_list.append(comp["sq_err_ch"])
+        ref_g_list.append(comp["global_repr"])
 
-    ref_recon_arr = np.concatenate(ref_recon, axis=0)
-    recon_mu, recon_sd = float(np.mean(ref_recon_arr)), float(max(np.std(ref_recon_arr), 1e-6))
+    ref_sq = np.concatenate(ref_sq_list, axis=0)  # (N_ref, L, C)
+    ch_mu = ref_sq.mean(axis=(0, 1), keepdims=True)
+    ch_sd = np.maximum(ref_sq.std(axis=(0, 1), keepdims=True), 1e-3)
+    ref_rec_agg = _aggregate_channel_z_err(ref_sq, ch_mu, ch_sd).reshape(-1)
+    rec_mu, rec_sd = float(np.mean(ref_rec_agg)), float(max(np.std(ref_rec_agg), 1e-4))
 
-    ref_g_arr = np.concatenate(ref_g, axis=0)
-    g_mu = ref_g_arr.mean(axis=0, keepdims=True)
-    g_sd = np.maximum(ref_g_arr.std(axis=0, keepdims=True), 1e-4)
-    ref_g_dist = np.mean(((ref_g_arr - g_mu) / g_sd) ** 2, axis=-1)
-    gd_mu, gd_sd = float(np.mean(ref_g_dist)), float(max(np.std(ref_g_dist), 1e-6))
+    ref_g = np.concatenate(ref_g_list, axis=0)
+    g_mu = ref_g.mean(axis=0, keepdims=True)
+    g_sd = np.maximum(ref_g.std(axis=0, keepdims=True), 1e-4)
+    ref_g_norm = np.clip((ref_g - g_mu) / g_sd, -10.0, 10.0)
 
-    has_graph = len(ref_graph) > 0
-    if has_graph:
-        ref_gr_arr = np.concatenate(ref_graph, axis=0)
-        gr_mu = ref_gr_arr.mean(axis=0, keepdims=True)
-        ref_gr_dist = np.mean(np.abs(ref_gr_arr - gr_mu), axis=-1)
-        grd_mu, grd_sd = float(np.mean(ref_gr_dist)), float(max(np.std(ref_gr_dist), 1e-6))
+    # Multi-regime K-Means (R=8 normal operating modes) eliminates normal mode-switch false alarms!
+    n_clusters = min(8, max(1, len(ref_g_norm) // 16))
+    if n_clusters >= 2:
+        km = MiniBatchKMeans(n_clusters=n_clusters, random_state=42, n_init=3, batch_size=256)
+        km.fit(ref_g_norm)
+        centers = km.cluster_centers_  # (R, D)
+        # Nearest-cluster squared L2 distance
+        ref_dists = np.min(((ref_g_norm[:, None, :] - centers[None, :, :]) ** 2).mean(axis=-1), axis=-1)
+    else:
+        centers = np.zeros((1, ref_g_norm.shape[1]), dtype=np.float64)
+        ref_dists = (ref_g_norm ** 2).mean(axis=-1)
+    gd_mu, gd_sd = float(np.mean(ref_dists)), float(max(np.std(ref_dists), 1e-4))
 
     # 2. Score full test timeline with overlapping sliding windows
     te_len = len(x_test)
@@ -266,16 +271,15 @@ def _evaluate_mtsad_pointwise(
     te_ds = SlidingWindowADDataset(x_test, win_size=win_size, stride=win_size // 2, max_windows=None)
     for xb, starts in DataLoader(te_ds, batch_size=batch_size, shuffle=False):
         comp = _compute_window_ad_components(adapter, recon_head, xb.to(device))
-        z_rec = (comp["recon_pt"] - recon_mu) / recon_sd  # (B, L)
-        g_dist = np.mean(((comp["global_repr"] - g_mu) / g_sd) ** 2, axis=-1)
-        z_lat = np.clip((g_dist - gd_mu) / gd_sd, -5.0, 20.0)[:, None]  # (B, 1)
+        rec_agg = _aggregate_channel_z_err(comp["sq_err_ch"], ch_mu, ch_sd)  # (B, L)
+        z_rec = (rec_agg - rec_mu) / rec_sd
 
-        if has_graph and "graph_vec" in comp:
-            gr_dist = np.mean(np.abs(comp["graph_vec"] - gr_mu), axis=-1)
-            z_gr = np.clip((gr_dist - grd_mu) / grd_sd, -5.0, 20.0)[:, None]
-            z_tot = 0.65 * z_rec + 0.15 * z_lat + 0.20 * z_gr
-        else:
-            z_tot = 0.80 * z_rec + 0.20 * z_lat
+        g_norm = np.clip((comp["global_repr"] - g_mu) / g_sd, -10.0, 10.0)
+        g_dist = np.min(((g_norm[:, None, :] - centers[None, :, :]) ** 2).mean(axis=-1), axis=-1)
+        z_lat = np.clip((g_dist - gd_mu) / gd_sd, -2.0, 15.0)[:, None]  # (B, 1)
+
+        # Smooth fusion: primary per-timestep calibrated recon + gentle multi-regime latent manifold distance
+        z_tot = 0.85 * z_rec + 0.15 * z_lat
 
         starts_np = starts.numpy()
         for bi, s in enumerate(starts_np):
