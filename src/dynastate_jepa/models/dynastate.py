@@ -11,9 +11,9 @@ from torch.utils.checkpoint import checkpoint
 from ..losses.objectives import MaskGenerator, compute_mvp_loss
 from ..losses.sigreg import SIGRegLoss
 from .lag_graph import SparseLagGraphAttention
-from .layers import (AttentivePMA, LegacyAttentivePMA, MaskedSTARCore, MovingAvgDecomp,
-                     MultiScaledScalarEncoder, MultiScaleDilatedTCN, RevIN, SpectralPeriodicResidual,
-                     TemporalBlock)
+from .layers import (AttentivePMA, CausalMicroTCN, HyperspherePrototypeHead, LatentSLS,
+                     LegacyAttentivePMA, MaskedSTARCore, MovingAvgDecomp, MultiScaledScalarEncoder,
+                     MultiScaleDilatedTCN, RevIN, SpectralPeriodicResidual, TemporalBlock)
 from .predictor import DeltaTAdaLNPredictor
 
 
@@ -65,14 +65,16 @@ class Encoder(nn.Module):
                  lag_window, use_lag_graph, use_loo_mask, causal_lag: bool = True,
                  use_innovation: bool = True, n_slots: int = 1, *, legacy_pma: bool = False,
                  use_freq_residual: bool = False, v15_mode: bool = False,
-                 v16_mode: bool = False, v17_mode: bool = False):
+                 v16_mode: bool = False, v17_mode: bool = False,
+                 v18_mode: bool = False):
         super().__init__()
         if not isinstance(n_slots, int) or n_slots < 1:
             raise ValueError("n_slots must be a positive integer")
         if legacy_pma and n_slots != 1:
             raise ValueError("The legacy PMA exports one state slot")
         self.patch_len, self.d_slow = patch_len, d_slow
-        self.v17_mode = v17_mode
+        self.v18_mode = v18_mode
+        self.v17_mode = v17_mode = v17_mode or v18_mode
         v16_mode = v16_mode or v17_mode
         self.use_freq_residual = use_freq_residual or v15_mode or v16_mode
         self.v15_mode, self.v16_mode = v15_mode, v16_mode
@@ -80,7 +82,7 @@ class Encoder(nn.Module):
         self.tokenizer = MultiScaleDilatedTCN(d_model, patch_len)
         self.raw_patch_proj = nn.Linear(patch_len, d_model) if self.use_freq_residual else None
         self.raw_patch_norm = nn.LayerNorm(d_model) if v15_mode or v16_mode else None
-        raw_gate = 1.0 if v17_mode else (0.5 if v16_mode else 0.05)
+        raw_gate = 1.0 if v17_mode and not v18_mode else (0.5 if v16_mode else 0.05)
         self.raw_patch_gate = (
             nn.Parameter(torch.full((1, 1, 1, d_model), raw_gate))
             if v15_mode or v16_mode else None
@@ -112,10 +114,17 @@ class Encoder(nn.Module):
             self.diff_gate = nn.Parameter(torch.zeros(1, 1, 1, d_model))
             self.scalar_encoder = MultiScaledScalarEncoder()
             self.stat_proj = nn.Linear(2 * self.scalar_encoder.weight.size(-1), d_slow)
-            self.star = MaskedSTARCore(d_model)
+            self.star = MaskedSTARCore(d_model, deterministic_train=v18_mode)
         else:
             self.stat_proj = nn.Linear(2, d_slow)
         self.pool = LegacyAttentivePMA(d_slow) if legacy_pma else AttentivePMA(d_slow, n_slots)
+
+        if v18_mode:
+            self.micro_tcn = CausalMicroTCN(d_model, patch_len)
+            self.micro_norm = nn.LayerNorm(d_model)
+            self.micro_gate = nn.Parameter(torch.zeros(1, 1, 1, d_model))
+            self.sls = LatentSLS(d_model)
+            self.prototype_head = HyperspherePrototypeHead(d_slow)
 
     def stem(self, raw, component=None):
         b, t, c = raw.shape
@@ -135,6 +144,9 @@ class Encoder(nn.Module):
                 differences = F.pad(raw_patches.diff(dim=-1), (1, 0))
                 diff = self.diff_patch_proj(differences)
                 tok = tok + self.diff_gate.to(diff.dtype) * diff
+        if self.v18_mode and component is None:
+            micro = self.micro_tcn(raw.transpose(1, 2).reshape(b * c, 1, t)).reshape_as(tok)
+            tok = tok + self.micro_gate.to(micro.dtype) * self.micro_norm(micro)
         return tok
 
     def forward(self, x, visible=None, tau_s=.1, graphs=True, component=None, *, target_mode=False):
@@ -144,6 +156,8 @@ class Encoder(nn.Module):
             visible = torch.ones((b, c, p), device=x.device, dtype=torch.bool)
         sample_visible = visible.transpose(1, 2).repeat_interleave(self.patch_len, dim=1)
         raw, stats = self.revin(x.float() if self.v16_mode else x, sample_visible)
+        if self.v18_mode:
+            raw = raw.clamp(-30.0, 30.0)
         tokens = self.stem(raw, component)
         tokens = tokens.masked_fill(~visible[..., None], 0)
         h = tokens.flatten(0, 1)
@@ -156,6 +170,8 @@ class Encoder(nn.Module):
         if self.v17_mode:
             h1, _, star_core = self.star(h1, visible, deterministic=target_mode)
             moe_losses = []
+        if self.v18_mode:
+            h1 = self.sls(h1, visible)
         h2, graph, lags, neighbors = h1, None, None, None
         for layer in self.stage2:
             # Whole-window RevIN statistics would expose future raw samples to prefix routing.
@@ -217,6 +233,22 @@ class Encoder(nn.Module):
         return rep
 
 
+class LatentIdempotentLoss(nn.Module):
+    """Compare the online and teacher patch spectra over the same visible support."""
+
+    def forward(self, online, target, visible):
+        def spectrum(tokens):
+            tokens = tokens.float().masked_fill(~visible[..., None], 0)
+            spec = torch.fft.rfft(tokens, dim=2)
+            log_magnitude = (spec.real.square() + spec.imag.square() + 1e-8).sqrt().log1p()
+            return F.normalize(log_magnitude, dim=2, eps=1e-6)
+
+        with torch.autocast(online.device.type, enabled=False):
+            difference = spectrum(online) - spectrum(target.detach())
+            per_channel = difference.square().mean((2, 3))
+            return per_channel.sum() / visible.any(dim=2).sum().clamp_min(1)
+
+
 class DynaStateJEPA(nn.Module):
     def __init__(self, seq_len=128, patch_len=8, d_model=128, d_slow=48, d_fast=80,
                  d_pred=64, n_heads=4, top_k=4, lag_window=3, use_lag_graph=True,
@@ -226,7 +258,8 @@ class DynaStateJEPA(nn.Module):
                  sig_grad_scale: float = .25, normalize_by_batch: bool = True,
                  use_innovation: bool = True, n_slots: int = 1, *, legacy_pma: bool = False,
                  use_freq_residual: bool = False, v15_mode: bool = False,
-                 slot_ortho_weight: float = 0.0, v16_mode: bool = False, v17_mode: bool = False):
+                 slot_ortho_weight: float = 0.0, v16_mode: bool = False, v17_mode: bool = False,
+                 v18_mode: bool = False):
         super().__init__()
         if (min(seq_len, patch_len, d_model, d_pred, n_heads, d_slow, d_fast, top_k) < 1
                 or seq_len % patch_len or seq_len // patch_len < 2 or lag_window < 0
@@ -236,7 +269,8 @@ class DynaStateJEPA(nn.Module):
         self.seq_len, self.patch_len = seq_len, patch_len
         self.d_model, self.d_slow, self.d_fast = d_model, d_slow, d_fast
         self.n_slots, self.legacy_pma = n_slots, legacy_pma
-        self.v17_mode = v17_mode
+        self.v18_mode = v18_mode
+        self.v17_mode = v17_mode = v17_mode or v18_mode
         v16_mode = v16_mode or v17_mode
         self.use_freq_residual = use_freq_residual or v15_mode or v16_mode
         self.v15_mode, self.v16_mode = v15_mode, v16_mode
@@ -254,7 +288,9 @@ class DynaStateJEPA(nn.Module):
                                lag_window, use_lag_graph, use_loo_mask, causal_lag=causal_lag,
                                use_innovation=use_innovation, n_slots=n_slots, legacy_pma=legacy_pma,
                                use_freq_residual=self.use_freq_residual, v15_mode=v15_mode,
-                               v16_mode=v16_mode, v17_mode=v17_mode)
+                               v16_mode=v16_mode, v17_mode=v17_mode, v18_mode=v18_mode)
+        if v18_mode:
+            self.idempotent_loss = LatentIdempotentLoss()
         self.target_encoder = copy.deepcopy(self.encoder).requires_grad_(False).eval()
         self.predictor = DeltaTAdaLNPredictor(
             d_model, d_slow, d_fast, d_pred, n_heads, use_delta,
@@ -449,6 +485,25 @@ class DynaStateJEPA(nn.Module):
             soft_inst = F.smooth_l1_loss(slots, soft_target)
         return dict(moe_loss=rep["moe_loss"], disp_loss=displacement, soft_inst_loss=soft_inst)
 
+    def _v18_losses(self, rep, ema, visible, progress):
+        online_log_probs = self.encoder.prototype_head(rep["S_L3"]).log_softmax(dim=-1)
+        with torch.no_grad():
+            target_log_probs = self.target_encoder.prototype_head(ema["S_L3"]).log_softmax(dim=-1)
+        valid = visible.any(dim=1)
+        count = valid.sum().clamp_min(1)
+        kl = F.kl_div(online_log_probs, target_log_probs, reduction="none", log_target=True).sum(-1)
+        consistency = kl.masked_fill(~valid, 0).sum() / count
+        usage = online_log_probs.exp().masked_fill(~valid[..., None], 0).sum((0, 1)) / count
+        # KL to uniform penalizes collapsed batch-level prototype usage.
+        balance = (usage * (usage * usage.numel()).clamp_min(1e-8).log()).sum()
+        proto_loss = consistency + balance
+
+        idem_w = 0.05 * min(1.0, max(0.0, (progress - 0.30) / 0.25))
+        idem_loss = proto_loss.new_zeros(())
+        if idem_w > 0:
+            idem_loss = self.idempotent_loss(rep["h_L2"], ema["h_L2"], visible)
+        return dict(proto_loss=proto_loss, idem_loss=idem_loss), 0.05 * proto_loss + idem_w * idem_loss
+
     def forward_pretrain(self, x, masks=None, tau_s=1., rec_weight=.5, return_graph=True,
                          *, sig_weight=None, progress=0.0):
         b, t, c = x.shape
@@ -471,6 +526,10 @@ class DynaStateJEPA(nn.Module):
                 losses.update(self._v17_losses(x, rep, ema, pred, target, selected))
                 losses["loss"] = (losses["loss"] + 0.02 * losses["moe_loss"]
                                   + 0.15 * losses["disp_loss"] + 0.10 * losses["soft_inst_loss"])
+            if self.v18_mode:
+                phase3_losses, phase3_loss = self._v18_losses(rep, ema, visible, progress)
+                losses.update(phase3_losses)
+                losses["loss"] = losses["loss"] + phase3_loss
             return losses, self._diagnostics(rep, pred[selected], target[selected])
         sig = None
         if self.projector is not None:

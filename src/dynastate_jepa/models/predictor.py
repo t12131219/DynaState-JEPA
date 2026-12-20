@@ -40,7 +40,7 @@ class DeltaBlock(nn.Module):
         keys = keys.reshape(n, -1, h, d // h)
         values = values.reshape(n, -1, h, d // h)
         bias, scale = self.delta(relative).chunk(2, dim=-1)
-        score = torch.einsum("nqhd,nphd->nqph", query, keys) / (d // h)**.5 + bias
+        score = torch.einsum("nqhd,nphd->nqph", query.float(), keys.float()) / (d // h)**.5 + bias.float()
         if gaps is not None:
             decay = F.softplus(self.decay_raw[space].float())
             score = score.float() - gaps.abs().float()[..., None] * decay
@@ -107,13 +107,19 @@ class DeltaTAdaLNPredictor(nn.Module):
             self.koopman_gate = nn.Parameter(torch.zeros(1, 1, 1, d_model))
 
     def predict_levels(self, latent):
-        levels = {level: head(latent) for level, head in self.outputs_depth.items()}
-        levels["latent"] = latent
-        if self.outputs_context is not None:
-            levels["context"] = self.outputs_context(latent)
-        return levels
+        with torch.autocast(latent.device.type, enabled=False):
+            latent = latent.float()
+            levels = {level: head(latent) for level, head in self.outputs_depth.items()}
+            levels["latent"] = latent
+            if self.outputs_context is not None:
+                levels["context"] = self.outputs_context(latent)
+            return levels
 
     def forward(self, z, visible, positions, space="all", horizon=None, delta_override=None):
+        with torch.autocast(z.device.type, enabled=False):
+            return self._forward_fp32(z.float(), visible, positions, space, horizon, delta_override)
+
+    def _forward_fp32(self, z, visible, positions, space="all", horizon=None, delta_override=None):
         b, c, p, _ = z.shape
         mem = self.inputs[space](z)
         gaps = positions.unsqueeze(-1) - torch.arange(p, device=z.device)

@@ -70,6 +70,24 @@ class MultiScaleDilatedTCN(nn.Module):
         return self.patch(torch.cat([F.gelu(conv(x)) for conv in self.branches], dim=1)).transpose(1, 2)
 
 
+class CausalMicroTCN(nn.Module):
+    """Preserve local detail with causal convolutions before patch projection."""
+
+    def __init__(self, d_model, patch_len):
+        super().__init__()
+        width = max(8, d_model // 8)
+        self.branches = nn.ModuleList(nn.Conv1d(1, width, 3, dilation=d) for d in (1, 2, 4))
+        self.patch = nn.Conv1d(3 * width, d_model, patch_len, stride=patch_len)
+
+    def causal_features(self, x):
+        features = [conv(F.pad(x, ((conv.kernel_size[0] - 1) * conv.dilation[0], 0)))
+                    for conv in self.branches]
+        return F.gelu(torch.cat(features, dim=1))
+
+    def forward(self, x):
+        return self.patch(self.causal_features(x)).transpose(1, 2)
+
+
 class SpectralPeriodicResidual(nn.Module):
     """Lightweight per-channel multi-scale frequency/periodic residual block (DynaState v1.4).
 
@@ -276,8 +294,9 @@ class MultiScaledScalarEncoder(nn.Module):
 class MaskedSTARCore(nn.Module):
     """Pool visible channels per patch and redistribute the shared core."""
 
-    def __init__(self, d_model: int, d_core: int = 64):
+    def __init__(self, d_model: int, d_core: int = 64, deterministic_train: bool = False):
         super().__init__()
+        self.deterministic_train = deterministic_train
         self.mlp1 = nn.Sequential(nn.Linear(d_model, d_model), nn.GELU(), nn.Linear(d_model, d_core))
         self.mlp2 = nn.Sequential(nn.Linear(d_model + d_core, d_model), nn.GELU(),
                                   nn.Linear(d_model, d_model))
@@ -291,7 +310,7 @@ class MaskedSTARCore(nn.Module):
         a = self.mlp1(source.transpose(1, 2))
         logits = a.float().masked_fill(~mask & has_source, -torch.inf)
         probs = logits.softmax(dim=2)
-        if self.training and not deterministic:
+        if self.training and not deterministic and not self.deterministic_train:
             distribution = probs.transpose(-1, -2).flatten(0, 2)
             chosen = torch.multinomial(distribution, 1).unflatten(0, (a.size(0), a.size(1), a.size(3)))
             core = a.gather(2, chosen.transpose(-1, -2)).squeeze(2)
@@ -302,3 +321,40 @@ class MaskedSTARCore(nn.Module):
         projected = self.core_proj(core).masked_fill(~has_source, 0)
         update = self.mlp2(torch.cat((h, core[:, None].expand(-1, h.size(1), -1, -1)), dim=-1))
         return h + self.star_gate.to(update.dtype) * update, core, projected
+
+
+class LatentSLS(nn.Module):
+    """Refine each visible token using its distance to learned latent templates."""
+
+    def __init__(self, d_model, n_templates=8):
+        super().__init__()
+        self.templates = nn.Parameter(F.normalize(torch.randn(n_templates, d_model), dim=-1))
+        self.gate = nn.Linear(d_model + 1, 1)
+        self.sls_gate = nn.Parameter(torch.zeros(1, 1, 1, d_model))
+
+    def forward(self, h, visible):
+        hidden = ~visible[..., None]
+        h = h.masked_fill(hidden, 0)
+        with torch.autocast(h.device.type, enabled=False):
+            tokens = F.normalize(h.float(), dim=-1, eps=1e-6)
+            templates = F.normalize(self.templates.float(), dim=-1, eps=1e-6)
+            distance = (2.0 - 2.0 * (tokens @ templates.T)).clamp_min(0.0)
+            nearest = distance.amin(-1, keepdim=True)
+        gate = self.gate(torch.cat((h, nearest.to(h.dtype)), dim=-1)).sigmoid()
+        update = gate * h
+        return (h + self.sls_gate.to(update.dtype) * update).masked_fill(hidden, 0)
+
+
+class HyperspherePrototypeHead(nn.Module):
+    """Assign slow states to unit prototypes using temperature-scaled cosine logits."""
+
+    def __init__(self, d_slow, n_prototypes=16, tau=0.1):
+        super().__init__()
+        self.prototypes = nn.Parameter(F.normalize(torch.randn(n_prototypes, d_slow), dim=-1))
+        self.tau = tau
+
+    def forward(self, states):
+        with torch.autocast(states.device.type, enabled=False):
+            states = F.normalize(states.float(), dim=-1)
+            prototypes = F.normalize(self.prototypes.float(), dim=-1)
+            return (states @ prototypes.T) / self.tau

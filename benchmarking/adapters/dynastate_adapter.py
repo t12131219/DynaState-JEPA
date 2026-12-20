@@ -26,6 +26,7 @@ class DynaStateAdapter(SSLAdapter):
     default_v15_mode = False
     default_v16_mode = False
     default_v17_mode = False
+    default_v18_mode = False
 
     def __init__(
         self,
@@ -38,7 +39,13 @@ class DynaStateAdapter(SSLAdapter):
         default_patch = 12 if context_len % 12 == 0 else 4
         v15 = bool(self.config.get("v15_mode", self.default_v15_mode))
         self.v15_mode = v15
-        self.v17_mode = self.default_v17_mode
+        self.v18_mode = self.default_v18_mode
+        if self.v18_mode and "patch_len" not in self.config and context_len <= 192:
+            if context_len % 6 == 0:
+                default_patch = 6
+            elif context_len % 4 == 0:
+                default_patch = 4
+        self.v17_mode = self.default_v17_mode or self.v18_mode
         self.v16_mode = self.default_v16_mode or self.v17_mode
         modern = v15 or self.v16_mode
         self.max_train_channels = int(self.config.get("max_train_channels", 64 if modern else 0))
@@ -63,6 +70,7 @@ class DynaStateAdapter(SSLAdapter):
             "v15_mode": v15,
             "v16_mode": self.v16_mode,
             "v17_mode": self.v17_mode,
+            "v18_mode": self.v18_mode,
         }
         torch.manual_seed(self.seed)
         self.model = build_model("dynastate_mvp", **model_cfg)
@@ -223,3 +231,59 @@ class DynaStateV17Adapter(DynaStateV16Adapter):
 
     name = "dynastate_v1_7"
     default_v17_mode = True
+
+
+class DynaStateV18Adapter(DynaStateV17Adapter):
+    """Pure JEPA with a temporal pyramid and channel-invariant EMA summaries."""
+
+    name = "dynastate_v1_8"
+    default_v18_mode = True
+
+    @staticmethod
+    def _dual_axis_summary(tokens):
+        if tokens.size(1) == 0:
+            zeros = tokens.new_zeros((tokens.size(0), 3 * tokens.size(-1)))
+            return zeros, zeros, zeros
+        temporal = torch.cat((tokens.mean(2), tokens.std(2, unbiased=False), tokens.amax(2)), dim=-1)
+        return temporal.mean(1), temporal.std(1, unbiased=False), temporal.amax(1)
+
+    @torch.no_grad()
+    def encode(self, x, visible_idx=None):
+        self.model.eval()
+        x = x.to(self.device)
+        b, length, c = x.shape
+        visible = None
+        channels = torch.ones(c, device=x.device, dtype=torch.bool)
+        if visible_idx is not None:
+            channels.fill_(False)
+            channels[visible_idx] = True
+            visible = channels.view(1, c, 1).expand(b, c, length // self.model.patch_len)
+        rep = self.model.target_encoder(x, visible=visible, graphs=False, target_mode=True)
+        slots = rep["S_L3_slots"][:, -1].flatten(1).float()
+        global_slots = rep["S_global_slots"].flatten(1).float()
+        slow = rep["S_L3"].float()
+        early, mid, late = slow.tensor_split(3, dim=1)
+        if late.size(1) == 0:
+            # With two patches, interpolate the middle segment between the endpoints.
+            mid, late = slow.mean(1, keepdim=True), mid
+        pyramid = torch.cat((early.mean(1), mid.mean(1), late.mean(1), slow[:, -1] - slow[:, 0]), -1)
+
+        fast = rep["z_fast"][:, channels].float()
+        h1 = rep["h_L1"][:, channels].float()
+        stats = tuple(stat.float() for stat in rep["norm_stats"])
+        mu, sd = stats
+        if h1.size(1):
+            h1_summary = torch.cat((h1.mean((1, 2)), h1.std((1, 2), unbiased=False)), dim=-1)
+            mu, log_sd = mu[..., channels], sd[..., channels].log()
+            scale_summary = torch.cat((mu.mean(-1), mu.std(-1, unbiased=False),
+                                       log_sd.mean(-1), log_sd.std(-1, unbiased=False)), -1)
+        else:
+            h1_summary = h1.new_zeros((b, 2 * self.model.d_model))
+            scale_summary = mu.new_zeros((b, 4))
+        blocks = (slots, global_slots, pyramid, *self._dual_axis_summary(fast),
+                  h1_summary, scale_summary)
+        return {
+            "global_repr": torch.cat([F.layer_norm(block, (block.size(-1),)) for block in blocks], -1),
+            "channel_repr": rep["h_L2"].flatten(2).float(),
+            "norm_stats": stats,
+        }

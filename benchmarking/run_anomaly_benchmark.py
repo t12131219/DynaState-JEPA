@@ -30,6 +30,7 @@ from benchmarking.data_anomaly import (
 
 MODEL_DISPLAY = {
     "dynastate_v1_7": "DynaState-JEPA v1.7 (Ours)",
+    "dynastate_v1_8": "DynaState-JEPA v1.8 (Ours)",
     "dynastate_v1_6": "DynaState-JEPA v1.6",
     "dynastate_v1_5": "DynaState-JEPA v1.5",
     "shufflemtm": "ShuffleMTM",
