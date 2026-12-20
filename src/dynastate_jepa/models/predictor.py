@@ -2,15 +2,25 @@
 
 import torch
 from torch import nn
+from torch.nn import functional as F
 from torch.utils.checkpoint import checkpoint
 
 from .layers import AdaLNZero, sinusoidal
 
 
 class DeltaBlock(nn.Module):
-    def __init__(self, width, heads):
+    def __init__(self, width, heads, unclamped_horizon: bool = False, dropout: float = 0.0,
+                 multi_depth: bool = False, context_head: bool = False):
         super().__init__()
         self.heads = heads
+        self.multi_depth = multi_depth
+        self.context_head = context_head
+        self.dropout = nn.Dropout(dropout) if dropout else nn.Identity()
+        self.decay_raw = nn.ParameterDict()
+        if unclamped_horizon:
+            fast = torch.logspace(-1.7, -0.5, heads)
+            for space, decay in (("fast", fast), ("slow", fast / 8), ("all", fast / 2)):
+                self.decay_raw[space] = nn.Parameter(torch.expm1(decay).log())
         self.q = nn.Linear(width, width)
         self.kv = nn.Linear(width, 2 * width)
         self.delta = nn.Linear(width, 2 * heads)
@@ -19,8 +29,10 @@ class DeltaBlock(nn.Module):
         self.out = nn.Linear(width, width)
         self.ff = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, 2 * width),
                                 nn.GELU(), nn.Linear(2 * width, width))
+        if dropout:
+            self.ff.insert(3, nn.Dropout(dropout))
 
-    def forward(self, x, memory, relative, allowed):
+    def forward(self, x, memory, relative, allowed, gaps=None, space="all"):
         n, q, d = x.shape
         h = self.heads
         keys, values = self.kv(self.memory_norm(memory)).chunk(2, -1)
@@ -29,8 +41,11 @@ class DeltaBlock(nn.Module):
         values = values.reshape(n, -1, h, d // h)
         bias, scale = self.delta(relative).chunk(2, dim=-1)
         score = torch.einsum("nqhd,nphd->nqph", query, keys) / (d // h)**.5 + bias
+        if gaps is not None:
+            decay = F.softplus(self.decay_raw[space].float())
+            score = score.float() - gaps.abs().float()[..., None] * decay
         weights = score.float().masked_fill(~allowed[..., None], -1e9).softmax(dim=2)
-        weights = (weights * allowed[..., None]).to(x.dtype)
+        weights = self.dropout((weights * allowed[..., None]).to(x.dtype))
         mixed = torch.einsum("nqph,nphd->nqhd", weights * (1 + scale.tanh()), values)
         condition = torch.einsum("nqp,nqpd->nqd", weights.mean(-1), relative)
         modulated, gate = self.ada(mixed.reshape(n, q, d), condition)
@@ -40,10 +55,13 @@ class DeltaBlock(nn.Module):
 
 class DeltaTAdaLNPredictor(nn.Module):
     def __init__(self, d_model=128, d_slow=48, d_fast=80, d_pred=64, n_heads=4,
-                 use_delta=True, permutation_equivariant: bool = False):
+                 use_delta=True, permutation_equivariant: bool = False,
+                 unclamped_horizon: bool = False, dropout: float = 0.0,
+                 multi_depth: bool = False, context_head: bool = False):
         super().__init__()
         self.width, self.use_delta = d_pred, use_delta
         self.permutation_equivariant = permutation_equivariant
+        self.unclamped_horizon = unclamped_horizon
         self.inputs = nn.ModuleDict({name: nn.Linear(width, d_pred)
                                      for name, width in (("slow", d_slow), ("fast", d_fast),
                                                          ("all", d_model))})
@@ -51,7 +69,20 @@ class DeltaTAdaLNPredictor(nn.Module):
                                       for name, layer in self.inputs.items()})
         self.channel_query = nn.Linear(d_pred, d_pred, bias=False)
         self.query = nn.Parameter(torch.randn(d_pred) * .02)
-        self.blocks = nn.ModuleList(DeltaBlock(d_pred, n_heads) for _ in range(2))
+        self.blocks = nn.ModuleList(
+            DeltaBlock(d_pred, n_heads, unclamped_horizon, dropout, multi_depth, context_head)
+            for _ in range(2))
+        self.outputs_depth = nn.ModuleDict(
+            {level: nn.Linear(d_model, d_model) for level in ("tok", "h_L1")}
+            if multi_depth else {})
+        self.outputs_context = nn.Linear(d_model, d_model) if context_head else None
+
+    def predict_levels(self, latent):
+        levels = {level: head(latent) for level, head in self.outputs_depth.items()}
+        levels["latent"] = latent
+        if self.outputs_context is not None:
+            levels["context"] = self.outputs_context(latent)
+        return levels
 
     def forward(self, z, visible, positions, space="all", horizon=None, delta_override=None):
         b, c, p, _ = z.shape
@@ -60,7 +91,7 @@ class DeltaTAdaLNPredictor(nn.Module):
         if gaps.ndim == 2:
             gaps = gaps.expand(b, -1, -1)
         eligible = visible[:, :, None, :].expand(-1, -1, gaps.size(1), -1)
-        if horizon is not None:
+        if horizon is not None and not self.unclamped_horizon:
             past = eligible & (gaps[:, None] > 0)
             eligible = torch.where(past.any(-1, keepdim=True), past, eligible)
             distance = (gaps - horizon).abs().float()[:, None].masked_fill(~eligible, torch.inf)
@@ -83,8 +114,11 @@ class DeltaTAdaLNPredictor(nn.Module):
             query = self.query + self.channel_query(sinusoidal(torch.arange(c, device=z.device),
                                                               self.width).to(mem.dtype))
             query = query[None, :, None].expand(b, -1, gaps.size(1), -1).flatten(0, 1)
+        context = (mem.flatten(0, 1), relative, eligible.flatten(0, 1))
+        if self.unclamped_horizon:
+            time_gaps = gaps[:, None].expand(-1, c, -1, -1).flatten(0, 1)
+            context += (time_gaps, space)
         for block in self.blocks:
-            args = (query, mem.flatten(0, 1), relative, eligible.flatten(0, 1))
-            query = (checkpoint(block, *args, use_reentrant=False)
-                     if self.training and torch.is_grad_enabled() else block(*args))
+            query = (checkpoint(block, query, *context, use_reentrant=False)
+                     if self.training and torch.is_grad_enabled() else block(query, *context))
         return self.outputs[space](query).reshape(b, c, gaps.size(1), -1)

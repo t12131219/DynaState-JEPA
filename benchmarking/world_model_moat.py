@@ -1,6 +1,6 @@
 """Stage 2 World-Model Moat Benchmarks:
   - Track C: Catastrophic Sensor Blackout ("Virtual Sensing" at 30% and 50% permanent channel dropout)
-  - Track D-1: Silent Relational / Coupling Anomaly Detection (Tri-Factor MTSAD: JEPA Surprise + Lag-Graph Break + Slot Drift)
+  - Track D-1: Silent Relational / Coupling Anomaly Detection (masked latent surprise and multi-regime distance)
   - Track D-2: Counterfactual Intervention (`do(x_i)`) Causal Simulation on White-Box Synthetic Systems
 """
 
@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Sequence
 
 import numpy as np
 import torch
+from sklearn.cluster import KMeans
 from sklearn.linear_model import Ridge
 from sklearn.metrics import average_precision_score, r2_score, roc_auc_score
 from torch.nn import functional as F
@@ -119,99 +120,115 @@ def evaluate_track_d_relational_anomaly(
     attack_ch = sorted(rng.choice(num_channels, size=n_attack, replace=False).tolist())
     shift_steps = max(12, context_len // 6)  # breaks cross-channel lag coupling while keeping marginal distribution identical!
 
-    is_dynastate = hasattr(adapter.model, "predict") and hasattr(adapter.model, "target_encoder")
+    channel_order = torch.as_tensor(rng.permutation(num_channels), device=device)
+    channel_groups = channel_order.tensor_split(4)
+    time_blocks = torch.arange(context_len, device=device).tensor_split(4)
+    blocks = [(time, channels) for time, channels in zip(time_blocks, channel_groups)
+              if time.numel() and channels.numel()]
+    has_graph = hasattr(adapter.model, "encode") and hasattr(adapter.model, "predict") and num_channels <= 64
 
-    def _score_batch(x: torch.Tensor, ref_stats: Dict[str, torch.Tensor] | None = None):
-        x = x.to(device)
-        if is_dynastate:
-            b, l, c = x.shape
-            p = l // adapter.model.patch_len
-            # Factor 1: Latent JEPA prediction surprise on right-most quarter
-            vis = torch.ones((b, c, p), device=device, dtype=torch.bool)
-            vis[:, :, -max(1, p // 4):] = False
-            rep_ctx = adapter.model.encode(x, visible=vis, graphs=False)
-            rep_full = adapter.model.encode(x, visible=None, graphs=(c <= 64))
-            tgt = adapter.model.target_latents(adapter.model.target_encoder(x, graphs=False))
-            pos = torch.arange(p - max(1, p // 4), p, device=device)
-            pred = adapter.model.predict(rep_ctx, pos)
-            surprise = (pred - tgt[:, :, pos]).abs().mean(dim=(1, 2, 3))  # [B]
-
-            # Factor 2: Causal Lag-Graph structural break (G + tau_hat) when dense graph available
-            g = rep_full.get("G")
-            tau = rep_full.get("tau_hat")
-            slot_vec = rep_full["S_L3"][:, -1].float()  # [B, d_slow]
-            if ref_stats is None:
-                return {
-                    "surprise": surprise.cpu(),
-                    "slot_vec": slot_vec.cpu(),
-                    "G": g.mean(dim=1).cpu() if g is not None else None,
-                    "tau": tau.mean(dim=1).cpu() if tau is not None else None,
-                }
-            # Compute normalized Tri-Factor score
-            s_norm = (surprise.cpu() - ref_stats["s_mean"]) / ref_stats["s_std"]
-            slot_dist = (slot_vec.cpu() - ref_stats["slot_mean"]).pow(2).sum(dim=-1).sqrt()
-            slot_norm = (slot_dist - ref_stats["sd_mean"]) / ref_stats["sd_std"]
-            if g is not None and ref_stats["G_mean"] is not None:
-                g_cur = g.mean(dim=1).cpu().clamp_min(1e-7)
-                g_ref = ref_stats["G_mean"].clamp_min(1e-7)
-                m = 0.5 * (g_cur + g_ref)
-                js = 0.5 * (g_cur * (g_cur / m).log() + g_ref * (g_ref / m).log()).sum(dim=(-1, -2))
-                tau_diff = (tau.mean(dim=1).cpu() - ref_stats["tau_mean"]).abs().mean(dim=(-1, -2))
-                g_break = js + tau_diff
-                g_norm = (g_break - ref_stats["g_mean"]) / ref_stats["g_std"]
-                total = s_norm + g_norm + 0.5 * slot_norm
-                return {"total": total, "surprise": s_norm, "graph_break": g_norm, "slot_drift": slot_norm}
-            total = s_norm + 0.5 * slot_norm
-            return {"total": total, "surprise": s_norm, "slot_drift": slot_norm}
+    def _target_latents(x, channels):
+        # Per-channel adapters expose the target latent directly. Global-only adapters
+        # receive isolated channel views with their original input dimensionality.
+        if adapter.forecast_mode == "per_channel":
+            features, _ = adapter.encode_for_forecast(x)
+            features = features[:, channels]
         else:
-            out = adapter.encode(x, visible_idx=None)["global_repr"].cpu()
-            if ref_stats is None:
-                return {"repr": out}
-            dist = (out - ref_stats["r_mean"]).pow(2).sum(dim=-1).sqrt()
-            return {"total": (dist - ref_stats["d_mean"]) / ref_stats["d_std"]}
+            parts = []
+            for indices in channels.split(max(1, 16 // x.size(0))):
+                views = x.new_zeros((indices.numel(), *x.shape))
+                rows = torch.arange(indices.numel(), device=x.device)
+                views[rows, :, :, indices] = x[:, :, indices].permute(2, 0, 1)
+                z, _ = adapter.encode_for_forecast(views.flatten(0, 1))
+                parts.append(z.reshape(indices.numel(), x.size(0), -1).transpose(0, 1))
+            features = torch.cat(parts, dim=1)
+        # A fixed-width latent target keeps the same regression budget for every adapter.
+        shape = features.shape[:2]
+        pooled = F.adaptive_avg_pool1d(features.float().flatten(0, 1)[:, None], 32)
+        return F.layer_norm(pooled.reshape(*shape, 32), (32,)).cpu()
 
-    # Fit normal statistics on chronological train split
-    tr_acc: Dict[str, List[torch.Tensor]] = {}
-    for x, _ in DataLoader(train_ds, batch_size=eff_bs, shuffle=False):
-        res = _score_batch(x, ref_stats=None)
-        for k, v in res.items():
-            if v is not None:
-                tr_acc.setdefault(k, []).append(v)
+    def _extract(x):
+        x = x.to(device)
+        out = adapter.encode(x)["global_repr"].float().cpu()
+        contexts, targets = [], []
+        for time, channels in blocks:
+            masked = x.clone()
+            masked[:, time[:, None], channels] = 0
+            target = torch.zeros_like(x)
+            target[:, time] = x[:, time]
+            contexts.append(adapter.encode(masked)["global_repr"].float().cpu())
+            targets.append(_target_latents(target, channels))
+        graph = None
+        if has_graph:
+            graph = adapter.model.encode(x, graphs=True)["G"]
+            graph = graph.mean(1).float().cpu() if graph is not None else None
+        return out, contexts, targets, graph
 
-    ref_stats: Dict[str, torch.Tensor] = {}
-    if is_dynastate:
-        s_all = torch.cat(tr_acc["surprise"])
-        sv_all = torch.cat(tr_acc["slot_vec"])
-        slot_mean = sv_all.mean(dim=0, keepdim=True)
-        sd_all = (sv_all - slot_mean).pow(2).sum(dim=-1).sqrt()
-        ref_stats.update(
-            s_mean=s_all.mean(), s_std=s_all.std().clamp_min(1e-5),
-            slot_mean=slot_mean, sd_mean=sd_all.mean(), sd_std=sd_all.std().clamp_min(1e-5),
-            G_mean=None, tau_mean=None, g_mean=torch.tensor(0.0), g_std=torch.tensor(1.0),
-        )
-        if "G" in tr_acc and tr_acc["G"]:
-            g_all = torch.cat(tr_acc["G"])
-            t_all = torch.cat(tr_acc["tau"])
-            g_mean = g_all.mean(dim=0, keepdim=True)
-            t_mean = t_all.mean(dim=0, keepdim=True)
-            g_cur = g_all.clamp_min(1e-7)
-            g_ref = g_mean.clamp_min(1e-7)
-            m = 0.5 * (g_cur + g_ref)
-            js_tr = 0.5 * (g_cur * (g_cur / m).log() + g_ref * (g_ref / m).log()).sum(dim=(-1, -2))
-            gb_tr = js_tr + (t_all - t_mean).abs().mean(dim=(-1, -2))
-            ref_stats.update(G_mean=g_mean, tau_mean=t_mean, g_mean=gb_tr.mean(), g_std=gb_tr.std().clamp_min(1e-5))
-    else:
-        r_all = torch.cat(tr_acc["repr"])
-        r_mean = r_all.mean(dim=0, keepdim=True)
-        d_all = (r_all - r_mean).pow(2).sum(dim=-1).sqrt()
-        ref_stats.update(r_mean=r_mean, d_mean=d_all.mean(), d_std=d_all.std().clamp_min(1e-5))
+    train = [_extract(x) for x, _ in DataLoader(train_ds, batch_size=eff_bs, shuffle=False)]
+    global_train = torch.cat([batch[0] for batch in train])
+    # Calibrate on a held-out chronological portion of the normal windows.
+    fit_count = max(1, min(len(global_train), int(0.8 * len(global_train))))
+    calibration = slice(fit_count, None) if fit_count < len(global_train) else slice(None)
+    repr_center = global_train[:fit_count].mean(0)
+    repr_scale = global_train[:fit_count].std(0, unbiased=False).clamp_min(1e-4)
+    global_train = (global_train - repr_center) / repr_scale
+    regimes = KMeans(n_clusters=min(4, fit_count), n_init=10, random_state=seed).fit(
+        global_train[:fit_count].numpy())
+    centers = torch.as_tensor(regimes.cluster_centers_)
+
+    def _regime_distance(features):
+        return torch.cdist(features, centers).amin(-1)
+
+    def _robust_stats(scores):
+        median = scores.median(dim=0).values
+        mad = (scores - median).abs().median(dim=0).values
+        return median, (1.4826 * mad).clamp_min(1e-5)
+
+    regime_med, regime_scale = _robust_stats(_regime_distance(global_train[calibration]))
+    regressors, medians, scales = [], [], []
+    for block_idx in range(len(blocks)):
+        context = torch.cat([batch[1][block_idx] for batch in train])
+        target = torch.cat([batch[2][block_idx] for batch in train])
+        probe = Ridge(alpha=1.0, solver="cholesky").fit(
+            context[:fit_count].numpy(), target[:fit_count].flatten(1).numpy())
+        truth = target[calibration]
+        prediction = torch.from_numpy(probe.predict(context[calibration].numpy())).reshape_as(truth)
+        median, scale = _robust_stats((prediction - truth).abs().mean(-1))
+        regressors.append(probe)
+        medians.append(median)
+        scales.append(scale)
+
+    # Keep the graph diagnostic for adapters that expose a graph.
+    graph_train = [batch[3] for batch in train if batch[3] is not None]
+    graph_reference = torch.cat(graph_train)[:fit_count].mean(0) if graph_train else None
+
+    def _score_batch(x):
+        features, contexts, targets, graph = _extract(x)
+        per_channel = []
+        for probe, context, truth, median, scale in zip(regressors, contexts, targets, medians, scales):
+            prediction = torch.from_numpy(probe.predict(context.numpy())).reshape_as(truth)
+            error = (prediction - truth).abs().mean(-1)
+            per_channel.append((error - median) / scale)
+        surprise = torch.cat(per_channel, dim=-1)
+        q = max(1, round(surprise.size(-1) * 0.25))
+        surprise = surprise.topk(q, dim=-1).values.mean(-1)
+        regime = _regime_distance((features - repr_center) / repr_scale)
+        regime = (regime - regime_med) / regime_scale
+        scores = {"total": surprise + 0.5 * regime, "surprise": surprise, "regime_distance": regime}
+        if graph is not None and graph_reference is not None:
+            g_cur, g_ref = graph.clamp_min(1e-7), graph_reference.clamp_min(1e-7)
+            mixture = 0.5 * (g_cur + g_ref)
+            scores["graph_break"] = 0.5 * (
+                g_cur * (g_cur / mixture).log() + g_ref * (g_ref / mixture).log()
+            ).sum(dim=(-1, -2))
+        return scores
 
     # Evaluate on paired normal vs silent relational-attack test windows
     scores_all: Dict[str, List[np.ndarray]] = {}
     labels_all: List[np.ndarray] = []
     for x, _ in DataLoader(test_ds, batch_size=eff_bs, shuffle=False):
         # Normal batch (label=0)
-        sc_norm = _score_batch(x, ref_stats=ref_stats)
+        sc_norm = _score_batch(x)
         labels_all.append(np.zeros(len(x), dtype=np.int64))
         for k, v in sc_norm.items():
             scores_all.setdefault(k, []).append(v.numpy())
@@ -219,7 +236,7 @@ def evaluate_track_d_relational_anomaly(
         # Silent relational-attack batch (label=1): cyclic roll on attack_ch breaks cross-channel lag coupling
         x_att = x.clone()
         x_att[:, :, attack_ch] = torch.roll(x_att[:, :, attack_ch], shifts=shift_steps, dims=1)
-        sc_att = _score_batch(x_att, ref_stats=ref_stats)
+        sc_att = _score_batch(x_att)
         labels_all.append(np.ones(len(x), dtype=np.int64))
         for k, v in sc_att.items():
             scores_all.setdefault(k, []).append(v.numpy())

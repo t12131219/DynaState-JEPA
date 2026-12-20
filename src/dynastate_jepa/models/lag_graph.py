@@ -15,16 +15,23 @@ class SparseLagGraphAttention(nn.Module):
 
     def __init__(self, d_model, seq_len, top_k=4, lag_window=3, loo_mask=True,
                  lag_rank=8, causal_lag: bool = True, use_innovation: bool = True,
-                 fast_spectra: bool = False, patch_len: int | None = None):
+                 fast_spectra: bool = False, patch_len: int | None = None,
+                 dual_band_spectra: bool = False):
         super().__init__()
         self.top_k, self.lag_window, self.loo_mask = top_k, lag_window, loo_mask
         self.causal_lag = causal_lag
         self.use_innovation = use_innovation
         self.fast_spectra = fast_spectra
+        self.dual_band_spectra = dual_band_spectra
+        self.patch_len = patch_len
+        if dual_band_spectra and (not patch_len or seq_len % patch_len):
+            raise ValueError("Dual-band spectra require a patch length dividing the sequence")
         if not use_innovation:
             self._version = 2
         spec_in = (patch_len // 2 + 1) if (fast_spectra and patch_len is not None) else (seq_len // 2 + 1)
-        self.metric = nn.Linear(spec_in, min(16, spec_in), bias=False)
+        if dual_band_spectra:
+            spec_in = seq_len // patch_len // 2 + 1 + patch_len // 2 + 1
+        self.metric = nn.Linear(spec_in, 16 if dual_band_spectra else min(16, spec_in), bias=False)
         self.dist_scale = nn.Parameter(torch.tensor(0.25))
         self.qkv = nn.Linear(d_model, 3 * d_model)
         self.low_rank = nn.Linear(d_model, 2 * lag_rank)
@@ -68,7 +75,32 @@ class SparseLagGraphAttention(nn.Module):
             features = features + self.diff_metric(diff_amplitude)
         return features
 
+    def _dual_band_amplitudes(self, samples, prefix):
+        b, t, c = samples.shape
+        patches = samples.float().reshape(b, t // self.patch_len, self.patch_len, c)
+        patch_means = patches.mean(dim=2)
+        if prefix:
+            positions = torch.arange(patches.size(1), device=samples.device)
+            future = positions[None, :] > positions[:, None]
+            macro_input = patch_means[:, None].masked_fill(future[None, :, :, None], 0)
+            macro = torch.fft.rfft(macro_input, dim=2).abs().transpose(2, 3)
+        else:
+            macro = torch.fft.rfft(patch_means, dim=1).abs().transpose(1, 2)
+            macro = macro[:, None].expand(-1, patches.size(1), -1, -1)
+        micro = torch.fft.rfft(patches, dim=2).abs().transpose(2, 3)
+        return torch.cat((F.normalize(macro, dim=-1, eps=1e-6),
+                          F.normalize(micro, dim=-1, eps=1e-6)), dim=-1)
+
     def frequency_features(self, raw, patches=None, *, diff=None):
+        if self.dual_band_spectra:
+            if self.use_innovation:
+                diff = self._innovations(raw.float()) if diff is None else diff
+                spectra, innovations = self._dual_band_amplitudes(
+                    torch.cat((raw, diff), dim=0), prefix=patches is not None).chunk(2, dim=0)
+                features = self.metric(spectra) + self.diff_metric(innovations)
+            else:
+                features = self.metric(self._dual_band_amplitudes(raw, prefix=patches is not None))
+            return features if patches is not None else features.mean(dim=1)
         if self.fast_spectra and patches is not None:
             # v1.5 fast causal patch-level cumulative power spectrum: 1 rfft launch instead of 7x nested checkpoints.
             b, t, c = raw.shape
@@ -99,19 +131,40 @@ class SparseLagGraphAttention(nn.Module):
             features.append(projected)
         return torch.cat(features, dim=1)
 
+    def _exclude_constant_sources(self, raw, sample_visible, source_visible, p):
+        def sums(values):
+            values = values.reshape(raw.size(0), p, -1, raw.size(-1)).sum(2)
+            return values.cumsum(1) if self.causal_lag else values.sum(1)
+
+        count = sums(sample_visible).clamp_min(1)
+        # Center on the first visible sample to avoid cancellation for constant channels.
+        first = sample_visible.int().argmax(dim=1, keepdim=True)
+        offset = raw.float().gather(1, first)
+        centered = (raw.float() - offset).masked_fill(~sample_visible, 0)
+        variance = sums(centered.square()) / count - (sums(centered) / count).square()
+        variable = (variance >= 1e-12) & source_visible
+        return torch.where(variable.any(-1, keepdim=True), variable, source_visible)
+
     @torch.no_grad()
     def _route(self, features, source_visible, k):
         channels = features.size(-2)
         sources = torch.arange(channels, device=features.device)
         routed = []
-        block_size = max(128, 4 * k) if self.fast_spectra else 4 * k
+        block_size = max(128, 4 * k) if self.fast_spectra or self.dual_band_spectra else 4 * k
         # Exact top-k search with a bounded receiver block and no saved pairwise distances.
         for receivers in sources.split(block_size):
             distance = torch.cdist(features[..., receivers, :], features).square()
             distance = distance.masked_fill(~source_visible.unsqueeze(-2), 1e6)
             if self.loo_mask:
                 distance = distance.masked_fill(receivers[:, None] == sources, torch.inf)
-            routed.append(distance.topk(k, largest=False).indices)
+            if self.dual_band_spectra and k < channels:
+                # Drop ambiguous cutoff ties so routing does not depend on channel order.
+                ranked = distance.topk(k + 1, largest=False)
+                chosen = ranked.indices[..., :k]
+                tied = ranked.values[..., :k] == ranked.values[..., k:]
+                routed.append(chosen.masked_fill(tied, -1))
+            else:
+                routed.append(distance.topk(k, largest=False).indices)
         return torch.cat(routed, dim=-2)
 
     def forward(self, tokens, raw, visible=None, tau_s=1., return_dense=True):
@@ -142,7 +195,17 @@ class SparseLagGraphAttention(nn.Module):
         else:
             features = self.frequency_features(raw, diff=diff).float()
             source_visible = visible.any(-1)
+        if self.dual_band_spectra:
+            source_visible = self._exclude_constant_sources(raw, sample_visible, source_visible, p)
         neighbors = self._route(features, source_visible, k)
+        if self.dual_band_spectra:
+            routed = neighbors >= 0
+            neighbors = neighbors.clamp_min(0)
+            routed = routed & source_visible.gather(-1, neighbors.flatten(-2)).reshape_as(neighbors)
+            if self.loo_mask:
+                routed = routed & (neighbors != torch.arange(c, device=tokens.device)[:, None])
+            if not self.causal_lag:
+                routed = routed[:, None]
         batch = torch.arange(b, device=tokens.device)[:, None, None, None]
         if self.causal_lag:
             patch_neighbors = neighbors
@@ -165,6 +228,8 @@ class SparseLagGraphAttention(nn.Module):
             shifted = (positions + offset)[None, :, None, None]
             take = shifted.clamp(0, p - 1)
             valid = patch_visible[batch, take, patch_neighbors] & (shifted >= 0) & (shifted < p)
+            if self.dual_band_spectra:
+                valid = valid & routed
             content = (q.unsqueeze(-2) * keys[batch, take, patch_neighbors]).sum(-1) / d**.5
             relative = ((u @ self.lag_bias[index]).unsqueeze(-2) * v[batch, take, patch_neighbors]).sum(-1)
             score = content + relative
@@ -198,7 +263,12 @@ class SparseLagGraphAttention(nn.Module):
             mixed = mixed + torch.einsum("bpck,bpckd->bpcd", weights, values[batch, take, patch_neighbors])
         graph = None
         if return_dense:
-            graph = edge.new_zeros(b, p, c, c).scatter(-1, patch_neighbors, edge)
+            graph = (edge.new_zeros(b, p, c, c).scatter_add(-1, patch_neighbors, edge)
+                     if self.dual_band_spectra else
+                     edge.new_zeros(b, p, c, c).scatter(-1, patch_neighbors, edge))
         offset_grid = torch.arange(start_offset, end_offset + 1, device=tokens.device, dtype=probs.dtype)
         lag = (probs * offset_grid).sum(-1).masked_fill(~eligible, 0).clamp(start_offset, end_offset)
+        if self.dual_band_spectra:
+            receiver = torch.arange(c, device=tokens.device)[:, None]
+            neighbors = torch.where(routed if self.causal_lag else routed[:, 0], neighbors, receiver)
         return tokens + self.output(mixed.transpose(1, 2)), graph, lag, neighbors

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional, Type
 
 from .base import SSLAdapter
-from .dynastate_adapter import DynaStateAdapter, DynaStateV14Adapter, DynaStateV15Adapter
+from .dynastate_adapter import DynaStateAdapter, DynaStateV14Adapter, DynaStateV15Adapter, DynaStateV16Adapter
 from .shufflemtm_adapter import ShuffleMTMAdapter
 from .tfc_adapter import TFCAdapter
 from .ts2vec_adapter import TS2VecAdapter
@@ -15,6 +15,7 @@ ADAPTER_REGISTRY: Dict[str, Type[SSLAdapter]] = {
     "dynastate_v1_3": DynaStateAdapter,
     "dynastate_v1_4": DynaStateV14Adapter,
     "dynastate_v1_5": DynaStateV15Adapter,
+    "dynastate_v1_6": DynaStateV16Adapter,
     "ts2vec": TS2VecAdapter,
     "tfc": TFCAdapter,
     "shufflemtm": ShuffleMTMAdapter,
@@ -42,6 +43,7 @@ def build_adapter(
 __all__ = [
     "ADAPTER_REGISTRY",
     "DynaStateAdapter",
+    "DynaStateV16Adapter",
     "SSLAdapter",
     "ShuffleMTMAdapter",
     "TFCAdapter",
