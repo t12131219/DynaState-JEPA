@@ -16,13 +16,16 @@ class SparseLagGraphAttention(nn.Module):
     def __init__(self, d_model, seq_len, top_k=4, lag_window=3, loo_mask=True,
                  lag_rank=8, causal_lag: bool = True, use_innovation: bool = True,
                  fast_spectra: bool = False, patch_len: int | None = None,
-                 dual_band_spectra: bool = False):
+                 dual_band_spectra: bool = False, tri_region_moe: bool = False):
         super().__init__()
         self.top_k, self.lag_window, self.loo_mask = top_k, lag_window, loo_mask
-        self.causal_lag = causal_lag
+        self.causal_lag = causal_lag or tri_region_moe
         self.use_innovation = use_innovation
         self.fast_spectra = fast_spectra
-        self.dual_band_spectra = dual_band_spectra
+        self.dual_band_spectra = dual_band_spectra or tri_region_moe
+        self.tri_region_moe = tri_region_moe
+        self.last_moe_loss = None
+        dual_band_spectra = self.dual_band_spectra
         self.patch_len = patch_len
         if dual_band_spectra and (not patch_len or seq_len % patch_len):
             raise ValueError("Dual-band spectra require a patch length dividing the sequence")
@@ -41,6 +44,10 @@ class SparseLagGraphAttention(nn.Module):
         self.output = nn.Linear(d_model, d_model, bias=False)
         self.norm = nn.LayerNorm(d_model)
         self.rope = RotaryEmbedding1D()
+        if tri_region_moe:
+            self.router = nn.Linear(d_model + 2, 3)
+            self.noise_proj = nn.Linear(d_model + 2, 3)
+            self.top_p = 0.5
         if use_innovation:
             self.diff_metric = nn.Linear(self.metric.in_features, self.metric.out_features, bias=False)
             with torch.no_grad():
@@ -148,15 +155,18 @@ class SparseLagGraphAttention(nn.Module):
     @torch.no_grad()
     def _route(self, features, source_visible, k):
         channels = features.size(-2)
-        sources = torch.arange(channels, device=features.device)
         routed = []
         block_size = max(128, 4 * k) if self.fast_spectra or self.dual_band_spectra else 4 * k
         # Exact top-k search with a bounded receiver block and no saved pairwise distances.
-        for receivers in sources.split(block_size):
-            distance = torch.cdist(features[..., receivers, :], features).square()
+        for start in range(0, channels, block_size):
+            receivers = features[..., start:start + block_size, :]
+            distance = torch.cdist(receivers, features).square()
             distance = distance.masked_fill(~source_visible.unsqueeze(-2), 1e6)
             if self.loo_mask:
-                distance = distance.masked_fill(receivers[:, None] == sources, torch.inf)
+                width = receivers.size(-2)
+                diagonal = torch.eye(width, dtype=torch.bool, device=features.device)
+                diagonal = F.pad(diagonal, (start, channels - start - width))
+                distance = distance.masked_fill(diagonal, torch.inf)
             if self.dual_band_spectra and k < channels:
                 # Drop ambiguous cutoff ties so routing does not depend on channel order.
                 ranked = distance.topk(k + 1, largest=False)
@@ -167,7 +177,38 @@ class SparseLagGraphAttention(nn.Module):
                 routed.append(distance.topk(k, largest=False).indices)
         return torch.cat(routed, dim=-2)
 
-    def forward(self, tokens, raw, visible=None, tau_s=1., return_dense=True):
+    def _mix_regions(self, tokens, spatial, lagged, available, correlations):
+        if correlations:
+            corr = torch.stack(correlations, dim=-1).flatten(-2)
+            valid = corr.isfinite()
+            maximum = corr.amax(-1).masked_fill(~valid.any(-1), 0)
+            mean = corr.masked_fill(~valid, 0).sum(-1) / valid.sum(-1).clamp_min(1)
+        else:
+            maximum = mean = torch.zeros_like(tokens[..., 0])
+        inputs = torch.cat((tokens, maximum[..., None].to(tokens.dtype),
+                            mean[..., None].to(tokens.dtype)), dim=-1)
+        logits = self.router(inputs).float()
+        if self.training:
+            noise = F.softplus(self.noise_proj(inputs).float())
+            logits = logits + noise * torch.randn_like(noise)
+        probs = logits.masked_fill(~available, -torch.inf).softmax(-1)
+        ranked, order = probs.sort(dim=-1, descending=True)
+        keep = (ranked.cumsum(-1) - ranked < self.top_p) & (ranked > 0)
+        # Keep equally probable experts together at the cutoff.
+        cutoff = ranked.masked_fill(~keep, torch.inf).amin(-1, keepdim=True)
+        kept = ranked.masked_fill(ranked < cutoff, 0)
+        sparse = torch.zeros_like(probs).scatter(-1, order, kept / kept.sum(-1, keepdim=True))
+        weights = sparse.detach() + (probs - probs.detach())
+        importance = probs.mean(dim=(0, 1, 2))
+        active = available.any(dim=(0, 1, 2))
+        # Balance experts that can receive traffic in this batch.
+        self.last_moe_loss = (active.sum() * importance.square().sum() - 1).clamp_min(0)
+        entropy = -(probs * probs.clamp_min(1e-8).log()).sum(-1).mean()
+        self.last_moe_loss = self.last_moe_loss + 0.1 * entropy
+        experts = torch.stack((tokens, spatial, lagged), dim=-2)
+        return (weights.to(experts.dtype)[..., None] * experts).sum(-2)
+
+    def forward(self, tokens, raw, visible=None, tau_s=1., return_dense=True, *, return_moe_loss=False):
         """Return patch-wise neighbors in causal mode and window-wise neighbors otherwise."""
         b, c, p, d = tokens.shape
         if visible is None:
@@ -176,9 +217,12 @@ class SparseLagGraphAttention(nn.Module):
         positions = torch.arange(p, device=tokens.device)
         neighbor_patches = (p,) if self.causal_lag else ()
         if k == 0:
-            return tokens, tokens.new_zeros(b, p, c, c) if return_dense else None, (
+            result = tokens, tokens.new_zeros(b, p, c, c) if return_dense else None, (
                 tokens.new_empty(b, p, c, 0)), torch.empty(
                     b, *neighbor_patches, c, 0, device=tokens.device, dtype=torch.long)
+            if self.tri_region_moe:
+                self.last_moe_loss = tokens.new_zeros((), dtype=torch.float32)
+            return (*result, self.last_moe_loss) if return_moe_loss else result
         patch_visible = visible.transpose(1, 2)
         sample_visible = patch_visible.repeat_interleave(raw.size(1) // p, dim=1)
         raw = raw.masked_fill(~sample_visible, 0)
@@ -199,11 +243,13 @@ class SparseLagGraphAttention(nn.Module):
             source_visible = self._exclude_constant_sources(raw, sample_visible, source_visible, p)
         neighbors = self._route(features, source_visible, k)
         if self.dual_band_spectra:
+            # Receiver indices serve only to reject self edges and fill diagnostic placeholders.
+            receiver = tokens.new_ones((c, 1), dtype=torch.long).cumsum(0) - 1
             routed = neighbors >= 0
             neighbors = neighbors.clamp_min(0)
             routed = routed & source_visible.gather(-1, neighbors.flatten(-2)).reshape_as(neighbors)
             if self.loo_mask:
-                routed = routed & (neighbors != torch.arange(c, device=tokens.device)[:, None])
+                routed = routed & (neighbors != receiver)
             if not self.causal_lag:
                 routed = routed[:, None]
         batch = torch.arange(b, device=tokens.device)[:, None, None, None]
@@ -244,9 +290,6 @@ class SparseLagGraphAttention(nn.Module):
         valid = torch.stack(validity, dim=-1)
         logits = torch.stack(scores, dim=-1).float().masked_fill(~valid, -1e9)
         probs = (logits / max(float(tau_s), .01)).softmax(-1) * valid
-        best = logits.argmax(-1)
-        hard = F.one_hot(best, len(scores)).to(probs.dtype) * valid
-        shift_weights = (hard + (probs - probs.detach())).to(tokens.dtype)
         edge_q = self.edge_q(x).transpose(1, 2).unsqueeze(-2)
         edge_k = self.edge_k(x).transpose(1, 2)[batch, positions[None, :, None, None], patch_neighbors]
         edge_logits = (edge_q * edge_k).sum(-1).float() / edge_q.size(-1)**.5
@@ -256,11 +299,35 @@ class SparseLagGraphAttention(nn.Module):
             edge_logits = edge_logits + corr_weight * best_corr.masked_fill(~best_corr.isfinite(), 0.)
         eligible = valid.any(-1)
         edge = sparsemax(edge_logits.masked_fill(~eligible, -1e9)) * eligible
-        # Aggregate each shift separately to keep the wide values free of a lag axis.
-        mixed = torch.zeros_like(tokens.transpose(1, 2))
-        for index, take in enumerate(source_positions):
-            weights = (edge * shift_weights[..., index]).to(tokens.dtype)
-            mixed = mixed + torch.einsum("bpck,bpckd->bpcd", weights, values[batch, take, patch_neighbors])
+        if self.tri_region_moe:
+            spatial_valid = valid[..., -1]
+            spatial_weights = sparsemax(edge_logits.masked_fill(~spatial_valid, -1e9)) * spatial_valid
+            spatial = torch.einsum("bpck,bpckd->bpcd", spatial_weights.to(tokens.dtype),
+                                   values[batch, source_positions[-1], patch_neighbors])
+            lagged = torch.zeros_like(spatial)
+            lag_valid = valid[..., :-1].any(-1)
+            if self.lag_window:
+                lag_edge = sparsemax(edge_logits.masked_fill(~lag_valid, -1e9)) * lag_valid
+                lag_probs = (logits[..., :-1] / max(float(tau_s), .01)).softmax(-1) * valid[..., :-1]
+                for index, take in enumerate(source_positions[:-1]):
+                    weights = (lag_edge * lag_probs[..., index]).to(tokens.dtype)
+                    lagged = lagged + torch.einsum("bpck,bpckd->bpcd", weights,
+                                                   values[batch, take, patch_neighbors])
+            available = torch.stack((torch.ones_like(eligible[..., 0]), spatial_valid.any(-1),
+                                     lag_valid.any(-1)), dim=-1)
+            output = self._mix_regions(tokens.transpose(1, 2), self.output(spatial),
+                                       self.output(lagged), available, correlations).transpose(1, 2)
+        else:
+            best = logits.argmax(-1)
+            hard = F.one_hot(best, len(scores)).to(probs.dtype) * valid
+            shift_weights = (hard + (probs - probs.detach())).to(tokens.dtype)
+            # Aggregate each shift separately to keep the wide values free of a lag axis.
+            mixed = torch.zeros_like(tokens.transpose(1, 2))
+            for index, take in enumerate(source_positions):
+                weights = (edge * shift_weights[..., index]).to(tokens.dtype)
+                mixed = mixed + torch.einsum("bpck,bpckd->bpcd", weights,
+                                             values[batch, take, patch_neighbors])
+            output = tokens + self.output(mixed.transpose(1, 2))
         graph = None
         if return_dense:
             graph = (edge.new_zeros(b, p, c, c).scatter_add(-1, patch_neighbors, edge)
@@ -269,6 +336,6 @@ class SparseLagGraphAttention(nn.Module):
         offset_grid = torch.arange(start_offset, end_offset + 1, device=tokens.device, dtype=probs.dtype)
         lag = (probs * offset_grid).sum(-1).masked_fill(~eligible, 0).clamp(start_offset, end_offset)
         if self.dual_band_spectra:
-            receiver = torch.arange(c, device=tokens.device)[:, None]
             neighbors = torch.where(routed if self.causal_lag else routed[:, 0], neighbors, receiver)
-        return tokens + self.output(mixed.transpose(1, 2)), graph, lag, neighbors
+        result = output, graph, lag, neighbors
+        return (*result, self.last_moe_loss) if return_moe_loss else result

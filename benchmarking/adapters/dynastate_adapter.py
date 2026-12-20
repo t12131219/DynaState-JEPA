@@ -25,6 +25,7 @@ class DynaStateAdapter(SSLAdapter):
     default_use_freq_residual = False
     default_v15_mode = False
     default_v16_mode = False
+    default_v17_mode = False
 
     def __init__(
         self,
@@ -37,7 +38,8 @@ class DynaStateAdapter(SSLAdapter):
         default_patch = 12 if context_len % 12 == 0 else 4
         v15 = bool(self.config.get("v15_mode", self.default_v15_mode))
         self.v15_mode = v15
-        self.v16_mode = self.default_v16_mode
+        self.v17_mode = self.default_v17_mode
+        self.v16_mode = self.default_v16_mode or self.v17_mode
         modern = v15 or self.v16_mode
         self.max_train_channels = int(self.config.get("max_train_channels", 64 if modern else 0))
         self.ema_start = float(self.config.get("ema_start", 0.985 if modern else 0.996))
@@ -60,6 +62,7 @@ class DynaStateAdapter(SSLAdapter):
             "use_freq_residual": bool(self.config.get("use_freq_residual", self.default_use_freq_residual)),
             "v15_mode": v15,
             "v16_mode": self.v16_mode,
+            "v17_mode": self.v17_mode,
         }
         torch.manual_seed(self.seed)
         self.model = build_model("dynastate_mvp", **model_cfg)
@@ -213,3 +216,10 @@ class DynaStateV16Adapter(DynaStateAdapter):
             "channel_repr": rep["h_L2"].flatten(2).float(),
             "norm_stats": stats,
         }
+
+
+class DynaStateV17Adapter(DynaStateV16Adapter):
+    """Structured dynamics with EMA state summaries and encoder-only patch readout."""
+
+    name = "dynastate_v1_7"
+    default_v17_mode = True

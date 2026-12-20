@@ -251,3 +251,54 @@ class LegacyAttentivePMA(nn.Module):
         if return_slots:
             return state.unsqueeze(-2), (weights * visible[..., None]).mean(-1).unsqueeze(-2)
         return state
+
+
+class MultiScaledScalarEncoder(nn.Module):
+    """Embed a scalar with a smooth mixture of nine logarithmic scales."""
+
+    def __init__(self, d_stat: int = 16):
+        super().__init__()
+        self.register_buffer("scales", 10.0 ** torch.arange(-4, 5))
+        self.eps = 1.1
+        self.weight = nn.Parameter(torch.randn(9, d_stat))
+        self.bias = nn.Parameter(torch.randn(9, d_stat))
+
+    def forward(self, s):
+        s = s.float().unsqueeze(-2)
+        scales = self.scales.float()[:, None]
+        # Interpolate on log magnitude and normalize each scale independently.
+        log_mag = s.abs().clamp_min(1e-4).log10()
+        mix = (-(log_mag - scales.log10()).square() / self.eps).softmax(dim=-2)
+        values = s * self.weight.float() + scales * self.bias.float()
+        return (mix * F.layer_norm(values, (values.size(-1),))).sum(dim=-2)
+
+
+class MaskedSTARCore(nn.Module):
+    """Pool visible channels per patch and redistribute the shared core."""
+
+    def __init__(self, d_model: int, d_core: int = 64):
+        super().__init__()
+        self.mlp1 = nn.Sequential(nn.Linear(d_model, d_model), nn.GELU(), nn.Linear(d_model, d_core))
+        self.mlp2 = nn.Sequential(nn.Linear(d_model + d_core, d_model), nn.GELU(),
+                                  nn.Linear(d_model, d_model))
+        self.core_proj = nn.Linear(d_core, d_model)
+        self.star_gate = nn.Parameter(torch.zeros(1, 1, 1, d_model))
+
+    def forward(self, h, visible, deterministic=False):
+        mask = visible.transpose(1, 2)[..., None]
+        has_source = mask.any(dim=2, keepdim=True)
+        source = h.masked_fill(~visible[..., None], 0)
+        a = self.mlp1(source.transpose(1, 2))
+        logits = a.float().masked_fill(~mask & has_source, -torch.inf)
+        probs = logits.softmax(dim=2)
+        if self.training and not deterministic:
+            distribution = probs.transpose(-1, -2).flatten(0, 2)
+            chosen = torch.multinomial(distribution, 1).unflatten(0, (a.size(0), a.size(1), a.size(3)))
+            core = a.gather(2, chosen.transpose(-1, -2)).squeeze(2)
+        else:
+            core = (probs * a.float()).sum(dim=2).to(a.dtype)
+        has_source = has_source.squeeze(2)
+        core = core.masked_fill(~has_source, 0)
+        projected = self.core_proj(core).masked_fill(~has_source, 0)
+        update = self.mlp2(torch.cat((h, core[:, None].expand(-1, h.size(1), -1, -1)), dim=-1))
+        return h + self.star_gate.to(update.dtype) * update, core, projected

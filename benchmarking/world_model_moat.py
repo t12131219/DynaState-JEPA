@@ -198,9 +198,19 @@ def evaluate_track_d_relational_anomaly(
         medians.append(median)
         scales.append(scale)
 
-    # Keep the graph diagnostic for adapters that expose a graph.
+    def _graph_break(graph, reference):
+        graph = graph.clamp_min(1e-7)
+        reference = reference.clamp_min(1e-7)
+        mixture = 0.5 * (graph + reference)
+        return 0.5 * (graph * (graph / mixture).log()
+                      + reference * (reference / mixture).log()).sum(dim=(-1, -2))
+
     graph_train = [batch[3] for batch in train if batch[3] is not None]
-    graph_reference = torch.cat(graph_train)[:fit_count].mean(0) if graph_train else None
+    graph_reference = None
+    if graph_train:
+        graphs = torch.cat(graph_train)
+        graph_reference = graphs[:fit_count].mean(0)
+        graph_median, graph_scale = _robust_stats(_graph_break(graphs[calibration], graph_reference))
 
     def _score_batch(x):
         features, contexts, targets, graph = _extract(x)
@@ -214,13 +224,14 @@ def evaluate_track_d_relational_anomaly(
         surprise = surprise.topk(q, dim=-1).values.mean(-1)
         regime = _regime_distance((features - repr_center) / repr_scale)
         regime = (regime - regime_med) / regime_scale
-        scores = {"total": surprise + 0.5 * regime, "surprise": surprise, "regime_distance": regime}
+        scores = {"surprise": surprise, "regime_distance": regime}
         if graph is not None and graph_reference is not None:
-            g_cur, g_ref = graph.clamp_min(1e-7), graph_reference.clamp_min(1e-7)
-            mixture = 0.5 * (g_cur + g_ref)
-            scores["graph_break"] = 0.5 * (
-                g_cur * (g_cur / mixture).log() + g_ref * (g_ref / mixture).log()
-            ).sum(dim=(-1, -2))
+            graph_break = _graph_break(graph, graph_reference)
+            scores["graph_break"] = graph_break
+            # Bound the auxiliary score in units of the calibrated graph dispersion.
+            scores["total"] = (graph_break - graph_median) / graph_scale + 0.1 * surprise.tanh()
+        else:
+            scores["total"] = surprise + 0.5 * regime.clamp_min(0)
         return scores
 
     # Evaluate on paired normal vs silent relational-attack test windows

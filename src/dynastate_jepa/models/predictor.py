@@ -53,11 +53,35 @@ class DeltaBlock(nn.Module):
         return x + self.ff(x)
 
 
+class StructuredKoopman(nn.Module):
+    """Identity slow dynamics and damped two-dimensional fast rotations."""
+
+    def __init__(self, d_fast):
+        super().__init__()
+        pairs = d_fast // 2
+        self.sigma = nn.Parameter(torch.full((pairs,), -3.0))
+        self.omega = nn.Parameter(torch.linspace(0.05, 0.5, pairs))
+
+    def forward(self, z_slow, z_fast, delta_t):
+        paired_width = 2 * self.omega.numel()
+        dtype = torch.promote_types(z_fast.dtype, torch.float32)
+        pairs = z_fast[..., :paired_width].to(dtype).unflatten(-1, (self.omega.numel(), 2))
+        x, y = pairs.unbind(-1)
+        time = delta_t.to(dtype)[..., None]
+        phase = time * self.omega.to(dtype)
+        decay = (-F.softplus(self.sigma.to(dtype)) * time.abs()).exp()
+        cos, sin = phase.cos(), phase.sin()
+        rotated = torch.stack((decay * (cos * x - sin * y), decay * (sin * x + cos * y)), -1)
+        fast = torch.cat((rotated.flatten(-2).to(z_fast.dtype), z_fast[..., paired_width:]), -1)
+        return z_slow, fast
+
+
 class DeltaTAdaLNPredictor(nn.Module):
     def __init__(self, d_model=128, d_slow=48, d_fast=80, d_pred=64, n_heads=4,
                  use_delta=True, permutation_equivariant: bool = False,
                  unclamped_horizon: bool = False, dropout: float = 0.0,
-                 multi_depth: bool = False, context_head: bool = False):
+                 multi_depth: bool = False, context_head: bool = False,
+                 koopman_prior: bool = False):
         super().__init__()
         self.width, self.use_delta = d_pred, use_delta
         self.permutation_equivariant = permutation_equivariant
@@ -76,6 +100,11 @@ class DeltaTAdaLNPredictor(nn.Module):
             {level: nn.Linear(d_model, d_model) for level in ("tok", "h_L1")}
             if multi_depth else {})
         self.outputs_context = nn.Linear(d_model, d_model) if context_head else None
+        self.koopman_prior = koopman_prior
+        if koopman_prior:
+            self.d_slow = d_slow
+            self.koopman = StructuredKoopman(d_fast)
+            self.koopman_gate = nn.Parameter(torch.zeros(1, 1, 1, d_model))
 
     def predict_levels(self, latent):
         levels = {level: head(latent) for level, head in self.outputs_depth.items()}
@@ -98,6 +127,8 @@ class DeltaTAdaLNPredictor(nn.Module):
             tolerance = max(0, horizon // 2)
             nearest = distance.amin(-1, keepdim=True)
             eligible = eligible & (distance <= nearest.clamp_min(tolerance))
+        if self.koopman_prior:
+            causal_memory = eligible & (gaps[:, None] >= 0)
         if delta_override is not None:
             gaps = delta_override
         relative = sinusoidal(gaps, self.width).to(mem.dtype)
@@ -121,4 +152,21 @@ class DeltaTAdaLNPredictor(nn.Module):
         for block in self.blocks:
             query = (checkpoint(block, query, *context, use_reentrant=False)
                      if self.training and torch.is_grad_enabled() else block(query, *context))
-        return self.outputs[space](query).reshape(b, c, gaps.size(1), -1)
+        output = self.outputs[space](query).reshape(b, c, gaps.size(1), -1)
+        if self.koopman_prior:
+            # The skip starts at the latest eligible observation at or before the query.
+            indices = torch.arange(p, device=z.device).masked_fill(~causal_memory, -1).amax(-1)
+            source = indices.clamp_min(0)
+            anchor = z.gather(2, source[..., None].expand(-1, -1, -1, z.size(-1)))
+            delta = gaps[:, None].expand(-1, c, -1, -1).gather(-1, source[..., None]).squeeze(-1)
+            gate = self.koopman_gate.to(output.dtype)
+            if space == "fast":
+                _, anchor = self.koopman(None, anchor, delta)
+                gate = gate[..., self.d_slow:]
+            elif space == "slow":
+                gate = gate[..., :self.d_slow]
+            else:
+                slow, fast = anchor.split((self.d_slow, z.size(-1) - self.d_slow), -1)
+                anchor = torch.cat(self.koopman(slow, fast, delta), dim=-1)
+            output = output + gate * anchor.masked_fill(indices[..., None] < 0, 0)
+        return output
