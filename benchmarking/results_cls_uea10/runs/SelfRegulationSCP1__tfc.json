@@ -1,0 +1,27 @@
+{
+  "dataset": "SelfRegulationSCP1",
+  "model": "tfc",
+  "num_channels": 6,
+  "seq_len": 384,
+  "num_classes": 2,
+  "pretrain": {
+    "final_loss": 5.4128642082214355,
+    "mean_loss": 5.731352571845054,
+    "steps": 400,
+    "train_seconds": 15.959643350000988,
+    "step_ms": 39.89910837500247,
+    "peak_vram_mb": 188.72705078125,
+    "num_params": 672384,
+    "trainable_params": 672384
+  },
+  "linear_probe": {
+    "accuracy": 0.6621160409556314,
+    "macro_f1": 0.658536298249538,
+    "best_c": 0.1
+  },
+  "finetune": {
+    "accuracy": 0.6757679180887372,
+    "macro_f1": 0.6747981727477714
+  },
+  "elapsed_seconds": 43.461959086000206
+}

@@ -1,0 +1,24 @@
+{
+  "dataset": "SMAP",
+  "model": "ts2vec",
+  "num_channels": 25,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.9855916500091553,
+    "mean_loss": 1.235371779203415,
+    "steps": 600,
+    "train_seconds": 25.28006274800009,
+    "step_ms": 42.13343791333349,
+    "peak_vram_mb": 291.1435546875,
+    "num_params": 638784,
+    "trainable_params": 638784
+  },
+  "metrics": {
+    "point_auroc": 0.48755262414061046,
+    "point_ap": 0.11682759787758652,
+    "point_f1": 0.237416007928567,
+    "pa_f1_legacy": 0.697200432472223,
+    "recon_only_auroc": 0.4892154020126575
+  },
+  "elapsed_seconds": 27.989577290999932
+}

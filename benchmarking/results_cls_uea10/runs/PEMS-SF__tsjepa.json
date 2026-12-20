@@ -1,0 +1,27 @@
+{
+  "dataset": "PEMS-SF",
+  "model": "tsjepa",
+  "num_channels": 963,
+  "seq_len": 144,
+  "num_classes": 7,
+  "pretrain": {
+    "final_loss": 0.003285549581050873,
+    "mean_loss": 0.017674019543337634,
+    "steps": 400,
+    "train_seconds": 13.549011877999874,
+    "step_ms": 33.872529694999685,
+    "peak_vram_mb": 79.9248046875,
+    "num_params": 915456,
+    "trainable_params": 499584
+  },
+  "linear_probe": {
+    "accuracy": 0.8728323699421965,
+    "macro_f1": 0.8682176666870545,
+    "best_c": 100.0
+  },
+  "finetune": {
+    "accuracy": 0.26011560693641617,
+    "macro_f1": 0.1480979882418261
+  },
+  "elapsed_seconds": 307.478104101001
+}

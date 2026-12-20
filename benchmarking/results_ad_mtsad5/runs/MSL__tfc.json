@@ -1,0 +1,24 @@
+{
+  "dataset": "MSL",
+  "model": "tfc",
+  "num_channels": 55,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 11.913715362548828,
+    "mean_loss": 12.513040215174357,
+    "steps": 600,
+    "train_seconds": 22.681610522000028,
+    "step_ms": 37.80268420333338,
+    "peak_vram_mb": 97.70458984375,
+    "num_params": 667776,
+    "trainable_params": 667776
+  },
+  "metrics": {
+    "point_auroc": 0.5395121440359523,
+    "point_ap": 0.14726852591680695,
+    "point_f1": 0.19683015635039625,
+    "pa_f1_legacy": 0.8637658637658637,
+    "recon_only_auroc": 0.5461976233181925
+  },
+  "elapsed_seconds": 23.987674666999965
+}

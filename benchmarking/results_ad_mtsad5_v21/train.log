@@ -1,0 +1,84 @@
+[MTSAD 5] device=cuda win_size=96 quick=False resume=True
+[MTSAD 5] datasets=['SMD', 'MSL', 'SMAP', 'PSM', 'SWaT']
+[MTSAD 5] models=['dynastate_v2', 'dynastate_v1_5', 'shufflemtm', 'tsjepa', 'tfc', 'ts2vec']
+  [RUN] SMD (C=38, tr=708405, te=708420) / dynastate_v2
+  [DONE] SMD / dynastate_v2 in 133.5s | AUROC=0.6636 | AP=0.1318 | Point-F1=0.2142 | PA-F1=0.7826
+  [RUN] SMD (C=38, tr=708405, te=708420) / dynastate_v1_5
+  [DONE] SMD / dynastate_v1_5 in 119.7s | AUROC=0.6568 | AP=0.1243 | Point-F1=0.2050 | PA-F1=0.7825
+  [RUN] SMD (C=38, tr=708405, te=708420) / shufflemtm
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] SMD / shufflemtm in 20.7s | AUROC=0.6617 | AP=0.1279 | Point-F1=0.2078 | PA-F1=0.7798
+  [RUN] SMD (C=38, tr=708405, te=708420) / tsjepa
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] SMD / tsjepa in 21.9s | AUROC=0.6601 | AP=0.1274 | Point-F1=0.2070 | PA-F1=0.7811
+  [RUN] SMD (C=38, tr=708405, te=708420) / tfc
+  [DONE] SMD / tfc in 28.0s | AUROC=0.6674 | AP=0.1330 | Point-F1=0.2149 | PA-F1=0.7837
+  [RUN] SMD (C=38, tr=708405, te=708420) / ts2vec
+  [DONE] SMD / ts2vec in 33.9s | AUROC=0.6910 | AP=0.1377 | Point-F1=0.2158 | PA-F1=0.7880
+  [RUN] MSL (C=55, tr=58317, te=73729) / dynastate_v2
+  [DONE] MSL / dynastate_v2 in 122.0s | AUROC=0.5412 | AP=0.1505 | Point-F1=0.1926 | PA-F1=0.8515
+  [RUN] MSL (C=55, tr=58317, te=73729) / dynastate_v1_5
+  [DONE] MSL / dynastate_v1_5 in 104.2s | AUROC=0.5155 | AP=0.1445 | Point-F1=0.1907 | PA-F1=0.8471
+  [RUN] MSL (C=55, tr=58317, te=73729) / shufflemtm
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] MSL / shufflemtm in 16.8s | AUROC=0.5657 | AP=0.1518 | Point-F1=0.2005 | PA-F1=0.8540
+  [RUN] MSL (C=55, tr=58317, te=73729) / tsjepa
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] MSL / tsjepa in 14.8s | AUROC=0.5811 | AP=0.1592 | Point-F1=0.2089 | PA-F1=0.8839
+  [RUN] MSL (C=55, tr=58317, te=73729) / tfc
+  [DONE] MSL / tfc in 23.1s | AUROC=0.5839 | AP=0.1546 | Point-F1=0.2090 | PA-F1=0.8432
+  [RUN] MSL (C=55, tr=58317, te=73729) / ts2vec
+  [DONE] MSL / ts2vec in 26.3s | AUROC=0.6613 | AP=0.1884 | Point-F1=0.2477 | PA-F1=0.8791
+  [RUN] SMAP (C=25, tr=135183, te=427617) / dynastate_v2
+  [DONE] SMAP / dynastate_v2 in 126.9s | AUROC=0.5813 | AP=0.1552 | Point-F1=0.2520 | PA-F1=0.8392
+  [RUN] SMAP (C=25, tr=135183, te=427617) / dynastate_v1_5
+  [DONE] SMAP / dynastate_v1_5 in 108.8s | AUROC=0.5952 | AP=0.1643 | Point-F1=0.2566 | PA-F1=0.8159
+  [RUN] SMAP (C=25, tr=135183, te=427617) / shufflemtm
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] SMAP / shufflemtm in 19.9s | AUROC=0.4404 | AP=0.1164 | Point-F1=0.2268 | PA-F1=0.7852
+  [RUN] SMAP (C=25, tr=135183, te=427617) / tsjepa
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] SMAP / tsjepa in 15.8s | AUROC=0.4523 | AP=0.1213 | Point-F1=0.2269 | PA-F1=0.7536
+  [RUN] SMAP (C=25, tr=135183, te=427617) / tfc
+  [DONE] SMAP / tfc in 24.9s | AUROC=0.4288 | AP=0.1244 | Point-F1=0.2268 | PA-F1=0.8022
+  [RUN] SMAP (C=25, tr=135183, te=427617) / ts2vec
+  [DONE] SMAP / ts2vec in 28.3s | AUROC=0.5163 | AP=0.1261 | Point-F1=0.2393 | PA-F1=0.7945
+  [RUN] PSM (C=25, tr=132481, te=87841) / dynastate_v2
+  [DONE] PSM / dynastate_v2 in 126.4s | AUROC=0.6814 | AP=0.5151 | Point-F1=0.4913 | PA-F1=0.9158
+  [RUN] PSM (C=25, tr=132481, te=87841) / dynastate_v1_5
+  [DONE] PSM / dynastate_v1_5 in 103.2s | AUROC=0.6990 | AP=0.5272 | Point-F1=0.5139 | PA-F1=0.9127
+  [RUN] PSM (C=25, tr=132481, te=87841) / shufflemtm
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] PSM / shufflemtm in 17.3s | AUROC=0.6402 | AP=0.4787 | Point-F1=0.4613 | PA-F1=0.9061
+  [RUN] PSM (C=25, tr=132481, te=87841) / tsjepa
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] PSM / tsjepa in 17.6s | AUROC=0.6698 | AP=0.4999 | Point-F1=0.4821 | PA-F1=0.9186
+  [RUN] PSM (C=25, tr=132481, te=87841) / tfc
+  [DONE] PSM / tfc in 23.3s | AUROC=0.6810 | AP=0.5089 | Point-F1=0.4909 | PA-F1=0.9260
+  [RUN] PSM (C=25, tr=132481, te=87841) / ts2vec
+  [DONE] PSM / ts2vec in 24.9s | AUROC=0.6479 | AP=0.4837 | Point-F1=0.4798 | PA-F1=0.9168
+  [RUN] SWaT (C=51, tr=495000, te=449919) / dynastate_v2
+  [DONE] SWaT / dynastate_v2 in 130.1s | AUROC=0.8218 | AP=0.6764 | Point-F1=0.7131 | PA-F1=0.8157
+  [RUN] SWaT (C=51, tr=495000, te=449919) / dynastate_v1_5
+  [DONE] SWaT / dynastate_v1_5 in 116.2s | AUROC=0.8324 | AP=0.7227 | Point-F1=0.7493 | PA-F1=0.8237
+  [RUN] SWaT (C=51, tr=495000, te=449919) / shufflemtm
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] SWaT / shufflemtm in 23.8s | AUROC=0.8206 | AP=0.6773 | Point-F1=0.7143 | PA-F1=0.8284
+  [RUN] SWaT (C=51, tr=495000, te=449919) / tsjepa
+/usr/local/miniconda3/envs/pretrain/lib/python3.12/site-packages/torch/nn/modules/transformer.py:385: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+  [DONE] SWaT / tsjepa in 20.8s | AUROC=0.8234 | AP=0.6898 | Point-F1=0.7194 | PA-F1=0.8299
+  [RUN] SWaT (C=51, tr=495000, te=449919) / tfc
+  [DONE] SWaT / tfc in 27.2s | AUROC=0.8220 | AP=0.6843 | Point-F1=0.7102 | PA-F1=0.8287
+  [RUN] SWaT (C=51, tr=495000, te=449919) / ts2vec
+  [DONE] SWaT / ts2vec in 30.4s | AUROC=0.8480 | AP=0.6961 | Point-F1=0.7069 | PA-F1=0.8285
+[MTSAD 5] ALL COMPLETE in 1653.0s -> benchmarking/results_ad_mtsad5_v21

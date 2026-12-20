@@ -1,0 +1,24 @@
+{
+  "dataset": "SMD",
+  "model": "ts2vec",
+  "num_channels": 38,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.3269617259502411,
+    "mean_loss": 0.558298798451821,
+    "steps": 600,
+    "train_seconds": 28.697536283998488,
+    "step_ms": 47.82922713999748,
+    "peak_vram_mb": 292.07373046875,
+    "num_params": 639616,
+    "trainable_params": 639616
+  },
+  "metrics": {
+    "point_auroc": 0.6910055122832853,
+    "point_ap": 0.13774907160591449,
+    "point_f1": 0.2157844192881879,
+    "pa_f1_legacy": 0.7880110715697904,
+    "recon_only_auroc": 0.6904843732174665
+  },
+  "elapsed_seconds": 33.866594021998026
+}

@@ -1,0 +1,27 @@
+{
+  "dataset": "JapaneseVowels",
+  "model": "tfc",
+  "num_channels": 12,
+  "seq_len": 96,
+  "num_classes": 9,
+  "pretrain": {
+    "final_loss": 6.446643829345703,
+    "mean_loss": 7.021088660955429,
+    "steps": 400,
+    "train_seconds": 16.99702065600013,
+    "step_ms": 42.49255164000033,
+    "peak_vram_mb": 96.55615234375,
+    "num_params": 667776,
+    "trainable_params": 667776
+  },
+  "linear_probe": {
+    "accuracy": 0.3783783783783784,
+    "macro_f1": 0.3758184331502364,
+    "best_c": 0.01
+  },
+  "finetune": {
+    "accuracy": 0.35405405405405405,
+    "macro_f1": 0.3484979693008119
+  },
+  "elapsed_seconds": 54.53590633100066
+}

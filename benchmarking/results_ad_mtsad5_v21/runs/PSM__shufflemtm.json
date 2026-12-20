@@ -1,0 +1,24 @@
+{
+  "dataset": "PSM",
+  "model": "shufflemtm",
+  "num_channels": 25,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.7355140447616577,
+    "mean_loss": 0.7600962986548742,
+    "steps": 600,
+    "train_seconds": 15.933011291999719,
+    "step_ms": 26.555018819999532,
+    "peak_vram_mb": 542.3076171875,
+    "num_params": 534540,
+    "trainable_params": 534540
+  },
+  "metrics": {
+    "point_auroc": 0.6401838264240753,
+    "point_ap": 0.478691417485593,
+    "point_f1": 0.461319968302648,
+    "pa_f1_legacy": 0.9061457629335717,
+    "recon_only_auroc": 0.6424979443430302
+  },
+  "elapsed_seconds": 17.278170911002235
+}

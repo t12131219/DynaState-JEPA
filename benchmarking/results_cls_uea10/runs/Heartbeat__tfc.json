@@ -1,0 +1,27 @@
+{
+  "dataset": "Heartbeat",
+  "model": "tfc",
+  "num_channels": 61,
+  "seq_len": 384,
+  "num_classes": 2,
+  "pretrain": {
+    "final_loss": 6.0079426765441895,
+    "mean_loss": 6.580889757871628,
+    "steps": 400,
+    "train_seconds": 16.89465475399993,
+    "step_ms": 42.236636884999825,
+    "peak_vram_mb": 244.14794921875,
+    "num_params": 672384,
+    "trainable_params": 672384
+  },
+  "linear_probe": {
+    "accuracy": 0.7024390243902439,
+    "macro_f1": 0.46852819924348676,
+    "best_c": 0.01
+  },
+  "finetune": {
+    "accuracy": 0.6829268292682927,
+    "macro_f1": 0.5090453557348661
+  },
+  "elapsed_seconds": 38.85816747100034
+}

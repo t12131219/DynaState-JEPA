@@ -1,0 +1,24 @@
+{
+  "dataset": "SMAP",
+  "model": "tfc",
+  "num_channels": 25,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 10.270465850830078,
+    "mean_loss": 10.374409821828207,
+    "steps": 600,
+    "train_seconds": 21.63235481499987,
+    "step_ms": 36.05392469166645,
+    "peak_vram_mb": 97.00146484375,
+    "num_params": 667776,
+    "trainable_params": 667776
+  },
+  "metrics": {
+    "point_auroc": 0.5396702269946625,
+    "point_ap": 0.13817216277851382,
+    "point_f1": 0.2593894371709668,
+    "pa_f1_legacy": 0.8452522386736412,
+    "recon_only_auroc": 0.45839940979237137
+  },
+  "elapsed_seconds": 24.228058472000157
+}

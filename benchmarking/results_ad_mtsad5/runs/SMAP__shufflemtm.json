@@ -1,0 +1,24 @@
+{
+  "dataset": "SMAP",
+  "model": "shufflemtm",
+  "num_channels": 25,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.27503734827041626,
+    "mean_loss": 0.26715565226972104,
+    "steps": 600,
+    "train_seconds": 18.872854383999766,
+    "step_ms": 31.454757306666277,
+    "peak_vram_mb": 542.3076171875,
+    "num_params": 534540,
+    "trainable_params": 534540
+  },
+  "metrics": {
+    "point_auroc": 0.45713468475909796,
+    "point_ap": 0.11634752509878794,
+    "point_f1": 0.23558508674787745,
+    "pa_f1_legacy": 0.7998899684641758,
+    "recon_only_auroc": 0.47770061608471703
+  },
+  "elapsed_seconds": 21.395502126999872
+}

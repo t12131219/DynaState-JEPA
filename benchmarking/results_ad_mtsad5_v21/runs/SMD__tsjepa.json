@@ -1,0 +1,24 @@
+{
+  "dataset": "SMD",
+  "model": "tsjepa",
+  "num_channels": 38,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.004223823547363281,
+    "mean_loss": 0.012787497208531324,
+    "steps": 600,
+    "train_seconds": 15.079795453002589,
+    "step_ms": 25.13299242167098,
+    "peak_vram_mb": 349.30908203125,
+    "num_params": 915456,
+    "trainable_params": 499584
+  },
+  "metrics": {
+    "point_auroc": 0.6601097819268638,
+    "point_ap": 0.1274145462222253,
+    "point_f1": 0.206988858341774,
+    "pa_f1_legacy": 0.7811460610092179,
+    "recon_only_auroc": 0.6462020117732706
+  },
+  "elapsed_seconds": 21.944315792999987
+}

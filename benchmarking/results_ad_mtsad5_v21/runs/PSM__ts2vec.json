@@ -1,0 +1,24 @@
+{
+  "dataset": "PSM",
+  "model": "ts2vec",
+  "num_channels": 25,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.5263818502426147,
+    "mean_loss": 0.6585958379010359,
+    "steps": 600,
+    "train_seconds": 23.54435498100065,
+    "step_ms": 39.24059163500109,
+    "peak_vram_mb": 291.1435546875,
+    "num_params": 638784,
+    "trainable_params": 638784
+  },
+  "metrics": {
+    "point_auroc": 0.6479069533473577,
+    "point_ap": 0.4837271858104817,
+    "point_f1": 0.47983791773911794,
+    "pa_f1_legacy": 0.9168275097060455,
+    "recon_only_auroc": 0.6569815705897888
+  },
+  "elapsed_seconds": 24.922066027000255
+}

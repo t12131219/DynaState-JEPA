@@ -1,0 +1,27 @@
+{
+  "dataset": "PEMS-SF",
+  "model": "ts2vec",
+  "num_channels": 963,
+  "seq_len": 144,
+  "num_classes": 7,
+  "pretrain": {
+    "final_loss": 0.4967125654220581,
+    "mean_loss": 0.6803803288936615,
+    "steps": 400,
+    "train_seconds": 22.42930830199839,
+    "step_ms": 56.073270754995974,
+    "peak_vram_mb": 87.2490234375,
+    "num_params": 698816,
+    "trainable_params": 698816
+  },
+  "linear_probe": {
+    "accuracy": 0.7225433526011561,
+    "macro_f1": 0.7201216518996262,
+    "best_c": 100.0
+  },
+  "finetune": {
+    "accuracy": 0.6473988439306358,
+    "macro_f1": 0.6445993540915772
+  },
+  "elapsed_seconds": 83.69984530700094
+}

@@ -1,0 +1,24 @@
+{
+  "dataset": "MSL",
+  "model": "shufflemtm",
+  "num_channels": 55,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.07374519109725952,
+    "mean_loss": 0.09365357836708427,
+    "steps": 600,
+    "train_seconds": 15.54068732900123,
+    "step_ms": 25.901145548335382,
+    "peak_vram_mb": 688.076171875,
+    "num_params": 534540,
+    "trainable_params": 534540
+  },
+  "metrics": {
+    "point_auroc": 0.5657351654724893,
+    "point_ap": 0.15178262486825486,
+    "point_f1": 0.20053103508313747,
+    "pa_f1_legacy": 0.8540042957962565,
+    "recon_only_auroc": 0.5382983776063848
+  },
+  "elapsed_seconds": 16.76349904699964
+}

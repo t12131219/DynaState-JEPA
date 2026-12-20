@@ -1,0 +1,27 @@
+{
+  "dataset": "JapaneseVowels",
+  "model": "dynastate_v1_5",
+  "num_channels": 12,
+  "seq_len": 96,
+  "num_classes": 9,
+  "pretrain": {
+    "final_loss": 0.3874884843826294,
+    "mean_loss": 0.5662638071924448,
+    "steps": 400,
+    "train_seconds": 75.35056702800011,
+    "step_ms": 188.37641757000026,
+    "peak_vram_mb": 127.2265625,
+    "num_params": 1236236,
+    "trainable_params": 694356
+  },
+  "linear_probe": {
+    "accuracy": 0.5459459459459459,
+    "macro_f1": 0.5489166352018746,
+    "best_c": 0.1
+  },
+  "finetune": {
+    "accuracy": 0.3864864864864865,
+    "macro_f1": 0.3377864993543598
+  },
+  "elapsed_seconds": 133.5812128690004
+}

@@ -1,0 +1,24 @@
+{
+  "dataset": "SMD",
+  "model": "tfc",
+  "num_channels": 38,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 6.913516044616699,
+    "mean_loss": 6.892918999195099,
+    "steps": 600,
+    "train_seconds": 21.48269919899758,
+    "step_ms": 35.80449866499597,
+    "peak_vram_mb": 97.30615234375,
+    "num_params": 667776,
+    "trainable_params": 667776
+  },
+  "metrics": {
+    "point_auroc": 0.6673622120897555,
+    "point_ap": 0.13297033183346177,
+    "point_f1": 0.21487603305785125,
+    "pa_f1_legacy": 0.7836522455967914,
+    "recon_only_auroc": 0.6431522298629817
+  },
+  "elapsed_seconds": 27.993259301998478
+}

@@ -1,0 +1,27 @@
+{
+  "dataset": "Handwriting",
+  "model": "tsjepa",
+  "num_channels": 3,
+  "seq_len": 156,
+  "num_classes": 26,
+  "pretrain": {
+    "final_loss": 0.004156465642154217,
+    "mean_loss": 0.01998527635994833,
+    "steps": 400,
+    "train_seconds": 10.285892363999665,
+    "step_ms": 25.71473090999916,
+    "peak_vram_mb": 45.3125,
+    "num_params": 915456,
+    "trainable_params": 499584
+  },
+  "linear_probe": {
+    "accuracy": 0.12823529411764706,
+    "macro_f1": 0.10862891013277161,
+    "best_c": 0.1
+  },
+  "finetune": {
+    "accuracy": 0.06,
+    "macro_f1": 0.009693507998592744
+  },
+  "elapsed_seconds": 33.925469755999984
+}

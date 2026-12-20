@@ -1,0 +1,24 @@
+{
+  "dataset": "PSM",
+  "model": "tsjepa",
+  "num_channels": 25,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.005674526561051607,
+    "mean_loss": 0.014256919493588309,
+    "steps": 600,
+    "train_seconds": 16.204246778001107,
+    "step_ms": 27.007077963335178,
+    "peak_vram_mb": 278.1669921875,
+    "num_params": 915456,
+    "trainable_params": 499584
+  },
+  "metrics": {
+    "point_auroc": 0.6697863448173109,
+    "point_ap": 0.4998855750524354,
+    "point_f1": 0.4821143316698065,
+    "pa_f1_legacy": 0.918623678740436,
+    "recon_only_auroc": 0.6672756602549403
+  },
+  "elapsed_seconds": 17.633559385001718
+}

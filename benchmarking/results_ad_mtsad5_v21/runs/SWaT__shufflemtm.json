@@ -1,0 +1,24 @@
+{
+  "dataset": "SWaT",
+  "model": "shufflemtm",
+  "num_channels": 51,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.37866294384002686,
+    "mean_loss": 0.3101925085733334,
+    "steps": 600,
+    "train_seconds": 18.653436888002034,
+    "step_ms": 31.08906148000339,
+    "peak_vram_mb": 687.982421875,
+    "num_params": 534540,
+    "trainable_params": 534540
+  },
+  "metrics": {
+    "point_auroc": 0.8206448928499785,
+    "point_ap": 0.6773243767801435,
+    "point_f1": 0.714262650491259,
+    "pa_f1_legacy": 0.8283816104172201,
+    "recon_only_auroc": 0.819012450992326
+  },
+  "elapsed_seconds": 23.82628652600033
+}

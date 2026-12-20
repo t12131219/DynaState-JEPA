@@ -1,0 +1,27 @@
+{
+  "dataset": "FaceDetection",
+  "model": "tfc",
+  "num_channels": 144,
+  "seq_len": 96,
+  "num_classes": 2,
+  "pretrain": {
+    "final_loss": 5.6929521560668945,
+    "mean_loss": 6.08610924243927,
+    "steps": 400,
+    "train_seconds": 15.69574053299948,
+    "step_ms": 39.2393513324987,
+    "peak_vram_mb": 96.83740234375,
+    "num_params": 667776,
+    "trainable_params": 667776
+  },
+  "linear_probe": {
+    "accuracy": 0.5170261066969353,
+    "macro_f1": 0.5165550636619134,
+    "best_c": 0.1
+  },
+  "finetune": {
+    "accuracy": 0.5093643586833144,
+    "macro_f1": 0.5059018934438985
+  },
+  "elapsed_seconds": 328.9511943689995
+}

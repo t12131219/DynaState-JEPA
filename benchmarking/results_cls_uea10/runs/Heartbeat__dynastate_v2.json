@@ -1,0 +1,27 @@
+{
+  "dataset": "Heartbeat",
+  "model": "dynastate_v2",
+  "num_channels": 61,
+  "seq_len": 384,
+  "num_classes": 2,
+  "pretrain": {
+    "final_loss": 1.3921477794647217,
+    "mean_loss": 1.5798170617222786,
+    "steps": 400,
+    "train_seconds": 93.21552364999934,
+    "step_ms": 233.03880912499838,
+    "peak_vram_mb": 3615.55322265625,
+    "num_params": 1939700,
+    "trainable_params": 1358608
+  },
+  "linear_probe": {
+    "accuracy": 0.697560975609756,
+    "macro_f1": 0.518560606060606,
+    "best_c": 0.01
+  },
+  "finetune": {
+    "accuracy": 0.7024390243902439,
+    "macro_f1": 0.5022885572139304
+  },
+  "elapsed_seconds": 132.86620522300018
+}

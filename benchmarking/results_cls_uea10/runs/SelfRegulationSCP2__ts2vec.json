@@ -1,0 +1,27 @@
+{
+  "dataset": "SelfRegulationSCP2",
+  "model": "ts2vec",
+  "num_channels": 7,
+  "seq_len": 384,
+  "num_classes": 2,
+  "pretrain": {
+    "final_loss": 0.08833688497543335,
+    "mean_loss": 0.3351169227808714,
+    "steps": 400,
+    "train_seconds": 24.24155693300054,
+    "step_ms": 60.603892332501346,
+    "peak_vram_mb": 654.2802734375,
+    "num_params": 637632,
+    "trainable_params": 637632
+  },
+  "linear_probe": {
+    "accuracy": 0.5166666666666667,
+    "macro_f1": 0.5162934362934364,
+    "best_c": 100.0
+  },
+  "finetune": {
+    "accuracy": 0.5055555555555555,
+    "macro_f1": 0.5054181717143651
+  },
+  "elapsed_seconds": 85.06530216400097
+}

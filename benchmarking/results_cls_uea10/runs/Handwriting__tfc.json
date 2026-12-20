@@ -1,0 +1,27 @@
+{
+  "dataset": "Handwriting",
+  "model": "tfc",
+  "num_channels": 3,
+  "seq_len": 156,
+  "num_classes": 26,
+  "pretrain": {
+    "final_loss": 2.8394949436187744,
+    "mean_loss": 3.94407013297081,
+    "steps": 400,
+    "train_seconds": 17.68094004300019,
+    "step_ms": 44.20235010750048,
+    "peak_vram_mb": 62.90966796875,
+    "num_params": 668672,
+    "trainable_params": 668672
+  },
+  "linear_probe": {
+    "accuracy": 0.17529411764705882,
+    "macro_f1": 0.12895117178920926,
+    "best_c": 0.01
+  },
+  "finetune": {
+    "accuracy": 0.1623529411764706,
+    "macro_f1": 0.13958906807650243
+  },
+  "elapsed_seconds": 26.74098379299994
+}

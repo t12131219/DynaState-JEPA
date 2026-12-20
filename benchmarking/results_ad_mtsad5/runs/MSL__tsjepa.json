@@ -1,0 +1,24 @@
+{
+  "dataset": "MSL",
+  "model": "tsjepa",
+  "num_channels": 55,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.0005304727819748223,
+    "mean_loss": 0.008160454209864838,
+    "steps": 600,
+    "train_seconds": 15.11287242000003,
+    "step_ms": 25.188120700000052,
+    "peak_vram_mb": 349.70751953125,
+    "num_params": 915456,
+    "trainable_params": 499584
+  },
+  "metrics": {
+    "point_auroc": 0.5658083790088131,
+    "point_ap": 0.14706549258412,
+    "point_f1": 0.21896415212821144,
+    "pa_f1_legacy": 0.8724253347064881,
+    "recon_only_auroc": 0.5090534330523107
+  },
+  "elapsed_seconds": 16.35189427499995
+}

@@ -1,0 +1,27 @@
+{
+  "dataset": "UWaveGestureLibrary",
+  "model": "tsjepa",
+  "num_channels": 3,
+  "seq_len": 312,
+  "num_classes": 8,
+  "pretrain": {
+    "final_loss": 0.01331698801368475,
+    "mean_loss": 0.027915888144634665,
+    "steps": 400,
+    "train_seconds": 10.32320497100045,
+    "step_ms": 25.808012427501126,
+    "peak_vram_mb": 63.091796875,
+    "num_params": 915456,
+    "trainable_params": 499584
+  },
+  "linear_probe": {
+    "accuracy": 0.65625,
+    "macro_f1": 0.6389457676860602,
+    "best_c": 1.0
+  },
+  "finetune": {
+    "accuracy": 0.459375,
+    "macro_f1": 0.41325838082212774
+  },
+  "elapsed_seconds": 12.005661372000759
+}

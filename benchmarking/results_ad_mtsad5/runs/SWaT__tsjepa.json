@@ -1,0 +1,24 @@
+{
+  "dataset": "SWaT",
+  "model": "tsjepa",
+  "num_channels": 51,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.00389891117811203,
+    "mean_loss": 0.011438023056058833,
+    "steps": 600,
+    "train_seconds": 15.371340510999744,
+    "step_ms": 25.61890085166624,
+    "peak_vram_mb": 349.61376953125,
+    "num_params": 915456,
+    "trainable_params": 499584
+  },
+  "metrics": {
+    "point_auroc": 0.8219945021754007,
+    "point_ap": 0.7215659807246773,
+    "point_f1": 0.7578206112039001,
+    "pa_f1_legacy": 0.8296711537740447,
+    "recon_only_auroc": 0.815968655277801
+  },
+  "elapsed_seconds": 19.959149927999988
+}

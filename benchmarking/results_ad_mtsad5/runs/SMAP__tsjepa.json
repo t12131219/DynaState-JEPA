@@ -1,0 +1,24 @@
+{
+  "dataset": "SMAP",
+  "model": "tsjepa",
+  "num_channels": 25,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.002411196008324623,
+    "mean_loss": 0.010028339129833815,
+    "steps": 600,
+    "train_seconds": 12.436350862999916,
+    "step_ms": 20.727251438333194,
+    "peak_vram_mb": 278.1669921875,
+    "num_params": 915456,
+    "trainable_params": 499584
+  },
+  "metrics": {
+    "point_auroc": 0.535224558807081,
+    "point_ap": 0.12690375534111148,
+    "point_f1": 0.27157247539684076,
+    "pa_f1_legacy": 0.6972405304990971,
+    "recon_only_auroc": 0.45638508855113125
+  },
+  "elapsed_seconds": 14.82482901100002
+}
