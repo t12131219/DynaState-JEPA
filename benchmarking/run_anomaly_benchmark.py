@@ -21,6 +21,7 @@ for p in (str(ROOT), str(ROOT / "src")):
         sys.path.insert(0, p)
 
 from benchmarking.adapters import SSLAdapter, build_adapter
+from benchmarking.seeding import make_generator, seed_everything
 from benchmarking.data_anomaly import (
     AD_DATA_ROOT,
     MTSAD_5_DATASETS,
@@ -41,10 +42,7 @@ MODEL_DISPLAY = {
 
 
 def set_seed(seed: int) -> None:
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
+    seed_everything(seed)
 
 
 def _best_f1_from_scores(y_true: np.ndarray, scores: np.ndarray) -> Tuple[float, float, float, float]:
@@ -104,9 +102,10 @@ def _pretrain_ssl_on_mtsad(
     steps: int = 600,
     batch_size: int = 64,
     lr: float = 1e-3,
+    seed: int = 42,
 ) -> Dict[str, Any]:
     ds = SlidingWindowADDataset(x_train, win_size=win_size, stride=max(1, win_size // 4), max_windows=12000)
-    loader = DataLoader(ds, batch_size=batch_size, shuffle=True, drop_last=False)
+    loader = DataLoader(ds, batch_size=batch_size, shuffle=True, drop_last=False, generator=make_generator(seed))
     return adapter.pretrain(loader, None, steps=steps, device=device, lr=lr)
 
 
@@ -120,6 +119,7 @@ def _train_normal_recon_head(
     batch_size: int = 64,
     lr: float = 2e-3,
     quick: bool = False,
+    seed: int = 42,
 ) -> nn.Module:
     """Train a 100% fair normal-only linear reconstruction head on frozen SSL encoder representations."""
     adapter.to(device).eval()
@@ -150,7 +150,7 @@ def _train_normal_recon_head(
         stride=win_size // 2,
         max_windows=128 if quick else 4096,
     )
-    loader = DataLoader(ds, batch_size=batch_size, shuffle=True, drop_last=False)
+    loader = DataLoader(ds, batch_size=batch_size, shuffle=True, drop_last=False, generator=make_generator(seed))
     opt = torch.optim.AdamW(head.parameters(), lr=lr, weight_decay=1e-4)
     loss_fn = nn.MSELoss()
 
@@ -439,13 +439,24 @@ def main() -> None:
             set_seed(seed)
             t0 = time.perf_counter()
             print(f"  [RUN] {ds_name} (C={num_channels}, tr={len(x_train)}, te={len(x_test)}) / {m_name}")
-            adapter = build_adapter(m_name, num_channels=num_channels, context_len=win_size, config=model_cfgs.get(m_name, {}))
+            adapter = build_adapter(
+                m_name, num_channels=num_channels, context_len=win_size, config=model_cfgs.get(m_name, {}), seed=seed
+            )
             pt_info = _pretrain_ssl_on_mtsad(
-                adapter, x_train, device, win_size=win_size, steps=pretrain_steps, batch_size=batch_size, lr=lr
+                adapter, x_train, device, win_size=win_size, steps=pretrain_steps, batch_size=batch_size, lr=lr, seed=seed
             )
+            set_seed(seed + 1)
             recon_head = _train_normal_recon_head(
-                adapter, x_train, device, win_size=win_size, epochs=recon_epochs, batch_size=batch_size, quick=args.quick
+                adapter,
+                x_train,
+                device,
+                win_size=win_size,
+                epochs=recon_epochs,
+                batch_size=batch_size,
+                quick=args.quick,
+                seed=seed + 1,
             )
+            set_seed(seed + 2)
             metrics = _evaluate_mtsad_pointwise(
                 adapter, recon_head, x_train, x_test, y_test, device, win_size=win_size, batch_size=batch_size, quick=args.quick
             )

@@ -23,6 +23,7 @@ for p in (str(ROOT), str(ROOT / "src")):
         sys.path.insert(0, p)
 
 from benchmarking.adapters import SSLAdapter, build_adapter
+from benchmarking.seeding import make_generator, seed_everything
 from benchmarking.data_classification import (
     CLS_DATA_ROOT,
     UEA_10_DATASETS,
@@ -43,10 +44,7 @@ MODEL_DISPLAY = {
 
 
 def set_seed(seed: int) -> None:
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
+    seed_everything(seed)
 
 
 def _pretrain_ssl_on_uea(
@@ -67,7 +65,7 @@ def _pretrain_ssl_on_uea(
         eff_bs = min(eff_bs, 16)
 
     ds = UEATensorDataset(x_train, np.zeros(n_tr, dtype=np.int64))
-    loader = DataLoader(ds, batch_size=eff_bs, shuffle=True, drop_last=False)
+    loader = DataLoader(ds, batch_size=eff_bs, shuffle=True, drop_last=False, generator=make_generator(seed))
     return adapter.pretrain(loader, None, steps=steps, device=device, lr=lr)
 
 
@@ -146,6 +144,7 @@ def _eval_finetune_classification(
     finetune_epochs: int = 12,
     batch_size: int = 32,
     lr: float = 1e-3,
+    seed: int = 42,
 ) -> Dict[str, float]:
     """End-to-End Fine-Tuning on official UEA train split (Linear head on global_repr)."""
     adapter.to(device)
@@ -164,7 +163,13 @@ def _eval_finetune_classification(
 
     head = nn.Sequential(nn.LayerNorm(d_global), nn.Dropout(0.1), nn.Linear(d_global, num_classes)).to(device)
     criterion = nn.CrossEntropyLoss()
-    tr_loader = DataLoader(UEATensorDataset(x_train, y_train), batch_size=eff_bs, shuffle=True, drop_last=False)
+    tr_loader = DataLoader(
+        UEATensorDataset(x_train, y_train),
+        batch_size=eff_bs,
+        shuffle=True,
+        drop_last=False,
+        generator=make_generator(seed),
+    )
     te_loader = DataLoader(UEATensorDataset(x_test, y_test), batch_size=eff_bs, shuffle=False, drop_last=False)
 
     use_amp = device.type == "cuda"
@@ -363,13 +368,17 @@ def main() -> None:
             set_seed(seed)
             t0 = time.perf_counter()
             print(f"  [RUN] {ds_name} (N={len(x_train)}/{len(x_test)}, C={num_channels}, L={seq_len}, K={num_classes}) / {m_name}")
-            adapter = build_adapter(m_name, num_channels=num_channels, context_len=seq_len, config=model_cfgs.get(m_name, {}))
+            adapter = build_adapter(
+                m_name, num_channels=num_channels, context_len=seq_len, config=model_cfgs.get(m_name, {}), seed=seed
+            )
             pt_info = _pretrain_ssl_on_uea(
                 adapter, x_train, device, steps=pretrain_steps, batch_size=batch_size, lr=lr, seed=seed
             )
             tr_feat = _extract_global_features(adapter, x_train, device, batch_size=batch_size)
             te_feat = _extract_global_features(adapter, x_test, device, batch_size=batch_size)
+            set_seed(seed + 1)
             lp_res = _eval_linear_probe(tr_feat, y_train, te_feat, y_test, seed=seed)
+            set_seed(seed + 2)
             ft_res = _eval_finetune_classification(
                 adapter,
                 x_train,
@@ -382,6 +391,7 @@ def main() -> None:
                 finetune_epochs=finetune_epochs,
                 batch_size=batch_size,
                 lr=lr,
+                seed=seed + 2,
             )
             elapsed = time.perf_counter() - t0
             record = {

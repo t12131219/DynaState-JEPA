@@ -31,6 +31,7 @@ for _p in (_PROJECT_ROOT / "src", _PROJECT_ROOT):
 from benchmarking.adapters import ADAPTER_REGISTRY, build_adapter
 from benchmarking.data import DATASET_REGISTRY, make_pretrain_loaders
 from benchmarking.evaluators import evaluate_track_a, evaluate_track_b_dlinear, evaluate_track_b_ssl
+from benchmarking.seeding import seed_everything
 from benchmarking.world_model_moat import (
     evaluate_track_c_blackout,
     evaluate_track_d_counterfactual_do,
@@ -402,6 +403,7 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
                 print(f"  [RESUME] {ds} / dlinear", flush=True)
                 all_results[ds]["dlinear"] = json.loads(run_file.read_text(encoding="utf-8"))
             else:
+                seed_everything(seed)
                 print(f"  [RUN] {ds} / dlinear (L={context_len}, horizons={horizons})", flush=True)
                 t0 = time.perf_counter()
                 dlin_res = evaluate_track_b_dlinear(
@@ -424,10 +426,7 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
                     flush=True,
                 )
 
-        # Self-supervised models
-        train_loader, val_loader, spec = make_pretrain_loaders(
-            ds, context_len=context_len, batch_size=batch_size, seed=seed, quick=args.quick
-        )
+        # Self-supervised models (fresh per-(dataset, model) seed & loader generator)
         for m in ssl_models:
             run_file = runs_dir / f"{ds}__{m}.json"
             if args.resume and run_file.exists():
@@ -435,14 +434,20 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
                 all_results[ds][m] = json.loads(run_file.read_text(encoding="utf-8"))
                 continue
 
+            seed_everything(seed)
+            train_loader, val_loader, spec = make_pretrain_loaders(
+                ds, context_len=context_len, batch_size=batch_size, seed=seed, quick=args.quick
+            )
             print(f"  [RUN] {ds} (C={spec.num_channels}, L={context_len}) / {m} (steps={pretrain_steps})", flush=True)
             t0 = time.perf_counter()
             model_cfg = dict(cfg.get("model_configs", {}).get(m, {}))
             adapter = build_adapter(m, num_channels=spec.num_channels, context_len=context_len, config=model_cfg, seed=seed)
             pre_metrics = adapter.pretrain(train_loader, val_loader, steps=pretrain_steps, device=device, lr=lr)
+            seed_everything(seed + 1)
             track_a = evaluate_track_a(
                 adapter, ds, device, context_len=context_len, batch_size=batch_size, seed=seed, quick=args.quick
             )
+            seed_everything(seed + 2)
             track_b = evaluate_track_b_ssl(
                 adapter,
                 ds,
@@ -460,6 +465,7 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
             track_c = {}
             track_d = {}
             if run_moat:
+                seed_everything(seed + 3)
                 if ds in ("weather", "electricity", "traffic", "synthetic"):
                     track_c = evaluate_track_c_blackout(
                         adapter, ds, device, context_len=context_len, batch_size=batch_size, seed=seed, quick=args.quick
