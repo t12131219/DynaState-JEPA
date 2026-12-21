@@ -214,3 +214,7 @@ class SSLAdapter(ABC):
         visible_idx: Optional[List[int]] = None,
     ) -> Dict[str, torch.Tensor]:
         """Extract frozen representations for ``x: [B, L, C]`` (Track A OOD_var & synthetic probes)."""
+
+    def latent_anomaly_score(self, x: torch.Tensor) -> Optional[torch.Tensor]:
+        """Return per-timestep per-channel latent errors [B, L, C] when supported."""
+        return None

@@ -66,14 +66,15 @@ class Encoder(nn.Module):
                  use_innovation: bool = True, n_slots: int = 1, *, legacy_pma: bool = False,
                  use_freq_residual: bool = False, v15_mode: bool = False,
                  v16_mode: bool = False, v17_mode: bool = False,
-                 v18_mode: bool = False):
+                 v18_mode: bool = False, v19_mode: bool = False):
         super().__init__()
         if not isinstance(n_slots, int) or n_slots < 1:
             raise ValueError("n_slots must be a positive integer")
         if legacy_pma and n_slots != 1:
             raise ValueError("The legacy PMA exports one state slot")
         self.patch_len, self.d_slow = patch_len, d_slow
-        self.v18_mode = v18_mode
+        self.v19_mode = v19_mode
+        self.v18_mode = v18_mode = v18_mode or v19_mode
         self.v17_mode = v17_mode = v17_mode or v18_mode
         v16_mode = v16_mode or v17_mode
         self.use_freq_residual = use_freq_residual or v15_mode or v16_mode
@@ -259,7 +260,7 @@ class DynaStateJEPA(nn.Module):
                  use_innovation: bool = True, n_slots: int = 1, *, legacy_pma: bool = False,
                  use_freq_residual: bool = False, v15_mode: bool = False,
                  slot_ortho_weight: float = 0.0, v16_mode: bool = False, v17_mode: bool = False,
-                 v18_mode: bool = False):
+                 v18_mode: bool = False, v19_mode: bool = False):
         super().__init__()
         if (min(seq_len, patch_len, d_model, d_pred, n_heads, d_slow, d_fast, top_k) < 1
                 or seq_len % patch_len or seq_len // patch_len < 2 or lag_window < 0
@@ -269,7 +270,8 @@ class DynaStateJEPA(nn.Module):
         self.seq_len, self.patch_len = seq_len, patch_len
         self.d_model, self.d_slow, self.d_fast = d_model, d_slow, d_fast
         self.n_slots, self.legacy_pma = n_slots, legacy_pma
-        self.v18_mode = v18_mode
+        self.v19_mode = v19_mode
+        self.v18_mode = v18_mode = v18_mode or v19_mode
         self.v17_mode = v17_mode = v17_mode or v18_mode
         v16_mode = v16_mode or v17_mode
         self.use_freq_residual = use_freq_residual or v15_mode or v16_mode
@@ -288,7 +290,8 @@ class DynaStateJEPA(nn.Module):
                                lag_window, use_lag_graph, use_loo_mask, causal_lag=causal_lag,
                                use_innovation=use_innovation, n_slots=n_slots, legacy_pma=legacy_pma,
                                use_freq_residual=self.use_freq_residual, v15_mode=v15_mode,
-                               v16_mode=v16_mode, v17_mode=v17_mode, v18_mode=v18_mode)
+                               v16_mode=v16_mode, v17_mode=v17_mode, v18_mode=v18_mode,
+                               v19_mode=v19_mode)
         if v18_mode:
             self.idempotent_loss = LatentIdempotentLoss()
         self.target_encoder = copy.deepcopy(self.encoder).requires_grad_(False).eval()
@@ -498,11 +501,12 @@ class DynaStateJEPA(nn.Module):
         balance = (usage * (usage * usage.numel()).clamp_min(1e-8).log()).sum()
         proto_loss = consistency + balance
 
-        idem_w = 0.05 * min(1.0, max(0.0, (progress - 0.30) / 0.25))
+        aux_weight = 0.02 if self.v19_mode else 0.05
+        idem_w = aux_weight * min(1.0, max(0.0, (progress - 0.30) / 0.25))
         idem_loss = proto_loss.new_zeros(())
         if idem_w > 0:
             idem_loss = self.idempotent_loss(rep["h_L2"], ema["h_L2"], visible)
-        return dict(proto_loss=proto_loss, idem_loss=idem_loss), 0.05 * proto_loss + idem_w * idem_loss
+        return dict(proto_loss=proto_loss, idem_loss=idem_loss), aux_weight * proto_loss + idem_w * idem_loss
 
     def forward_pretrain(self, x, masks=None, tau_s=1., rec_weight=.5, return_graph=True,
                          *, sig_weight=None, progress=0.0):
@@ -524,8 +528,10 @@ class DynaStateJEPA(nn.Module):
             losses, target = self._v16_losses(rep, ema, pred, visible, selected, progress, weight)
             if self.v17_mode:
                 losses.update(self._v17_losses(x, rep, ema, pred, target, selected))
-                losses["loss"] = (losses["loss"] + 0.02 * losses["moe_loss"]
-                                  + 0.15 * losses["disp_loss"] + 0.10 * losses["soft_inst_loss"])
+                moe_w, disp_w, soft_inst_w = ((0.01, 0.10, 0.02) if self.v19_mode
+                                             else (0.02, 0.15, 0.10))
+                losses["loss"] = (losses["loss"] + moe_w * losses["moe_loss"]
+                                  + disp_w * losses["disp_loss"] + soft_inst_w * losses["soft_inst_loss"])
             if self.v18_mode:
                 phase3_losses, phase3_loss = self._v18_losses(rep, ema, visible, progress)
                 losses.update(phase3_losses)

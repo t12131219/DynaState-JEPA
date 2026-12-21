@@ -32,6 +32,7 @@ from benchmarking.data_anomaly import (
 MODEL_DISPLAY = {
     "dynastate_v1_7": "DynaState-JEPA v1.7 (Ours)",
     "dynastate_v1_8": "DynaState-JEPA v1.8 (Ours)",
+    "dynastate_v1_9": "DynaState-JEPA v1.9 (Ours)",
     "dynastate_v1_6": "DynaState-JEPA v1.6",
     "dynastate_v1_5": "DynaState-JEPA v1.5",
     "shufflemtm": "ShuffleMTM",
@@ -196,10 +197,16 @@ def _compute_window_ad_components(
     enc = adapter.encode(xb, visible_idx=None)
     g_repr = enc["global_repr"].detach().cpu().numpy().astype(np.float64)
 
-    return {
+    components = {
         "sq_err_ch": np.nan_to_num(sq_err_ch, nan=0.0, posinf=1e4, neginf=0.0),
         "global_repr": np.nan_to_num(g_repr, nan=0.0, posinf=0.0, neginf=0.0),
     }
+    lat_err = adapter.latent_anomaly_score(xb)
+    if lat_err is not None:
+        components["lat_err_ch"] = np.nan_to_num(
+            lat_err.detach().cpu().numpy().astype(np.float32), nan=0.0, posinf=1e4, neginf=0.0
+        )
+    return components
 
 
 def _aggregate_channel_z_err(sq_err_ch: np.ndarray, ch_mu: np.ndarray, ch_sd: np.ndarray) -> np.ndarray:
@@ -234,17 +241,26 @@ def _evaluate_mtsad_pointwise(
     ref_ds = SlidingWindowADDataset(
         x_train, win_size=win_size, stride=win_size, max_windows=64 if quick else 1024
     )
-    ref_sq_list, ref_g_list = [], []
+    ref_sq_list, ref_g_list, ref_lat_list = [], [], []
     for xb, _ in DataLoader(ref_ds, batch_size=batch_size, shuffle=False):
         comp = _compute_window_ad_components(adapter, recon_head, xb.to(device))
         ref_sq_list.append(comp["sq_err_ch"])
         ref_g_list.append(comp["global_repr"])
+        if comp.get("lat_err_ch") is not None:
+            ref_lat_list.append(comp["lat_err_ch"])
 
     ref_sq = np.concatenate(ref_sq_list, axis=0)  # (N_ref, L, C)
     ch_mu = ref_sq.mean(axis=(0, 1), keepdims=True)
     ch_sd = np.maximum(ref_sq.std(axis=(0, 1), keepdims=True), 1e-3)
     ref_rec_agg = _aggregate_channel_z_err(ref_sq, ch_mu, ch_sd).reshape(-1)
     rec_mu, rec_sd = float(np.mean(ref_rec_agg)), float(max(np.std(ref_rec_agg), 1e-4))
+
+    if ref_lat_list:
+        ref_lat = np.concatenate(ref_lat_list, axis=0)
+        lat_ch_mu = ref_lat.mean(axis=(0, 1), keepdims=True)
+        lat_ch_sd = np.maximum(ref_lat.std(axis=(0, 1), keepdims=True), 1e-3)
+        ref_lat_agg = _aggregate_channel_z_err(ref_lat, lat_ch_mu, lat_ch_sd).reshape(-1)
+        lat_mu, lat_sd = float(np.mean(ref_lat_agg)), float(max(np.std(ref_lat_agg), 1e-4))
 
     ref_g = np.concatenate(ref_g_list, axis=0)
     g_mu = ref_g.mean(axis=0, keepdims=True)
@@ -280,8 +296,13 @@ def _evaluate_mtsad_pointwise(
         g_dist = np.min(((g_norm[:, None, :] - centers[None, :, :]) ** 2).mean(axis=-1), axis=-1)
         z_lat = np.clip((g_dist - gd_mu) / gd_sd, -2.0, 15.0)[:, None]  # (B, 1)
 
-        # Smooth fusion: primary per-timestep calibrated recon + gentle multi-regime latent manifold distance
-        z_tot = 0.85 * z_rec + 0.15 * z_lat
+        lat_err = comp.get("lat_err_ch")
+        if ref_lat_list and lat_err is not None:
+            lat_agg = _aggregate_channel_z_err(lat_err, lat_ch_mu, lat_ch_sd)
+            z_pred = (lat_agg - lat_mu) / lat_sd
+            z_tot = 0.60 * z_rec + 0.25 * z_pred + 0.15 * z_lat
+        else:
+            z_tot = 0.85 * z_rec + 0.15 * z_lat
 
         starts_np = starts.numpy()
         for bi, s in enumerate(starts_np):

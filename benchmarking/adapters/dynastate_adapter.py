@@ -27,6 +27,7 @@ class DynaStateAdapter(SSLAdapter):
     default_v16_mode = False
     default_v17_mode = False
     default_v18_mode = False
+    default_v19_mode = False
 
     def __init__(
         self,
@@ -39,8 +40,15 @@ class DynaStateAdapter(SSLAdapter):
         default_patch = 12 if context_len % 12 == 0 else 4
         v15 = bool(self.config.get("v15_mode", self.default_v15_mode))
         self.v15_mode = v15
-        self.v18_mode = self.default_v18_mode
-        if self.v18_mode and "patch_len" not in self.config and context_len <= 192:
+        self.v19_mode = self.default_v19_mode
+        self.v18_mode = self.default_v18_mode or self.v19_mode
+        if self.v19_mode:
+            if "patch_len" not in self.config and context_len <= 160:
+                if context_len % 4 == 0:
+                    default_patch = 4
+                elif context_len % 6 == 0:
+                    default_patch = 6
+        elif self.v18_mode and "patch_len" not in self.config and context_len <= 192:
             if context_len % 6 == 0:
                 default_patch = 6
             elif context_len % 4 == 0:
@@ -71,6 +79,7 @@ class DynaStateAdapter(SSLAdapter):
             "v16_mode": self.v16_mode,
             "v17_mode": self.v17_mode,
             "v18_mode": self.v18_mode,
+            "v19_mode": self.v19_mode,
         }
         torch.manual_seed(self.seed)
         self.model = build_model("dynastate_mvp", **model_cfg)
@@ -247,6 +256,9 @@ class DynaStateV18Adapter(DynaStateV17Adapter):
         temporal = torch.cat((tokens.mean(2), tokens.std(2, unbiased=False), tokens.amax(2)), dim=-1)
         return temporal.mean(1), temporal.std(1, unbiased=False), temporal.amax(1)
 
+    def _extra_global_blocks(self, slow, fast):
+        return ()
+
     @torch.no_grad()
     def encode(self, x, visible_idx=None):
         self.model.eval()
@@ -281,9 +293,80 @@ class DynaStateV18Adapter(DynaStateV17Adapter):
             h1_summary = h1.new_zeros((b, 2 * self.model.d_model))
             scale_summary = mu.new_zeros((b, 4))
         blocks = (slots, global_slots, pyramid, *self._dual_axis_summary(fast),
-                  h1_summary, scale_summary)
+                  h1_summary, scale_summary, *self._extra_global_blocks(slow, fast))
         return {
             "global_repr": torch.cat([F.layer_norm(block, (block.size(-1),)) for block in blocks], -1),
             "channel_repr": rep["h_L2"].flatten(2).float(),
             "norm_stats": stats,
         }
+
+
+class DynaStateV19Adapter(DynaStateV18Adapter):
+    """Pure JEPA with richer EMA readouts and masked latent anomaly scoring."""
+
+    name = "dynastate_v1_9"
+    default_v19_mode = True
+
+    @staticmethod
+    def _fast_temporal_pyramid(fast):
+        if fast.size(1) == 0:
+            return fast.new_zeros((fast.size(0), 5 * fast.size(-1)))
+        early, mid, late = fast.tensor_split(3, dim=2)
+        if late.size(2) == 0:
+            mid, late = fast.mean(2, keepdim=True), mid
+        early, mid, late = early.mean(2), mid.mean(2), late.mean(2)
+        change = late - early
+        return torch.cat((early.mean(1), mid.mean(1), late.mean(1), change.mean(1),
+                          change.std(1, unbiased=False)), dim=-1)
+
+    @staticmethod
+    def _channel_coupling(fast):
+        b, c = fast.shape[:2]
+        if c < 2:
+            return fast.new_zeros((b, 8))
+        vectors = fast.flatten(2)
+        if c > 64:
+            variance = vectors.var(dim=-1, unbiased=False)
+            ranked = variance.topk(65, dim=1)
+            indices = ranked.indices[:, :64].clone()
+            cutoff = ranked.values[:, 63]
+            for row in (cutoff == ranked.values[:, 64]).nonzero(as_tuple=True)[0].tolist():
+                # Break ties by vector content, independent of input channel order.
+                higher = (variance[row] > cutoff[row]).nonzero(as_tuple=True)[0]
+                tied = (variance[row] == cutoff[row]).nonzero(as_tuple=True)[0]
+                _, order = torch.unique(vectors[row, tied], sorted=True, dim=0, return_inverse=True)
+                indices[row] = torch.cat((higher, tied[order.argsort()[:64 - higher.numel()]]))
+            vectors = vectors.gather(1, indices[..., None].expand(-1, -1, vectors.size(-1)))
+            c = 64
+        unit = F.normalize(vectors, dim=-1)
+        pairs = torch.triu_indices(c, c, offset=1, device=fast.device)
+        corr = (unit @ unit.transpose(1, 2))[:, pairs[0], pairs[1]]
+        moments = torch.stack((corr.mean(1), corr.std(1, unbiased=False), corr.amin(1), corr.amax(1)), dim=1)
+        quantiles = torch.quantile(corr, corr.new_tensor([0.1, 0.25, 0.75, 0.9]), dim=1).T
+        return torch.cat((moments, quantiles), dim=1)
+
+    def _extra_global_blocks(self, slow, fast):
+        with torch.autocast(slow.device.type, enabled=False):
+            spec = torch.fft.rfft(slow, dim=1)
+            energy = (spec.real.square() + spec.imag.square() + 1e-8).sqrt().log1p()
+            spectral = F.adaptive_avg_pool1d(energy.mean(-1).unsqueeze(1), 8).squeeze(1)
+            coupling = self._channel_coupling(fast)
+        return self._fast_temporal_pyramid(fast), torch.cat((spectral, coupling), dim=-1)
+
+    @torch.no_grad()
+    def latent_anomaly_score(self, x: torch.Tensor) -> torch.Tensor:
+        self.model.eval()
+        x = x.to(self.device)
+        ema_rep = self.model.target_encoder(x, visible=None, graphs=False, target_mode=True)
+        target = self.model.target_latents(ema_rep).float()
+        positions = torch.arange(target.size(2), device=x.device)
+        even = positions.remainder(2) == 0
+        vis_even = even.view(1, 1, -1).expand_as(target[..., 0])
+        err_patch = torch.zeros_like(target[..., 0])
+        for visible in (vis_even, ~vis_even):
+            rep = self.model.encode(x, visible=visible, graphs=False)
+            pred = self.model.predict(rep, positions)
+            error = (pred.float() - target).square().mean(dim=-1)
+            err_patch = torch.where(visible, err_patch, error)
+        err = err_patch.transpose(1, 2).repeat_interleave(self.model.patch_len, dim=1)
+        return torch.nan_to_num(err, nan=0.0, posinf=1e4, neginf=0.0)

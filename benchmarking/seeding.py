@@ -18,7 +18,7 @@ def seed_everything(seed: int) -> None:
         torch.cuda.manual_seed(seed)
         torch.cuda.manual_seed_all(seed)
     if hasattr(torch.backends, "cudnn"):
-        torch.backends.cudnn.deterministic = True
+        # Disable auto-tuner variance without forcing 16x-slower dilated-Conv1d fallbacks.
         torch.backends.cudnn.benchmark = False
 
 
