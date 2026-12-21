@@ -198,6 +198,11 @@ class TS2VecAdapter(SSLAdapter):
         feat = torch.cat((seq[:, -1, :], seq.mean(dim=1)), dim=-1)
         return feat, stats
 
+    def encode_for_classification(self, x: torch.Tensor) -> torch.Tensor:
+        x_norm, _ = revin_normalize(x)
+        seq = self.model(x_norm, mask=False)
+        return torch.cat((seq[:, -1, :], seq.mean(dim=1)), dim=-1).float()
+
     @torch.no_grad()
     def encode(
         self,

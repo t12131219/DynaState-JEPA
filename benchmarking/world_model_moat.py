@@ -234,12 +234,23 @@ def evaluate_track_d_relational_anomaly(
             scores["total"] = surprise + 0.5 * regime.clamp_min(0)
         return scores
 
+    # Non-learning raw pairwise cross-correlation reference baseline (reviewer fairness anchor)
+    def _corr_matrix(x_batch: torch.Tensor) -> torch.Tensor:
+        xf = x_batch.float()
+        xf = xf - xf.mean(dim=1, keepdim=True)
+        xf = xf / xf.norm(dim=1, keepdim=True).clamp_min(1e-6)
+        return torch.bmm(xf.transpose(1, 2), xf)  # [B, C, C]
+
+    raw_corr_train = torch.cat([_corr_matrix(x) for x, _ in DataLoader(train_ds, batch_size=eff_bs, shuffle=False)], dim=0)
+    raw_corr_ref = raw_corr_train[:fit_count].mean(dim=0, keepdim=True)  # [1, C, C]
+
     # Evaluate on paired normal vs silent relational-attack test windows
     scores_all: Dict[str, List[np.ndarray]] = {}
     labels_all: List[np.ndarray] = []
     for x, _ in DataLoader(test_ds, batch_size=eff_bs, shuffle=False):
         # Normal batch (label=0)
         sc_norm = _score_batch(x)
+        sc_norm["raw_corr_baseline"] = (_corr_matrix(x) - raw_corr_ref).abs().mean(dim=(-1, -2))
         labels_all.append(np.zeros(len(x), dtype=np.int64))
         for k, v in sc_norm.items():
             scores_all.setdefault(k, []).append(v.numpy())
@@ -248,6 +259,7 @@ def evaluate_track_d_relational_anomaly(
         x_att = x.clone()
         x_att[:, :, attack_ch] = torch.roll(x_att[:, :, attack_ch], shifts=shift_steps, dims=1)
         sc_att = _score_batch(x_att)
+        sc_att["raw_corr_baseline"] = (_corr_matrix(x_att) - raw_corr_ref).abs().mean(dim=(-1, -2))
         labels_all.append(np.ones(len(x), dtype=np.int64))
         for k, v in sc_att.items():
             scores_all.setdefault(k, []).append(v.numpy())

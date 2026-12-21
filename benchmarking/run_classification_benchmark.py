@@ -34,6 +34,7 @@ from benchmarking.data_classification import (
 MODEL_DISPLAY = {
     "dynastate_v1_7": "DynaState-JEPA v1.7 (Ours)",
     "dynastate_v1_8": "DynaState-JEPA v1.8 (Ours)",
+    "dynastate_v2_0": "DynaState-JEPA v2.0 (Ours)",
     "dynastate_v1_9": "DynaState-JEPA v1.9 (Ours)",
     "dynastate_v1_6": "DynaState-JEPA v1.6",
     "dynastate_v1_5": "DynaState-JEPA v1.5",
@@ -156,14 +157,7 @@ def _eval_finetune_classification(
     elif C > 64:
         eff_bs = min(eff_bs, 16)
 
-    # Probe global_repr dim
-    with torch.no_grad():
-        adapter.eval()
-        sample = torch.from_numpy(x_train[:2]).to(device)
-        d_global = int(adapter.encode(sample, visible_idx=None)["global_repr"].shape[-1])
-
-    head = nn.Sequential(nn.LayerNorm(d_global), nn.Dropout(0.1), nn.Linear(d_global, num_classes)).to(device)
-    criterion = nn.CrossEntropyLoss()
+    # Probe global_repr dim and fit train-only feature standardization (no test leakage; avoids per-sample LayerNorm collapse)
     tr_loader = DataLoader(
         UEATensorDataset(x_train, y_train),
         batch_size=eff_bs,
@@ -173,15 +167,29 @@ def _eval_finetune_classification(
     )
     te_loader = DataLoader(UEATensorDataset(x_test, y_test), batch_size=eff_bs, shuffle=False, drop_last=False)
 
+    with torch.no_grad():
+        adapter.eval()
+        tr_init = []
+        for xb, _ in DataLoader(UEATensorDataset(x_train, y_train), batch_size=eff_bs, shuffle=False):
+            g0 = adapter.encode_for_classification(xb.to(device)).float()
+            tr_init.append(torch.nan_to_num(g0, nan=0.0, posinf=0.0, neginf=0.0))
+        tr_cat = torch.cat(tr_init, dim=0)
+        d_global = int(tr_cat.shape[-1])
+        feat_mu = tr_cat.mean(dim=0, keepdim=True)
+        feat_sd = tr_cat.std(dim=0, unbiased=False, keepdim=True).clamp_min(0.1)
+
+    head = nn.Sequential(nn.Dropout(0.1), nn.Linear(d_global, num_classes)).to(device)
+    criterion = nn.CrossEntropyLoss()
+
     use_amp = device.type == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
-    # Phase 1: freeze backbone, train head
+    # Phase 1: freeze backbone, train standardized linear head
     orig_req_grad = {id(p): p.requires_grad for p in adapter.model.parameters()}
     for p in adapter.model.parameters():
         p.requires_grad_(False)
-    opt_head = torch.optim.AdamW(head.parameters(), lr=lr * 2.0, weight_decay=1e-3)
-    for _ in range(freeze_epochs):
+    opt_head = torch.optim.AdamW(head.parameters(), lr=lr * 2.0, weight_decay=1e-2)
+    for _ in range(max(freeze_epochs, 5)):
         adapter.eval()
         head.train()
         for xb, yb in tr_loader:
@@ -189,7 +197,8 @@ def _eval_finetune_classification(
             opt_head.zero_grad(set_to_none=True)
             with torch.amp.autocast("cuda", enabled=use_amp):
                 with torch.no_grad():
-                    g = adapter.encode(xb, visible_idx=None)["global_repr"]
+                    g = adapter.encode_for_classification(xb).float()
+                g = torch.nan_to_num((g - feat_mu) / feat_sd, nan=0.0, posinf=10.0, neginf=-10.0)
                 logits = head(g)
                 loss = criterion(logits, yb)
             if torch.isfinite(loss):
@@ -197,14 +206,14 @@ def _eval_finetune_classification(
                 scaler.step(opt_head)
                 scaler.update()
 
-    # Phase 2: unfreeze backbone with differential lr
+    # Phase 2: unfreeze online backbone with true end-to-end gradients and gentle differential lr
     for p in adapter.model.parameters():
         p.requires_grad_(orig_req_grad.get(id(p), True))
-    backbone_params = [p for p in adapter.model.parameters() if p.requires_grad]
+    backbone_params = [p for p in adapter.backbone_parameters() if p.requires_grad]
     opt_ft = torch.optim.AdamW(
         [
-            {"params": backbone_params, "lr": lr * 0.2, "weight_decay": 1e-3},
-            {"params": head.parameters(), "lr": lr, "weight_decay": 1e-3},
+            {"params": backbone_params, "lr": lr * 0.05, "weight_decay": 1e-2},
+            {"params": head.parameters(), "lr": lr * 0.5, "weight_decay": 1e-2},
         ]
     )
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt_ft, T_max=max(1, finetune_epochs), eta_min=1e-5)
@@ -215,7 +224,8 @@ def _eval_finetune_classification(
             xb, yb = xb.to(device), yb.to(device)
             opt_ft.zero_grad(set_to_none=True)
             with torch.amp.autocast("cuda", enabled=use_amp):
-                g = adapter.encode(xb, visible_idx=None)["global_repr"]
+                g = adapter.encode_for_classification(xb).float()
+                g = torch.nan_to_num((g - feat_mu) / feat_sd, nan=0.0, posinf=10.0, neginf=-10.0)
                 logits = head(g)
                 loss = criterion(logits, yb)
             if torch.isfinite(loss):
@@ -233,7 +243,9 @@ def _eval_finetune_classification(
     with torch.no_grad():
         for xb, _ in te_loader:
             xb = xb.to(device)
-            logits = head(adapter.encode(xb, visible_idx=None)["global_repr"])
+            g = adapter.encode_for_classification(xb).float()
+            g = torch.nan_to_num((g - feat_mu) / feat_sd, nan=0.0, posinf=10.0, neginf=-10.0)
+            logits = head(g)
             preds.append(logits.argmax(dim=-1).cpu().numpy())
     y_pred = np.concatenate(preds, axis=0)
     return {

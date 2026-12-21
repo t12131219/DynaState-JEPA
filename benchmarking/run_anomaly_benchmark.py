@@ -32,6 +32,7 @@ from benchmarking.data_anomaly import (
 MODEL_DISPLAY = {
     "dynastate_v1_7": "DynaState-JEPA v1.7 (Ours)",
     "dynastate_v1_8": "DynaState-JEPA v1.8 (Ours)",
+    "dynastate_v2_0": "DynaState-JEPA v2.0 (Ours)",
     "dynastate_v1_9": "DynaState-JEPA v1.9 (Ours)",
     "dynastate_v1_6": "DynaState-JEPA v1.6",
     "dynastate_v1_5": "DynaState-JEPA v1.5",
@@ -300,7 +301,7 @@ def _evaluate_mtsad_pointwise(
         if ref_lat_list and lat_err is not None:
             lat_agg = _aggregate_channel_z_err(lat_err, lat_ch_mu, lat_ch_sd)
             z_pred = (lat_agg - lat_mu) / lat_sd
-            z_tot = 0.60 * z_rec + 0.25 * z_pred + 0.15 * z_lat
+            z_tot = 0.70 * z_rec + 0.15 * z_pred + 0.15 * z_lat
         else:
             z_tot = 0.85 * z_rec + 0.15 * z_lat
 

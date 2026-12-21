@@ -190,6 +190,11 @@ class TFCAdapter(SSLAdapter):
         chan_repr = chunked_channel_apply(x_norm, self._encode_chunk_flat, chunk_size=self.chunk_size)
         return chan_repr, stats
 
+    def encode_for_classification(self, x: torch.Tensor) -> torch.Tensor:
+        x_norm, _ = revin_normalize(x)
+        chan_pooled = chunked_channel_apply(x_norm, self._encode_chunk_pooled, chunk_size=self.chunk_size)
+        return chan_pooled.mean(dim=1).float()
+
     @torch.no_grad()
     def encode(
         self,

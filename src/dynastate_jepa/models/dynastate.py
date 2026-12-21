@@ -66,17 +66,19 @@ class Encoder(nn.Module):
                  use_innovation: bool = True, n_slots: int = 1, *, legacy_pma: bool = False,
                  use_freq_residual: bool = False, v15_mode: bool = False,
                  v16_mode: bool = False, v17_mode: bool = False,
-                 v18_mode: bool = False, v19_mode: bool = False):
+                 v18_mode: bool = False, v19_mode: bool = False,
+                 v20_mode: bool = False):
         super().__init__()
         if not isinstance(n_slots, int) or n_slots < 1:
             raise ValueError("n_slots must be a positive integer")
         if legacy_pma and n_slots != 1:
             raise ValueError("The legacy PMA exports one state slot")
         self.patch_len, self.d_slow = patch_len, d_slow
+        self.v20_mode = v20_mode
         self.v19_mode = v19_mode
         self.v18_mode = v18_mode = v18_mode or v19_mode
         self.v17_mode = v17_mode = v17_mode or v18_mode
-        v16_mode = v16_mode or v17_mode
+        v16_mode = v16_mode or v17_mode or v20_mode
         self.use_freq_residual = use_freq_residual or v15_mode or v16_mode
         self.v15_mode, self.v16_mode = v15_mode, v16_mode
         self.revin, self.decomp = RevIN(), MovingAvgDecomp()
@@ -104,8 +106,9 @@ class Encoder(nn.Module):
                                     fast_spectra=v15_mode, patch_len=patch_len,
                                     dual_band_spectra=v16_mode, tri_region_moe=v17_mode)
             for _ in range(2)) if use_lag_graph else nn.ModuleList()
+        cross_init = -1.0 if v20_mode else (-2.0 if v16_mode else (1.0 if v15_mode else 0.0))
         self.cross_mix_gate = (
-            nn.Parameter(torch.full((1, 1, 1, d_model), -2.0 if v16_mode else (1.0 if v15_mode else 0.0)))
+            nn.Parameter(torch.full((1, 1, 1, d_model), cross_init))
             if self.use_freq_residual else None
         )
         # A learned square orthogonal rotation partitions complementary subspaces.
@@ -117,13 +120,17 @@ class Encoder(nn.Module):
             self.stat_proj = nn.Linear(2 * self.scalar_encoder.weight.size(-1), d_slow)
             self.star = MaskedSTARCore(d_model, deterministic_train=v18_mode)
         else:
+            if v20_mode:
+                self.diff_patch_proj = nn.Linear(patch_len, d_model)
+                self.diff_gate = nn.Parameter(torch.zeros(1, 1, 1, d_model))
             self.stat_proj = nn.Linear(2, d_slow)
         self.pool = LegacyAttentivePMA(d_slow) if legacy_pma else AttentivePMA(d_slow, n_slots)
 
-        if v18_mode:
+        if v18_mode or v20_mode:
             self.micro_tcn = CausalMicroTCN(d_model, patch_len)
             self.micro_norm = nn.LayerNorm(d_model)
             self.micro_gate = nn.Parameter(torch.zeros(1, 1, 1, d_model))
+        if v18_mode:
             self.sls = LatentSLS(d_model)
             self.prototype_head = HyperspherePrototypeHead(d_slow)
 
@@ -141,11 +148,11 @@ class Encoder(nn.Module):
             if self.raw_patch_norm is not None and self.raw_patch_gate is not None:
                 proj = self.raw_patch_gate.to(proj.dtype) * self.raw_patch_norm(proj)
             tok = tok + proj
-            if self.v17_mode:
+            if self.v17_mode or self.v20_mode:
                 differences = F.pad(raw_patches.diff(dim=-1), (1, 0))
                 diff = self.diff_patch_proj(differences)
                 tok = tok + self.diff_gate.to(diff.dtype) * diff
-        if self.v18_mode and component is None:
+        if (self.v18_mode or self.v20_mode) and component is None:
             micro = self.micro_tcn(raw.transpose(1, 2).reshape(b * c, 1, t)).reshape_as(tok)
             tok = tok + self.micro_gate.to(micro.dtype) * self.micro_norm(micro)
         return tok
@@ -157,7 +164,7 @@ class Encoder(nn.Module):
             visible = torch.ones((b, c, p), device=x.device, dtype=torch.bool)
         sample_visible = visible.transpose(1, 2).repeat_interleave(self.patch_len, dim=1)
         raw, stats = self.revin(x.float() if self.v16_mode else x, sample_visible)
-        if self.v18_mode:
+        if self.v18_mode or self.v20_mode:
             raw = raw.clamp(-30.0, 30.0)
         tokens = self.stem(raw, component)
         tokens = tokens.masked_fill(~visible[..., None], 0)
@@ -211,10 +218,12 @@ class Encoder(nn.Module):
                 if self.training:
                     inject = inject & (torch.rand((b, 1, 1), device=x.device) >= 0.5)
                 slow = slow + self.stat_proj(stats_emb.to(slow.dtype)).masked_fill(~inject[..., None], 0)
-        elif not (self.v16_mode and target_mode):
+        elif self.v20_mode or not (self.v16_mode and target_mode):
             mean, scale = stats
             ch_visible = visible.any(dim=-1)
-            if self.v16_mode and self.training:
+            if self.v20_mode and self.training and not target_mode:
+                ch_visible = ch_visible & (torch.rand((b, 1), device=x.device) >= 0.25)
+            elif self.v16_mode and not self.v20_mode and self.training:
                 ch_visible = ch_visible & (torch.rand((b, 1), device=x.device) >= 0.5)
             stat_vec = torch.stack((mean.squeeze(1).clamp(-20., 20.),
                                     scale.squeeze(1).clamp(1e-4, 20.).log()), dim=-1)
@@ -260,7 +269,7 @@ class DynaStateJEPA(nn.Module):
                  use_innovation: bool = True, n_slots: int = 1, *, legacy_pma: bool = False,
                  use_freq_residual: bool = False, v15_mode: bool = False,
                  slot_ortho_weight: float = 0.0, v16_mode: bool = False, v17_mode: bool = False,
-                 v18_mode: bool = False, v19_mode: bool = False):
+                 v18_mode: bool = False, v19_mode: bool = False, v20_mode: bool = False):
         super().__init__()
         if (min(seq_len, patch_len, d_model, d_pred, n_heads, d_slow, d_fast, top_k) < 1
                 or seq_len % patch_len or seq_len // patch_len < 2 or lag_window < 0
@@ -270,10 +279,11 @@ class DynaStateJEPA(nn.Module):
         self.seq_len, self.patch_len = seq_len, patch_len
         self.d_model, self.d_slow, self.d_fast = d_model, d_slow, d_fast
         self.n_slots, self.legacy_pma = n_slots, legacy_pma
+        self.v20_mode = v20_mode
         self.v19_mode = v19_mode
         self.v18_mode = v18_mode = v18_mode or v19_mode
         self.v17_mode = v17_mode = v17_mode or v18_mode
-        v16_mode = v16_mode or v17_mode
+        v16_mode = v16_mode or v17_mode or v20_mode
         self.use_freq_residual = use_freq_residual or v15_mode or v16_mode
         self.v15_mode, self.v16_mode = v15_mode, v16_mode
         self.slot_ortho_weight = (
@@ -291,7 +301,7 @@ class DynaStateJEPA(nn.Module):
                                use_innovation=use_innovation, n_slots=n_slots, legacy_pma=legacy_pma,
                                use_freq_residual=self.use_freq_residual, v15_mode=v15_mode,
                                v16_mode=v16_mode, v17_mode=v17_mode, v18_mode=v18_mode,
-                               v19_mode=v19_mode)
+                               v19_mode=v19_mode, v20_mode=v20_mode)
         if v18_mode:
             self.idempotent_loss = LatentIdempotentLoss()
         self.target_encoder = copy.deepcopy(self.encoder).requires_grad_(False).eval()
@@ -299,7 +309,7 @@ class DynaStateJEPA(nn.Module):
             d_model, d_slow, d_fast, d_pred, n_heads, use_delta,
             permutation_equivariant=v15_mode or v16_mode, unclamped_horizon=v16_mode,
             dropout=0.1 if v16_mode else 0.0, multi_depth=v16_mode, context_head=v16_mode,
-            koopman_prior=v17_mode)
+            koopman_prior=v17_mode or v20_mode)
         if v16_mode:
             self.projector = HiddenBNProjector(d_fast)
             self.slow_projector = HiddenBNProjector(d_slow)
@@ -371,6 +381,16 @@ class DynaStateJEPA(nn.Module):
                           self.predictor(fast, visible, positions, "fast", short, delta_override)), dim=-1)
 
     def target_latents(self, rep, long=4):
+        if self.v20_mode:
+            slow, fast = rep["z_slow"].float(), rep["z_fast"].float()
+            b, c, p, d = slow.shape
+            kernel = min(2, p)
+            if kernel > 1:
+                slow_t = slow.reshape(b * c, p, d).transpose(1, 2)
+                slow = F.avg_pool1d(F.pad(slow_t, (kernel - 1, 0), mode="replicate"), kernel, stride=1)
+                slow = slow.transpose(1, 2).reshape(b, c, p, d)
+            latent = torch.cat((slow, fast), dim=-1)
+            return F.layer_norm(latent, (self.d_model,))
         if self.v16_mode:
             latent = torch.cat((rep["z_slow"], rep["z_fast"]), dim=-1)
             return F.layer_norm(latent.float(), (self.d_model,))
@@ -458,9 +478,9 @@ class DynaStateJEPA(nn.Module):
                     recon_loss=loss.new_zeros(()), slot_ortho_loss=slot_ortho,
                     context_loss=ctx_loss, slot_alignment_loss=slot_alignment), target
 
-    def _v17_losses(self, x, rep, ema, pred, target, selected):
+    def _compute_disp_loss(self, rep, pred, target, selected):
         visible = rep["visible"]
-        positions = torch.arange(visible.size(-1), device=x.device)
+        positions = torch.arange(visible.size(-1), device=pred.device)
         previous = positions.masked_fill(~visible, -1).cummax(-1).values
         previous = F.pad(previous[..., :-1], (1, 0), value=-1)
         future = selected & ~visible & (previous >= 0)
@@ -469,7 +489,10 @@ class DynaStateJEPA(nn.Module):
         teacher = target.gather(2, anchor)
         displacement = F.smooth_l1_loss((pred.float() - online)[future],
                                         (target - teacher).detach()[future], reduction="sum")
-        displacement = displacement / (future.sum().clamp_min(1) * self.d_model)
+        return displacement / (future.sum().clamp_min(1) * self.d_model)
+
+    def _v17_losses(self, x, rep, ema, pred, target, selected):
+        displacement = self._compute_disp_loss(rep, pred, target, selected)
 
         slots = rep["S_global_slots"].float()
         soft_inst = slots.new_zeros(())
@@ -536,6 +559,10 @@ class DynaStateJEPA(nn.Module):
                 phase3_losses, phase3_loss = self._v18_losses(rep, ema, visible, progress)
                 losses.update(phase3_losses)
                 losses["loss"] = losses["loss"] + phase3_loss
+            if self.v20_mode:
+                disp = self._compute_disp_loss(rep, pred, target, selected)
+                losses["disp_loss"] = disp
+                losses["loss"] = losses["loss"] + 0.10 * disp
             return losses, self._diagnostics(rep, pred[selected], target[selected])
         sig = None
         if self.projector is not None:

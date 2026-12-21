@@ -171,16 +171,23 @@ def evaluate_track_a(
             return torch.cat(feats, dim=0), torch.cat(ys, dim=0)
 
         tr_sx, tr_sy = _extract_synth(train_ds)
+        va_sx, va_sy = _extract_synth(val_ds)
         te_sx, te_sy = _extract_synth(test_ds)
         state_r2 = {}
         for idx, key in enumerate(("s_slow", "s_osc", "s_fast")):
-            state_r2[key] = float(ood_var_linear_probe(tr_sx, tr_sy[:, idx], te_sx, te_sy[:, idx]))
+            state_r2[key] = _val_tuned_ridge_r2(
+                tr_sx, tr_sy[:, idx], va_sx, va_sy[:, idx], te_sx, te_sy[:, idx]
+            )
         tr_reg = tr_sy[:, 3].numpy().astype(np.int64)
         te_reg = te_sy[:, 3].numpy().astype(np.int64)
         if np.unique(tr_reg).size >= 2:
-            clf = LogisticRegression(max_iter=1000)
-            clf.fit(tr_sx.numpy().astype(np.float64), tr_reg)
-            reg_acc = float(accuracy_score(te_reg, clf.predict(te_sx.numpy().astype(np.float64))))
+            tr_np = tr_sx.numpy().astype(np.float64)
+            te_np = te_sx.numpy().astype(np.float64)
+            mu = tr_np.mean(axis=0, keepdims=True)
+            sd = np.maximum(tr_np.std(axis=0, keepdims=True), 1e-4)
+            clf = LogisticRegression(C=0.1, max_iter=1000, random_state=seed)
+            clf.fit(np.nan_to_num((tr_np - mu) / sd), tr_reg)
+            reg_acc = float(accuracy_score(te_reg, clf.predict(np.nan_to_num((te_np - mu) / sd))))
         else:
             reg_acc = float("nan")
         result["synthetic_state_r2"] = state_r2

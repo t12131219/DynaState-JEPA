@@ -28,6 +28,7 @@ class DynaStateAdapter(SSLAdapter):
     default_v17_mode = False
     default_v18_mode = False
     default_v19_mode = False
+    default_v20_mode = False
 
     def __init__(
         self,
@@ -40,9 +41,16 @@ class DynaStateAdapter(SSLAdapter):
         default_patch = 12 if context_len % 12 == 0 else 4
         v15 = bool(self.config.get("v15_mode", self.default_v15_mode))
         self.v15_mode = v15
+        self.v20_mode = self.default_v20_mode
         self.v19_mode = self.default_v19_mode
         self.v18_mode = self.default_v18_mode or self.v19_mode
-        if self.v19_mode:
+        if self.v20_mode:
+            if "patch_len" not in self.config and context_len <= 192:
+                if context_len % 6 == 0:
+                    default_patch = 6
+                elif context_len % 4 == 0:
+                    default_patch = 4
+        elif self.v19_mode:
             if "patch_len" not in self.config and context_len <= 160:
                 if context_len % 4 == 0:
                     default_patch = 4
@@ -54,7 +62,7 @@ class DynaStateAdapter(SSLAdapter):
             elif context_len % 4 == 0:
                 default_patch = 4
         self.v17_mode = self.default_v17_mode or self.v18_mode
-        self.v16_mode = self.default_v16_mode or self.v17_mode
+        self.v16_mode = self.default_v16_mode or self.v17_mode or self.v20_mode
         modern = v15 or self.v16_mode
         self.max_train_channels = int(self.config.get("max_train_channels", 64 if modern else 0))
         self.ema_start = float(self.config.get("ema_start", 0.985 if modern else 0.996))
@@ -80,6 +88,7 @@ class DynaStateAdapter(SSLAdapter):
             "v17_mode": self.v17_mode,
             "v18_mode": self.v18_mode,
             "v19_mode": self.v19_mode,
+            "v20_mode": self.v20_mode,
         }
         torch.manual_seed(self.seed)
         self.model = build_model("dynastate_mvp", **model_cfg)
@@ -123,6 +132,28 @@ class DynaStateAdapter(SSLAdapter):
         features = torch.cat((flat_patches, state_ctx), dim=-1)
         return features, rep["norm_stats"]
 
+    def _format_base_global_repr(self, rep: Dict[str, torch.Tensor], visible_idx: Optional[List[int]] = None) -> torch.Tensor:
+        if self.v15_mode:
+            s_last = F.layer_norm(rep["S_L3"][:, -1].float(), (self.model.d_slow,))
+            s_glob = F.layer_norm(rep["S_global"].float(), (self.model.d_slow,))
+            if visible_idx is not None:
+                z_fast_last = rep["z_fast"][:, visible_idx, -1, :].mean(dim=1).float()
+            else:
+                z_fast_last = rep["z_fast"][:, :, -1, :].mean(dim=1).float()
+            z_fast_last = F.layer_norm(z_fast_last, (self.model.d_fast,))
+            return torch.cat((s_last, s_glob, z_fast_last), dim=-1)
+        slots = rep.get("S_L3_slots")
+        if slots is not None and slots.size(-2) > 1:
+            return torch.cat(
+                (slots[:, -1].flatten(-2), rep["S_global_slots"].flatten(-2)),
+                dim=-1,
+            )
+        return torch.cat((rep["S_L3"][:, -1], rep["S_global"]), dim=-1)
+
+    def encode_for_classification(self, x: torch.Tensor) -> torch.Tensor:
+        rep = self.model.encode(x, visible=None, graphs=False)
+        return self._format_base_global_repr(rep, visible_idx=None).float()
+
     @torch.no_grad()
     def encode(
         self,
@@ -139,25 +170,7 @@ class DynaStateAdapter(SSLAdapter):
             visible[:, visible_idx, :] = True
 
         rep = self.model.encode(x, visible=visible, graphs=False)
-        if self.v15_mode:
-            # v1.5 compact dual-timescale global_repr: z_slow (S_L3 + S_global) + instantaneous z_fast[-1]
-            s_last = F.layer_norm(rep["S_L3"][:, -1].float(), (self.model.d_slow,))
-            s_glob = F.layer_norm(rep["S_global"].float(), (self.model.d_slow,))
-            if visible_idx is not None:
-                z_fast_last = rep["z_fast"][:, visible_idx, -1, :].mean(dim=1).float()
-            else:
-                z_fast_last = rep["z_fast"][:, :, -1, :].mean(dim=1).float()
-            z_fast_last = F.layer_norm(z_fast_last, (self.model.d_fast,))
-            global_repr = torch.cat((s_last, s_glob, z_fast_last), dim=-1)
-        else:
-            slots = rep.get("S_L3_slots")
-            if slots is not None and slots.size(-2) > 1:
-                global_repr = torch.cat(
-                    (slots[:, -1].flatten(-2), rep["S_global_slots"].flatten(-2)),
-                    dim=-1,
-                )
-            else:
-                global_repr = torch.cat((rep["S_L3"][:, -1], rep["S_global"]), dim=-1)
+        global_repr = self._format_base_global_repr(rep, visible_idx=visible_idx)
 
         flat_patches = rep["h_L2"].flatten(2)
         state_ctx = rep["S_L3"][:, -1].unsqueeze(1).expand(-1, c, -1)
@@ -197,17 +210,8 @@ class DynaStateV16Adapter(DynaStateAdapter):
         rep = self.model.encode(x, graphs=False)
         return rep["h_L2"].flatten(2), rep["norm_stats"]
 
-    @torch.no_grad()
-    def encode(self, x, visible_idx=None):
-        self.model.eval()
-        x = x.to(self.device)
-        b, length, c = x.shape
-        visible = None
-        if visible_idx is not None:
-            visible = torch.zeros((b, c, length // self.model.patch_len),
-                                  device=x.device, dtype=torch.bool)
-            visible[:, visible_idx] = True
-        rep = self.model.target_encoder(x, visible=visible, graphs=False, target_mode=True)
+    def _format_v16_global_repr(self, rep, visible_idx=None):
+        b = rep["z_fast"].size(0)
         slots = rep["S_L3_slots"][:, -1].flatten(1).float()
         global_slots = rep["S_global_slots"].flatten(1).float()
         fast = rep["z_fast"].float()
@@ -228,8 +232,27 @@ class DynaStateV16Adapter(DynaStateAdapter):
             fast_summary = fast.new_zeros((b, 3 * self.model.d_fast))
             h1_summary = h1.new_zeros((b, self.model.d_model))
             scale_summary = mu.new_zeros((b, 4))
+        return torch.cat((slots, global_slots, fast_summary, h1_summary, scale_summary), -1), stats
+
+    def encode_for_classification(self, x: torch.Tensor) -> torch.Tensor:
+        rep = self.model.encode(x, visible=None, graphs=False)
+        global_repr, _ = self._format_v16_global_repr(rep, visible_idx=None)
+        return global_repr
+
+    @torch.no_grad()
+    def encode(self, x, visible_idx=None):
+        self.model.eval()
+        x = x.to(self.device)
+        b, length, c = x.shape
+        visible = None
+        if visible_idx is not None:
+            visible = torch.zeros((b, c, length // self.model.patch_len),
+                                  device=x.device, dtype=torch.bool)
+            visible[:, visible_idx] = True
+        rep = self.model.target_encoder(x, visible=visible, graphs=False, target_mode=True)
+        global_repr, stats = self._format_v16_global_repr(rep, visible_idx=visible_idx)
         return {
-            "global_repr": torch.cat((slots, global_slots, fast_summary, h1_summary, scale_summary), -1),
+            "global_repr": global_repr,
             "channel_repr": rep["h_L2"].flatten(2).float(),
             "norm_stats": stats,
         }
@@ -259,24 +282,13 @@ class DynaStateV18Adapter(DynaStateV17Adapter):
     def _extra_global_blocks(self, slow, fast):
         return ()
 
-    @torch.no_grad()
-    def encode(self, x, visible_idx=None):
-        self.model.eval()
-        x = x.to(self.device)
-        b, length, c = x.shape
-        visible = None
-        channels = torch.ones(c, device=x.device, dtype=torch.bool)
-        if visible_idx is not None:
-            channels.fill_(False)
-            channels[visible_idx] = True
-            visible = channels.view(1, c, 1).expand(b, c, length // self.model.patch_len)
-        rep = self.model.target_encoder(x, visible=visible, graphs=False, target_mode=True)
+    def _format_v18_global_repr(self, rep, channels):
+        b = rep["z_fast"].size(0)
         slots = rep["S_L3_slots"][:, -1].flatten(1).float()
         global_slots = rep["S_global_slots"].flatten(1).float()
         slow = rep["S_L3"].float()
         early, mid, late = slow.tensor_split(3, dim=1)
         if late.size(1) == 0:
-            # With two patches, interpolate the middle segment between the endpoints.
             mid, late = slow.mean(1, keepdim=True), mid
         pyramid = torch.cat((early.mean(1), mid.mean(1), late.mean(1), slow[:, -1] - slow[:, 0]), -1)
 
@@ -294,8 +306,30 @@ class DynaStateV18Adapter(DynaStateV17Adapter):
             scale_summary = mu.new_zeros((b, 4))
         blocks = (slots, global_slots, pyramid, *self._dual_axis_summary(fast),
                   h1_summary, scale_summary, *self._extra_global_blocks(slow, fast))
+        return torch.cat([F.layer_norm(block, (block.size(-1),)) for block in blocks], -1), stats
+
+    def encode_for_classification(self, x: torch.Tensor) -> torch.Tensor:
+        c = x.size(-1)
+        channels = torch.ones(c, device=x.device, dtype=torch.bool)
+        rep = self.model.encode(x, visible=None, graphs=False)
+        global_repr, _ = self._format_v18_global_repr(rep, channels)
+        return global_repr
+
+    @torch.no_grad()
+    def encode(self, x, visible_idx=None):
+        self.model.eval()
+        x = x.to(self.device)
+        b, length, c = x.shape
+        visible = None
+        channels = torch.ones(c, device=x.device, dtype=torch.bool)
+        if visible_idx is not None:
+            channels.fill_(False)
+            channels[visible_idx] = True
+            visible = channels.view(1, c, 1).expand(b, c, length // self.model.patch_len)
+        rep = self.model.target_encoder(x, visible=visible, graphs=False, target_mode=True)
+        global_repr, stats = self._format_v18_global_repr(rep, channels)
         return {
-            "global_repr": torch.cat([F.layer_norm(block, (block.size(-1),)) for block in blocks], -1),
+            "global_repr": global_repr,
             "channel_repr": rep["h_L2"].flatten(2).float(),
             "norm_stats": stats,
         }
@@ -370,3 +404,101 @@ class DynaStateV19Adapter(DynaStateV18Adapter):
             err_patch = torch.where(visible, err_patch, error)
         err = err_patch.transpose(1, 2).repeat_interleave(self.model.patch_len, dim=1)
         return torch.nan_to_num(err, nan=0.0, posinf=1e4, neginf=0.0)
+
+
+class DynaStateV20Adapter(DynaStateV16Adapter):
+    """v2.0-alpha: Minimalist pure-JEPA spine (v1.6 4-loss + Koopman/disp + CausalMicroTCN)
+    with compact 724-D permutation-invariant readout & in-distribution 4-block AD surprise."""
+
+    name = "dynastate_v2_0"
+    default_v20_mode = True
+
+    def _format_v20_global_repr(self, rep, channels):
+        b = rep["z_fast"].size(0)
+        slots = rep["S_L3_slots"][:, -1].flatten(1).float()
+        global_slots = rep["S_global_slots"].flatten(1).float()
+        slow = rep["S_L3"].float()
+        early_s, mid_s, late_s = slow.tensor_split(3, dim=1)
+        if late_s.size(1) == 0:
+            mid_s, late_s = slow.mean(1, keepdim=True), mid_s
+        slow_traj = torch.cat((mid_s.mean(1) - early_s.mean(1), late_s.mean(1) - mid_s.mean(1)), dim=-1)
+
+        fast = rep["z_fast"][:, channels].float()
+        stats = tuple(stat.float() for stat in rep["norm_stats"])
+        mu, sd = stats
+        if fast.size(1):
+            early_f, _, late_f = fast.tensor_split(3, dim=2)
+            if late_f.size(2) == 0:
+                late_f = fast[:, :, -1:, :]
+            fast_delta = (late_f.mean(2) - early_f.mean(2)).mean(1)
+            fast_summary = torch.cat((fast.mean(2).mean(1), fast.amax(2).amax(1), fast_delta), dim=-1)
+            mu_v, log_sd_v = mu[..., channels], sd[..., channels].log()
+            scale_raw = torch.cat((mu_v.mean(-1), mu_v.std(-1, unbiased=False),
+                                   log_sd_v.mean(-1), log_sd_v.std(-1, unbiased=False)), dim=-1)
+            # Smooth asinh compression WITHOUT per-sample LayerNorm preserves absolute level & spectral slope.
+            scale_summary = torch.asinh(scale_raw.clamp(-1e3, 1e3))
+        else:
+            fast_summary = fast.new_zeros((b, 3 * self.model.d_fast))
+            scale_summary = mu.new_zeros((b, 4))
+
+        norm_blocks = [F.layer_norm(blk, (blk.size(-1),)) for blk in (slots, global_slots, slow_traj, fast_summary)]
+        norm_blocks.append(scale_summary)
+        return torch.cat(norm_blocks, dim=-1), stats
+
+    def encode_for_classification(self, x: torch.Tensor) -> torch.Tensor:
+        c = x.size(-1)
+        channels = torch.ones(c, device=x.device, dtype=torch.bool)
+        rep = self.model.encode(x, visible=None, graphs=False)
+        global_repr, _ = self._format_v20_global_repr(rep, channels)
+        return global_repr
+
+    @torch.no_grad()
+    def encode(self, x, visible_idx=None):
+        self.model.eval()
+        x = x.to(self.device)
+        b, length, c = x.shape
+        visible = None
+        channels = torch.ones(c, device=x.device, dtype=torch.bool)
+        if visible_idx is not None:
+            channels.fill_(False)
+            channels[visible_idx] = True
+            visible = channels.view(1, c, 1).expand(b, c, length // self.model.patch_len)
+        rep = self.model.target_encoder(x, visible=visible, graphs=False, target_mode=True)
+        global_repr, stats = self._format_v20_global_repr(rep, channels)
+        return {
+            "global_repr": global_repr,
+            "channel_repr": rep["h_L2"].flatten(2).float(),
+            "norm_stats": stats,
+        }
+
+    @torch.no_grad()
+    def latent_anomaly_score(self, x: torch.Tensor) -> torch.Tensor:
+        """In-distribution 4-block contiguous multi-depth pure-JEPA prediction surprise."""
+        self.model.eval()
+        x = x.to(self.device)
+        ema_rep = self.model.target_encoder(x, visible=None, graphs=False, target_mode=True)
+        target_latent = self.model.target_latents(ema_rep).float()
+        target_tok = F.layer_norm(ema_rep["tok"].float(), (self.model.d_model,))
+        target_h1 = F.layer_norm(ema_rep["h_L1"].float(), (self.model.d_model,))
+        p = target_latent.size(2)
+        positions = torch.arange(p, device=x.device)
+        n_blocks = min(4, max(2, p))
+        chunks = positions.tensor_split(n_blocks)
+        err_patch = torch.zeros_like(target_latent[..., 0])
+        for block in chunks:
+            if block.numel() == 0:
+                continue
+            vis_1d = torch.ones(p, device=x.device, dtype=torch.bool)
+            vis_1d[block] = False
+            visible = vis_1d.view(1, 1, p).expand_as(err_patch)
+            rep = self.model.encode(x, visible=visible, graphs=False)
+            pred = self.model.predict(rep, positions)
+            levels = self.model.predictor.predict_levels(pred)
+            err = (
+                0.50 * (levels["latent"].float() - target_latent).square().mean(dim=-1)
+                + 0.25 * (levels["h_L1"].float() - target_h1).square().mean(dim=-1)
+                + 0.25 * (levels["tok"].float() - target_tok).square().mean(dim=-1)
+            )
+            err_patch = torch.where(visible, err_patch, err)
+        err_full = err_patch.transpose(1, 2).repeat_interleave(self.model.patch_len, dim=1)
+        return torch.nan_to_num(err_full, nan=0.0, posinf=1e4, neginf=0.0)

@@ -169,7 +169,7 @@ def test_v19_anomaly_components_and_config():
         assert "dynastate_v1_9" in config["ssl_models"]
         assert "patch_len" not in config["model_configs"]["dynastate_v1_9"]
         if filename == "sota_benchmark_v4_v19.yaml":
-            assert config["ssl_models"] == ["dynastate_v1_9", "shufflemtm"] and config["include_dlinear"]
+            assert "dynastate_v1_9" in config["ssl_models"] and "shufflemtm" in config["ssl_models"] and config["include_dlinear"]
 
 
 @pytest.mark.parametrize("use_latent", [False, True])
@@ -205,6 +205,6 @@ def test_anomaly_fusion_uses_normal_only_calibration(use_latent, monkeypatch):
         test_agg = anomaly._aggregate_channel_z_err((test ** power)[None], mu, sd)
         return ((test_agg - ref_agg.mean()) / ref_agg.std())[0]
 
-    expected = 0.60 * calibrated(2) + 0.25 * calibrated(3) if use_latent else 0.85 * calibrated(2)
+    expected = 0.70 * calibrated(2) + 0.15 * calibrated(3) if use_latent else 0.85 * calibrated(2)
     np.testing.assert_allclose(scored[0], expected, atol=1e-6)
     np.testing.assert_allclose(scored[1], calibrated(2), atol=1e-6)

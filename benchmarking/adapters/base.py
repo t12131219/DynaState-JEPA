@@ -215,6 +215,10 @@ class SSLAdapter(ABC):
     ) -> Dict[str, torch.Tensor]:
         """Extract frozen representations for ``x: [B, L, C]`` (Track A OOD_var & synthetic probes)."""
 
+    def encode_for_classification(self, x: torch.Tensor) -> torch.Tensor:
+        """Differentiable forward pass returning ``[B, D_global]`` for end-to-end classification FT."""
+        return self.encode(x, visible_idx=None)["global_repr"]
+
     def latent_anomaly_score(self, x: torch.Tensor) -> Optional[torch.Tensor]:
         """Return per-timestep per-channel latent errors [B, L, C] when supported."""
         return None
