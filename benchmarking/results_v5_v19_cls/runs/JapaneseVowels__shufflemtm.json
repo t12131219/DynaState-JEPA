@@ -1,0 +1,31 @@
+{
+  "dataset": "JapaneseVowels",
+  "model": "shufflemtm",
+  "num_channels": 12,
+  "seq_len": 96,
+  "num_classes": 9,
+  "pretrain": {
+    "final_loss": 0.5621044635772705,
+    "mean_loss": 0.6524152733385563,
+    "steps": 400,
+    "train_seconds": 9.288873513999988,
+    "step_ms": 23.22218378499997,
+    "peak_vram_mb": 153.36328125,
+    "num_params": 534540,
+    "trainable_params": 534540
+  },
+  "linear_probe": {
+    "accuracy": 0.42702702702702705,
+    "macro_precision": 0.41291367534347406,
+    "macro_recall": 0.42976770191453173,
+    "macro_f1": 0.4154069308639838,
+    "best_c": 100.0
+  },
+  "finetune": {
+    "accuracy": 0.3027027027027027,
+    "macro_precision": 0.298190607911736,
+    "macro_recall": 0.32326891725668144,
+    "macro_f1": 0.27668329683365667
+  },
+  "elapsed_seconds": 11.814220099000067
+}

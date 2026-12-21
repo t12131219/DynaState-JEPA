@@ -1,0 +1,31 @@
+{
+  "dataset": "FaceDetection",
+  "model": "dynastate_v1_5",
+  "num_channels": 144,
+  "seq_len": 96,
+  "num_classes": 2,
+  "pretrain": {
+    "final_loss": 0.18162523210048676,
+    "mean_loss": 0.3591878838464618,
+    "steps": 400,
+    "train_seconds": 55.50906020900038,
+    "step_ms": 138.77265052250095,
+    "peak_vram_mb": 131.6796875,
+    "num_params": 1236236,
+    "trainable_params": 694356
+  },
+  "linear_probe": {
+    "accuracy": 0.5703745743473326,
+    "macro_precision": 0.5706600692086284,
+    "macro_recall": 0.5703745743473326,
+    "macro_f1": 0.5699401710393783,
+    "best_c": 0.01
+  },
+  "finetune": {
+    "accuracy": 0.5556186152099887,
+    "macro_precision": 0.5556418422941932,
+    "macro_recall": 0.5556186152099887,
+    "macro_f1": 0.5555722348211525
+  },
+  "elapsed_seconds": 222.90634317900003
+}

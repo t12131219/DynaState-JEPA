@@ -1,0 +1,26 @@
+{
+  "dataset": "MSL",
+  "model": "dynastate_v1_6",
+  "num_channels": 55,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.24864503741264343,
+    "mean_loss": 0.2738717856258154,
+    "steps": 600,
+    "train_seconds": 97.25545490900004,
+    "step_ms": 162.0924248483334,
+    "peak_vram_mb": 998.3271484375,
+    "num_params": 1601040,
+    "trainable_params": 926108
+  },
+  "metrics": {
+    "point_auroc": 0.5222853239637394,
+    "point_ap": 0.14374283562562198,
+    "point_f1": 0.19064452381829114,
+    "point_precision": 0.10536598602537141,
+    "point_recall": 1.0,
+    "pa_f1_legacy": 0.8498164014687883,
+    "recon_only_auroc": 0.5389925826771935
+  },
+  "elapsed_seconds": 101.53424029900088
+}

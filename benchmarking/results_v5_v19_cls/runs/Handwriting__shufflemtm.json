@@ -1,0 +1,31 @@
+{
+  "dataset": "Handwriting",
+  "model": "shufflemtm",
+  "num_channels": 3,
+  "seq_len": 156,
+  "num_classes": 26,
+  "pretrain": {
+    "final_loss": 0.8739644885063171,
+    "mean_loss": 0.8867366160452366,
+    "steps": 400,
+    "train_seconds": 9.612864728000204,
+    "step_ms": 24.03216182000051,
+    "peak_vram_mb": 70.72216796875,
+    "num_params": 535180,
+    "trainable_params": 535180
+  },
+  "linear_probe": {
+    "accuracy": 0.08235294117647059,
+    "macro_precision": 0.06015873559495278,
+    "macro_recall": 0.07749068284982964,
+    "macro_f1": 0.05972440052803645,
+    "best_c": 0.01
+  },
+  "finetune": {
+    "accuracy": 0.06235294117647059,
+    "macro_precision": 0.05276204205937138,
+    "macro_recall": 0.058082651012247515,
+    "macro_f1": 0.035554003618873925
+  },
+  "elapsed_seconds": 11.24073855100005
+}

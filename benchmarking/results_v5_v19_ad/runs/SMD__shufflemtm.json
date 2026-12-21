@@ -1,0 +1,26 @@
+{
+  "dataset": "SMD",
+  "model": "shufflemtm",
+  "num_channels": 38,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.5472361445426941,
+    "mean_loss": 0.55375189691782,
+    "steps": 600,
+    "train_seconds": 14.283233508999729,
+    "step_ms": 23.805389181666214,
+    "peak_vram_mb": 689.552734375,
+    "num_params": 534540,
+    "trainable_params": 534540
+  },
+  "metrics": {
+    "point_auroc": 0.6584909351183038,
+    "point_ap": 0.12768102219526972,
+    "point_f1": 0.2067758987189375,
+    "point_precision": 0.23175205566097407,
+    "point_recall": 0.1866594212742834,
+    "pa_f1_legacy": 0.7800146064204744,
+    "recon_only_auroc": 0.6412521860326241
+  },
+  "elapsed_seconds": 20.707496185999844
+}

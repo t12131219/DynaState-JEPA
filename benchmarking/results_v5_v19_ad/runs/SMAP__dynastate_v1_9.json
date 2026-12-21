@@ -1,0 +1,26 @@
+{
+  "dataset": "SMAP",
+  "model": "dynastate_v1_9",
+  "num_channels": 25,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.22436441481113434,
+    "mean_loss": 0.24621508061885833,
+    "steps": 600,
+    "train_seconds": 123.75277126499986,
+    "step_ms": 206.25461877499978,
+    "peak_vram_mb": 2189.8388671875,
+    "num_params": 1717164,
+    "trainable_params": 984274
+  },
+  "metrics": {
+    "point_auroc": 0.5205027521881687,
+    "point_ap": 0.1356515978904831,
+    "point_f1": 0.23565344898893503,
+    "point_precision": 0.13404168060968522,
+    "point_recall": 0.974020038028375,
+    "pa_f1_legacy": 0.742800340269348,
+    "recon_only_auroc": 0.5167699808181195
+  },
+  "elapsed_seconds": 158.8525454769997
+}

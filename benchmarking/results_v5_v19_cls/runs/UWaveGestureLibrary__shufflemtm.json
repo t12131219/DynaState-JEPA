@@ -1,0 +1,31 @@
+{
+  "dataset": "UWaveGestureLibrary",
+  "model": "shufflemtm",
+  "num_channels": 3,
+  "seq_len": 312,
+  "num_classes": 8,
+  "pretrain": {
+    "final_loss": 0.7662642002105713,
+    "mean_loss": 0.8897115659713745,
+    "steps": 400,
+    "train_seconds": 10.023662131000037,
+    "step_ms": 25.059155327500093,
+    "peak_vram_mb": 118.423828125,
+    "num_params": 536844,
+    "trainable_params": 536844
+  },
+  "linear_probe": {
+    "accuracy": 0.634375,
+    "macro_precision": 0.6324677572742589,
+    "macro_recall": 0.6343749999999999,
+    "macro_f1": 0.6252129382120514,
+    "best_c": 0.01
+  },
+  "finetune": {
+    "accuracy": 0.553125,
+    "macro_precision": 0.572569993982498,
+    "macro_recall": 0.5531250000000001,
+    "macro_f1": 0.526960284083104
+  },
+  "elapsed_seconds": 11.809820711000157
+}

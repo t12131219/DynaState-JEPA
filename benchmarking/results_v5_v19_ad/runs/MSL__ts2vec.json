@@ -1,0 +1,26 @@
+{
+  "dataset": "MSL",
+  "model": "ts2vec",
+  "num_channels": 55,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 1.0831894874572754,
+    "mean_loss": 1.4616744621594746,
+    "steps": 600,
+    "train_seconds": 22.87430433099962,
+    "step_ms": 38.123840551666035,
+    "peak_vram_mb": 297.50390625,
+    "num_params": 640704,
+    "trainable_params": 640704
+  },
+  "metrics": {
+    "point_auroc": 0.6588216470584854,
+    "point_ap": 0.19224707387398432,
+    "point_f1": 0.24296627538662197,
+    "point_precision": 0.16009166803077426,
+    "point_recall": 0.5037342261138296,
+    "pa_f1_legacy": 0.8800259403372244,
+    "recon_only_auroc": 0.6534848634054048
+  },
+  "elapsed_seconds": 23.991979848000483
+}

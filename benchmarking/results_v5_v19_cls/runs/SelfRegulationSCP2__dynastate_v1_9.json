@@ -1,0 +1,31 @@
+{
+  "dataset": "SelfRegulationSCP2",
+  "model": "dynastate_v1_9",
+  "num_channels": 7,
+  "seq_len": 384,
+  "num_classes": 2,
+  "pretrain": {
+    "final_loss": 0.4277118742465973,
+    "mean_loss": 0.4299109257757664,
+    "steps": 400,
+    "train_seconds": 85.6327091510002,
+    "step_ms": 214.08177287750047,
+    "peak_vram_mb": 505.0380859375,
+    "num_params": 1920940,
+    "trainable_params": 1086162
+  },
+  "linear_probe": {
+    "accuracy": 0.5388888888888889,
+    "macro_precision": 0.5407029331955033,
+    "macro_recall": 0.538888888888889,
+    "macro_f1": 0.5336933112768814,
+    "best_c": 0.01
+  },
+  "finetune": {
+    "accuracy": 0.49444444444444446,
+    "macro_precision": 0.49412455934195065,
+    "macro_recall": 0.49444444444444446,
+    "macro_f1": 0.48746831878344127
+  },
+  "elapsed_seconds": 90.97425799299981
+}

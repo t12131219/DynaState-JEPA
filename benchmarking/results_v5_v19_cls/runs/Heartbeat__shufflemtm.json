@@ -1,0 +1,31 @@
+{
+  "dataset": "Heartbeat",
+  "model": "shufflemtm",
+  "num_channels": 61,
+  "seq_len": 384,
+  "num_classes": 2,
+  "pretrain": {
+    "final_loss": 0.9616428017616272,
+    "mean_loss": 0.9728170013427735,
+    "steps": 400,
+    "train_seconds": 9.84106530400004,
+    "step_ms": 24.6026632600001,
+    "peak_vram_mb": 607.6162109375,
+    "num_params": 537612,
+    "trainable_params": 537612
+  },
+  "linear_probe": {
+    "accuracy": 0.7121951219512195,
+    "macro_precision": 0.5736183074265976,
+    "macro_recall": 0.5202110004741584,
+    "macro_f1": 0.48595350418632327,
+    "best_c": 0.01
+  },
+  "finetune": {
+    "accuracy": 0.7073170731707317,
+    "macro_precision": 0.503968253968254,
+    "macro_recall": 0.500651967757231,
+    "macro_f1": 0.44454479768786126
+  },
+  "elapsed_seconds": 11.616202025000348
+}

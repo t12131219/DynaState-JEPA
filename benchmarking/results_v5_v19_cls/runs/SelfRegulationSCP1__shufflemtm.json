@@ -1,0 +1,31 @@
+{
+  "dataset": "SelfRegulationSCP1",
+  "model": "shufflemtm",
+  "num_channels": 6,
+  "seq_len": 384,
+  "num_classes": 2,
+  "pretrain": {
+    "final_loss": 0.8390690684318542,
+    "mean_loss": 0.8985416108369827,
+    "steps": 400,
+    "train_seconds": 9.743930165000165,
+    "step_ms": 24.359825412500413,
+    "peak_vram_mb": 247.3388671875,
+    "num_params": 537612,
+    "trainable_params": 537612
+  },
+  "linear_probe": {
+    "accuracy": 0.7372013651877133,
+    "macro_precision": 0.7372995898583148,
+    "macro_recall": 0.7372332494641692,
+    "macro_f1": 0.737189119925447,
+    "best_c": 100.0
+  },
+  "finetune": {
+    "accuracy": 0.7406143344709898,
+    "macro_precision": 0.7472501195600192,
+    "macro_recall": 0.7408908768987046,
+    "macro_f1": 0.7390060947022973
+  },
+  "elapsed_seconds": 11.585493601000053
+}

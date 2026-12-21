@@ -1,0 +1,26 @@
+{
+  "dataset": "SMD",
+  "model": "dynastate_v1_8",
+  "num_channels": 38,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.32593098282814026,
+    "mean_loss": 0.3576727937658628,
+    "steps": 600,
+    "train_seconds": 121.86424151599931,
+    "step_ms": 203.1070691933322,
+    "peak_vram_mb": 2132.52685546875,
+    "num_params": 1764908,
+    "trainable_params": 1008146
+  },
+  "metrics": {
+    "point_auroc": 0.6546343150926661,
+    "point_ap": 0.13049163122498,
+    "point_f1": 0.20669846643073292,
+    "point_precision": 0.20811099252934898,
+    "point_recall": 0.20530498573563374,
+    "pa_f1_legacy": 0.7831336756037269,
+    "recon_only_auroc": 0.6420422020501279
+  },
+  "elapsed_seconds": 151.48248946000058
+}

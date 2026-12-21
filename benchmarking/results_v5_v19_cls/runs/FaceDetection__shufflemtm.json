@@ -1,0 +1,31 @@
+{
+  "dataset": "FaceDetection",
+  "model": "shufflemtm",
+  "num_channels": 144,
+  "seq_len": 96,
+  "num_classes": 2,
+  "pretrain": {
+    "final_loss": 0.8265787363052368,
+    "mean_loss": 0.8513032393157483,
+    "steps": 400,
+    "train_seconds": 9.530925338999623,
+    "step_ms": 23.827313347499057,
+    "peak_vram_mb": 107.947265625,
+    "num_params": 534540,
+    "trainable_params": 534540
+  },
+  "linear_probe": {
+    "accuracy": 0.529228149829739,
+    "macro_precision": 0.5296213237754351,
+    "macro_recall": 0.5292281498297389,
+    "macro_f1": 0.527660769855172,
+    "best_c": 0.01
+  },
+  "finetune": {
+    "accuracy": 0.5368898978433598,
+    "macro_precision": 0.5369661007977422,
+    "macro_recall": 0.5368898978433598,
+    "macro_f1": 0.5366511077509697
+  },
+  "elapsed_seconds": 102.26576224100017
+}

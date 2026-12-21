@@ -1,0 +1,31 @@
+{
+  "dataset": "Handwriting",
+  "model": "ts2vec",
+  "num_channels": 3,
+  "seq_len": 156,
+  "num_classes": 26,
+  "pretrain": {
+    "final_loss": 1.9502949714660645,
+    "mean_loss": 0.8850657430291176,
+    "steps": 400,
+    "train_seconds": 22.70070480000004,
+    "step_ms": 56.7517620000001,
+    "peak_vram_mb": 246.06494140625,
+    "num_params": 637376,
+    "trainable_params": 637376
+  },
+  "linear_probe": {
+    "accuracy": 0.39176470588235296,
+    "macro_precision": 0.388639901695289,
+    "macro_recall": 0.3898966565284642,
+    "macro_f1": 0.3615846552631478,
+    "best_c": 0.1
+  },
+  "finetune": {
+    "accuracy": 0.3423529411764706,
+    "macro_precision": 0.3385281983937747,
+    "macro_recall": 0.33873855090460897,
+    "macro_f1": 0.3108703490834503
+  },
+  "elapsed_seconds": 24.389249168999868
+}
