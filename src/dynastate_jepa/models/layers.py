@@ -8,9 +8,10 @@ from torch.nn import functional as F
 
 
 class RevIN(nn.Module):
-    def __init__(self, eps=1e-5):
+    def __init__(self, eps=1e-5, scale_floor=0.0):
         super().__init__()
         self.eps = eps
+        self.scale_floor = float(scale_floor)
 
     def forward(self, x, visible=None):
         if visible is None:
@@ -18,7 +19,8 @@ class RevIN(nn.Module):
         count = visible.sum(1, keepdim=True).clamp_min(1)
         mean = x.masked_fill(~visible, 0).sum(1, keepdim=True) / count
         variance = (x - mean).masked_fill(~visible, 0).square().sum(1, keepdim=True) / count
-        scale = torch.where(visible.any(1, keepdim=True), (variance + self.eps).sqrt(), 1.)
+        eff_eps = self.eps + self.scale_floor * self.scale_floor
+        scale = torch.where(visible.any(1, keepdim=True), (variance + eff_eps).sqrt(), 1.)
         mean, scale = mean.detach(), scale.detach()
         return ((x - mean) / scale).masked_fill(~visible, 0), (mean, scale)
 

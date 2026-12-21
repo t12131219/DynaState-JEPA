@@ -56,9 +56,11 @@ def test_m1_v20_pruned_pure_jepa_architecture_and_losses():
     assert not hasattr(m.encoder, "sls")
     assert not hasattr(m.encoder, "prototype_head")
     assert not hasattr(m, "idempotent_loss")
-    # High-ROI kept dynamics MUST exist
+    # High-ROI kept dynamics + Phase M2 upgrades MUST exist
     assert hasattr(m.encoder, "diff_patch_proj")
     assert hasattr(m.encoder, "micro_tcn")
+    assert hasattr(m.encoder, "state_mix_gate")
+    assert m.encoder.revin.scale_floor == pytest.approx(0.1)
     assert m.predictor.koopman_prior is True
     assert all(not layer.tri_region_moe for layer in m.encoder.stage2)
 
@@ -68,21 +70,54 @@ def test_m1_v20_pruned_pure_jepa_architecture_and_losses():
     assert "disp_loss" in losses and torch.isfinite(losses["disp_loss"])
     assert "moe_loss" not in losses and "proto_loss" not in losses and "idem_loss" not in losses
     losses["loss"].backward()
+    # Both decoupled gates must receive non-zero JEPA pretrain gradients!
+    assert m.encoder.cross_mix_gate.grad is not None and m.encoder.cross_mix_gate.grad.abs().sum() > 0
+    assert m.encoder.state_mix_gate.grad is not None and m.encoder.state_mix_gate.grad.abs().sum() > 0
     m.update_ema(0.99)
 
 
+def test_m2_v20_soft_floor_revin_and_pure_target_mode():
+    """Soft-floor RevIN suppresses flat-channel noise spikes while staying exactly invertible;
+    target_mode=True keeps zero stat_proj shortcut (preserving high rank)."""
+    from dynastate_jepa.models.layers import RevIN
+
+    revin_m2 = RevIN(scale_floor=0.1)
+    revin_legacy = RevIN(scale_floor=0.0)
+    # Near-flat binary channel with tiny 1e-3 jitter on one sample
+    x = torch.zeros(2, 96, 3)
+    x[:, 10, 0] = 1e-3
+    x[:, :, 1] = torch.randn(2, 96)
+    x[:, :, 2] = 2.5  # constant offset channel
+    z_m2, stats_m2 = revin_m2(x)
+    z_leg, _ = revin_legacy(x)
+    assert z_m2[:, :, 0].abs().max() < z_leg[:, :, 0].abs().max() * 0.1
+    assert torch.allclose(RevIN.inverse(z_m2, stats_m2), x, atol=1e-5)
+
+    # Pure target_mode must not depend on stat_proj weights
+    adapter = build_adapter("dynastate_v2_0", num_channels=4, context_len=96, config=SMALL_CFG, seed=42)
+    m = adapter.model.eval()
+    with torch.no_grad():
+        x_in = torch.randn(2, 96, 4)
+        rep1 = m.target_encoder(x_in, target_mode=True, graphs=False)
+        m.target_encoder.stat_proj.weight.add_(5.0)
+        rep2 = m.target_encoder(x_in, target_mode=True, graphs=False)
+        assert torch.allclose(rep1["z_slow"], rep2["z_slow"], atol=1e-6)
+
+
 def test_m1_v20_adaptive_patch_len():
-    assert build_adapter("dynastate_v2_0", 4, 96, SMALL_CFG).model.patch_len == 6
-    assert build_adapter("dynastate_v2_0", 4, 144, SMALL_CFG).model.patch_len == 6
-    assert build_adapter("dynastate_v2_0", 4, 156, SMALL_CFG).model.patch_len == 6
+    assert build_adapter("dynastate_v2_0", 4, 96, SMALL_CFG).model.patch_len == 4
+    assert build_adapter("dynastate_v2_0", 4, 144, SMALL_CFG).model.patch_len == 4
+    assert build_adapter("dynastate_v2_0", 4, 156, SMALL_CFG).model.patch_len == 4
+    assert build_adapter("dynastate_v2_0", 4, 312, SMALL_CFG).model.patch_len == 8
     assert build_adapter("dynastate_v2_0", 4, 336, SMALL_CFG).model.patch_len == 12
+    assert build_adapter("dynastate_v2_0", 4, 384, SMALL_CFG).model.patch_len == 12
 
 
 @torch.no_grad()
 def test_m1_v20_compact_permutation_invariant_global_repr_and_in_dist_ad():
     adapter = build_adapter("dynastate_v2_0", 3, 96, SMALL_CFG, seed=42)
-    # Expected dim: (2*n_slots + 2)*d_slow + 3*d_fast + 4
-    expected_dim = (2 * SMALL_CFG["n_slots"] + 2) * SMALL_CFG["d_slow"] + 3 * SMALL_CFG["d_fast"] + 4
+    # Expected dim: (2*n_slots + 3)*d_slow + 4*d_fast + d_model + 4
+    expected_dim = (2 * SMALL_CFG["n_slots"] + 3) * SMALL_CFG["d_slow"] + 4 * SMALL_CFG["d_fast"] + SMALL_CFG["d_model"] + 4
     for c in (1, 3, 12, 40):
         x = torch.randn(2, 96, c)
         perm = torch.randperm(c)

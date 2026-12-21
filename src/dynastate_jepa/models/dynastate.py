@@ -81,11 +81,12 @@ class Encoder(nn.Module):
         v16_mode = v16_mode or v17_mode or v20_mode
         self.use_freq_residual = use_freq_residual or v15_mode or v16_mode
         self.v15_mode, self.v16_mode = v15_mode, v16_mode
-        self.revin, self.decomp = RevIN(), MovingAvgDecomp()
+        self.revin = RevIN(scale_floor=0.1 if v20_mode else 0.0)
+        self.decomp = MovingAvgDecomp()
         self.tokenizer = MultiScaleDilatedTCN(d_model, patch_len)
         self.raw_patch_proj = nn.Linear(patch_len, d_model) if self.use_freq_residual else None
         self.raw_patch_norm = nn.LayerNorm(d_model) if v15_mode or v16_mode else None
-        raw_gate = 1.0 if v17_mode and not v18_mode else (0.5 if v16_mode else 0.05)
+        raw_gate = 1.0 if (v20_mode or (v17_mode and not v18_mode)) else (0.5 if v16_mode else 0.05)
         self.raw_patch_gate = (
             nn.Parameter(torch.full((1, 1, 1, d_model), raw_gate))
             if v15_mode or v16_mode else None
@@ -106,10 +107,16 @@ class Encoder(nn.Module):
                                     fast_spectra=v15_mode, patch_len=patch_len,
                                     dual_band_spectra=v16_mode, tri_region_moe=v17_mode)
             for _ in range(2)) if use_lag_graph else nn.ModuleList()
-        cross_init = -1.0 if v20_mode else (-2.0 if v16_mode else (1.0 if v15_mode else 0.0))
+        cross_init = -2.0 if v16_mode else (1.0 if v15_mode else 0.0)
         self.cross_mix_gate = (
             nn.Parameter(torch.full((1, 1, 1, d_model), cross_init))
             if self.use_freq_residual else None
+        )
+        # v2.0-beta decoupled world-state gate: keeps h_L2 CI-protected for forecasting
+        # while routing richer cross-channel lag coupling into z_slow / S_L3.
+        self.state_mix_gate = (
+            nn.Parameter(torch.full((1, 1, 1, d_model), -0.5))
+            if v20_mode and len(self.stage2) else None
         )
         # A learned square orthogonal rotation partitions complementary subspaces.
         self.rotation = nn.Parameter(torch.zeros(d_model, d_model))
@@ -157,7 +164,8 @@ class Encoder(nn.Module):
             tok = tok + self.micro_gate.to(micro.dtype) * self.micro_norm(micro)
         return tok
 
-    def forward(self, x, visible=None, tau_s=.1, graphs=True, component=None, *, target_mode=False):
+    def forward(self, x, visible=None, tau_s=.1, graphs=True, component=None, *,
+                target_mode=False, drop_stats=False):
         b, t, c = x.shape
         p = t // self.patch_len
         if visible is None:
@@ -193,9 +201,10 @@ class Encoder(nn.Module):
             h2, graph, lags, neighbors = result[:4]
             if self.v17_mode:
                 moe_losses.append(result[4])
+        h2_raw = h2
         if self.cross_mix_gate is not None and len(self.stage2):
-            alpha = torch.sigmoid(self.cross_mix_gate).to(h2.dtype)
-            h2 = h1 + alpha * (h2 - h1)
+            alpha = torch.sigmoid(self.cross_mix_gate).to(h2_raw.dtype)
+            h2 = h1 + alpha * (h2_raw - h1)
         with torch.autocast(x.device.type, enabled=False):
             skew = self.rotation.float() - self.rotation.float().T
             if self.v15_mode or self.v16_mode:
@@ -204,8 +213,16 @@ class Encoder(nn.Module):
                 basis = torch.linalg.solve(eye - 0.5 * skew, eye + 0.5 * skew)
             else:
                 basis = torch.matrix_exp(skew)
-        z = h2 @ basis.to(h2.dtype)
-        slow, fast = z.split([self.d_slow, z.size(-1) - self.d_slow], dim=-1)
+        basis_cast = basis.to(h2.dtype)
+        if self.state_mix_gate is not None and len(self.stage2):
+            beta = torch.sigmoid(self.state_mix_gate).to(h2_raw.dtype)
+            h_state = h1 + beta * (h2_raw - h1)
+            _, fast = (h2 @ basis_cast).split([self.d_slow, h2.size(-1) - self.d_slow], dim=-1)
+            slow, _ = (h_state @ basis_cast).split([self.d_slow, h_state.size(-1) - self.d_slow], dim=-1)
+            z = torch.cat((slow, fast), dim=-1)
+        else:
+            z = h2 @ basis_cast
+            slow, fast = z.split([self.d_slow, z.size(-1) - self.d_slow], dim=-1)
         if self.v17_mode:
             star_core = star_core @ basis.to(star_core.dtype)
             if not target_mode:
@@ -218,12 +235,13 @@ class Encoder(nn.Module):
                 if self.training:
                     inject = inject & (torch.rand((b, 1, 1), device=x.device) >= 0.5)
                 slow = slow + self.stat_proj(stats_emb.to(slow.dtype)).masked_fill(~inject[..., None], 0)
-        elif self.v20_mode or not (self.v16_mode and target_mode):
+        elif not (self.v16_mode and target_mode):
             mean, scale = stats
             ch_visible = visible.any(dim=-1)
-            if self.v20_mode and self.training and not target_mode:
-                ch_visible = ch_visible & (torch.rand((b, 1), device=x.device) >= 0.25)
-            elif self.v16_mode and not self.v20_mode and self.training:
+            if self.v20_mode:
+                if self.training and drop_stats:
+                    ch_visible = ch_visible & (torch.rand((b, 1), device=x.device) >= 0.25)
+            elif self.v16_mode and self.training:
                 ch_visible = ch_visible & (torch.rand((b, 1), device=x.device) >= 0.5)
             stat_vec = torch.stack((mean.squeeze(1).clamp(-20., 20.),
                                     scale.squeeze(1).clamp(1e-4, 20.).log()), dim=-1)
@@ -339,10 +357,10 @@ class DynaStateJEPA(nn.Module):
         for target, online in zip(self.target_encoder.parameters(), self.encoder.parameters()):
             target.lerp_(online, 1 - momentum)
 
-    def encode(self, x, visible=None, tau_s=.1, graphs=True):
+    def encode(self, x, visible=None, tau_s=.1, graphs=True, *, drop_stats=False):
         if x.ndim != 3 or x.size(1) != self.seq_len:
             raise ValueError(f"Expected [batch, {self.seq_len}, channels]")
-        return self.encoder(x, visible, tau_s, graphs)
+        return self.encoder(x, visible, tau_s, graphs, drop_stats=drop_stats)
 
     def predict(self, rep, positions, short=1, long=4, delta_override=None):
         visible = rep["visible"]
@@ -454,23 +472,37 @@ class DynaStateJEPA(nn.Module):
         eye = torch.eye(self.n_slots, device=slots.device)
         slot_ortho = (gram - eye).square().mean() if self.n_slots > 1 else slots.new_zeros(())
 
-        slow_sig = self._per_timestep_sigreg(slots.mean(-2).transpose(0, 1), self.slow_projector)
+        b_size = visible.size(0)
+        if self.v20_mode and b_size < 16 and self.n_slots > 1:
+            # Pool (B * n_slots) for low-variance Epps-Pulley SIGReg on small-batch high-C runs (e.g. traffic B=8).
+            slow_samples = slots.permute(1, 0, 2, 3).flatten(1, 2)  # [P, B*M_s, d_slow]
+            slow_scale = 32.0 / max(32.0, float(slow_samples.size(1)))
+            slow_sig = self._per_timestep_sigreg(slow_samples, self.slow_projector) * slow_scale
+        else:
+            slow_sig = self._per_timestep_sigreg(slots.mean(-2).transpose(0, 1), self.slow_projector)
         patch_visible = visible.permute(2, 0, 1)
         # Omit timesteps that cannot supply one visible fast token for every batch row.
         complete = patch_visible.any(-1).all(-1)
         patch_visible = patch_visible[complete]
         fast = rep["z_fast"].permute(2, 0, 1, 3)[complete]
         if fast.size(0):
-            count = min(4, fast.size(2))
+            count = min((8 if (self.v20_mode and b_size < 16) else 4), fast.size(2))
             order = torch.rand_like(patch_visible, dtype=torch.float32).masked_fill(
                 ~patch_visible, -1).topk(count, dim=-1).indices
             # Reuse a visible draw if fewer than count channels are available.
             order = torch.where(patch_visible.gather(-1, order), order, order[..., :1])
             fast = fast.gather(2, order[..., None].expand(-1, -1, -1, self.d_fast))
-            fast = fast.transpose(1, 2).flatten(0, 1)
+            if self.v20_mode:
+                # Pool (B * count) into sample axis to cut SIGReg variance on small batches while normalizing scale.
+                fast = fast.flatten(1, 2)  # [P_c, B*count, d_fast]
+                fast_scale = 32.0 / max(32.0, float(fast.size(1)))
+            else:
+                fast = fast.transpose(1, 2).flatten(0, 1)
+                fast_scale = 1.0
         else:
-            fast = fast.new_empty((0, visible.size(0), self.d_fast))
-        fast_sig = self._per_timestep_sigreg(fast, self.projector)
+            fast = fast.new_empty((0, b_size, self.d_fast))
+            fast_scale = 1.0
+        fast_sig = self._per_timestep_sigreg(fast, self.projector) * fast_scale
         sig = (slow_sig + fast_sig) / 2
         loss = pred_loss + ctx_loss + slot_alignment + sig_weight * sig
         loss = loss + self.slot_ortho_weight * slot_ortho
@@ -539,7 +571,7 @@ class DynaStateJEPA(nn.Module):
             masks = self.mask_generator(b, p, c, x.device)
         visible, selected = masks["visible"], masks["target"]
         short, long = masks.get("short_horizon", 1), masks.get("long_horizon", 4)
-        rep = self.encode(x, visible, tau_s, return_graph)
+        rep = self.encode(x, visible, tau_s, return_graph, drop_stats=self.v20_mode)
         with torch.no_grad():
             if self.v16_mode:
                 ema = self.target_encoder(x, tau_s=tau_s, graphs=False, target_mode=True)

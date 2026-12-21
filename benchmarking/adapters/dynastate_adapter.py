@@ -45,11 +45,21 @@ class DynaStateAdapter(SSLAdapter):
         self.v19_mode = self.default_v19_mode
         self.v18_mode = self.default_v18_mode or self.v19_mode
         if self.v20_mode:
-            if "patch_len" not in self.config and context_len <= 192:
-                if context_len % 6 == 0:
-                    default_patch = 6
-                elif context_len % 4 == 0:
-                    default_patch = 4
+            if "patch_len" not in self.config:
+                if context_len <= 160:
+                    if context_len % 4 == 0:
+                        default_patch = 4
+                    elif context_len % 6 == 0:
+                        default_patch = 6
+                elif context_len <= 320:
+                    if context_len % 8 == 0:
+                        default_patch = 8
+                    elif context_len % 12 == 0:
+                        default_patch = 12
+                    elif context_len % 6 == 0:
+                        default_patch = 6
+                    elif context_len % 4 == 0:
+                        default_patch = 4
         elif self.v19_mode:
             if "patch_len" not in self.config and context_len <= 160:
                 if context_len % 4 == 0:
@@ -407,11 +417,18 @@ class DynaStateV19Adapter(DynaStateV18Adapter):
 
 
 class DynaStateV20Adapter(DynaStateV16Adapter):
-    """v2.0-alpha: Minimalist pure-JEPA spine (v1.6 4-loss + Koopman/disp + CausalMicroTCN)
-    with compact 724-D permutation-invariant readout & in-distribution 4-block AD surprise."""
+    """v2.0-beta: Decoupled dual-stream pure-JEPA spine (CI h_L2/z_fast + coupled z_slow/S_L3,
+    soft-floor RevIN, pooled SIGReg) with high-rank 980-D permutation-invariant readout
+    and dual-axis (temporal + cross-channel) in-distribution pure-JEPA AD surprise."""
 
     name = "dynastate_v2_0"
     default_v20_mode = True
+
+    def encode_for_forecast(self, x: torch.Tensor):
+        rep = self.model.encode(x, visible=None, graphs=False)
+        # CI-protected h_L2 patches + per-channel slow state (macro context + learned stat_proj).
+        features = torch.cat((rep["h_L2"].flatten(2), rep["z_slow"][:, :, -1, :]), dim=-1)
+        return features, rep["norm_stats"]
 
     def _format_v20_global_repr(self, rep, channels):
         b = rep["z_fast"].size(0)
@@ -421,29 +438,38 @@ class DynaStateV20Adapter(DynaStateV16Adapter):
         early_s, mid_s, late_s = slow.tensor_split(3, dim=1)
         if late_s.size(1) == 0:
             mid_s, late_s = slow.mean(1, keepdim=True), mid_s
-        slow_traj = torch.cat((mid_s.mean(1) - early_s.mean(1), late_s.mean(1) - mid_s.mean(1)), dim=-1)
+        slow_pyramid = torch.cat((early_s.mean(1), mid_s.mean(1), late_s.mean(1)), dim=-1)
 
         fast = rep["z_fast"][:, channels].float()
+        h1 = rep["h_L1"][:, channels].float()
         stats = tuple(stat.float() for stat in rep["norm_stats"])
         mu, sd = stats
         if fast.size(1):
-            early_f, _, late_f = fast.tensor_split(3, dim=2)
+            early_f, mid_f, late_f = fast.tensor_split(3, dim=2)
             if late_f.size(2) == 0:
-                late_f = fast[:, :, -1:, :]
-            fast_delta = (late_f.mean(2) - early_f.mean(2)).mean(1)
-            fast_summary = torch.cat((fast.mean(2).mean(1), fast.amax(2).amax(1), fast_delta), dim=-1)
+                mid_f, late_f = fast.mean(2, keepdim=True), mid_f
+            fast_pyramid = torch.cat(
+                (
+                    early_f.mean(2).mean(1),
+                    mid_f.mean(2).mean(1),
+                    late_f.mean(2).mean(1),
+                    fast.std(2, unbiased=False).amax(1),
+                ),
+                dim=-1,
+            )
+            h1_summary = h1.mean((1, 2))
             mu_v, log_sd_v = mu[..., channels], sd[..., channels].log()
             scale_raw = torch.cat((mu_v.mean(-1), mu_v.std(-1, unbiased=False),
                                    log_sd_v.mean(-1), log_sd_v.std(-1, unbiased=False)), dim=-1)
             # Smooth asinh compression WITHOUT per-sample LayerNorm preserves absolute level & spectral slope.
             scale_summary = torch.asinh(scale_raw.clamp(-1e3, 1e3))
         else:
-            fast_summary = fast.new_zeros((b, 3 * self.model.d_fast))
+            fast_pyramid = fast.new_zeros((b, 4 * self.model.d_fast))
+            h1_summary = h1.new_zeros((b, self.model.d_model))
             scale_summary = mu.new_zeros((b, 4))
 
-        norm_blocks = [F.layer_norm(blk, (blk.size(-1),)) for blk in (slots, global_slots, slow_traj, fast_summary)]
-        norm_blocks.append(scale_summary)
-        return torch.cat(norm_blocks, dim=-1), stats
+        # Keep raw high-rank magnitudes (no destructive per-sample LN); downstream probes fit train-only standardization.
+        return torch.cat((slots, global_slots, slow_pyramid, fast_pyramid, h1_summary, scale_summary), dim=-1), stats
 
     def encode_for_classification(self, x: torch.Tensor) -> torch.Tensor:
         c = x.size(-1)
@@ -467,38 +493,60 @@ class DynaStateV20Adapter(DynaStateV16Adapter):
         global_repr, stats = self._format_v20_global_repr(rep, channels)
         return {
             "global_repr": global_repr,
-            "channel_repr": rep["h_L2"].flatten(2).float(),
+            "channel_repr": torch.cat((rep["h_L2"].flatten(2), rep["z_slow"][:, :, -1, :]), dim=-1).float(),
             "norm_stats": stats,
         }
 
     @torch.no_grad()
     def latent_anomaly_score(self, x: torch.Tensor) -> torch.Tensor:
-        """In-distribution 4-block contiguous multi-depth pure-JEPA prediction surprise."""
+        """Dual-axis (4-block temporal + 4-group cross-channel) in-distribution multi-depth pure-JEPA surprise."""
         self.model.eval()
         x = x.to(self.device)
         ema_rep = self.model.target_encoder(x, visible=None, graphs=False, target_mode=True)
         target_latent = self.model.target_latents(ema_rep).float()
         target_tok = F.layer_norm(ema_rep["tok"].float(), (self.model.d_model,))
         target_h1 = F.layer_norm(ema_rep["h_L1"].float(), (self.model.d_model,))
-        p = target_latent.size(2)
+        b, c, p, _ = target_latent.shape
         positions = torch.arange(p, device=x.device)
-        n_blocks = min(4, max(2, p))
-        chunks = positions.tensor_split(n_blocks)
-        err_patch = torch.zeros_like(target_latent[..., 0])
-        for block in chunks:
-            if block.numel() == 0:
-                continue
-            vis_1d = torch.ones(p, device=x.device, dtype=torch.bool)
-            vis_1d[block] = False
-            visible = vis_1d.view(1, 1, p).expand_as(err_patch)
+
+        def _multi_depth_err(visible: torch.Tensor) -> torch.Tensor:
             rep = self.model.encode(x, visible=visible, graphs=False)
             pred = self.model.predict(rep, positions)
             levels = self.model.predictor.predict_levels(pred)
-            err = (
+            return (
                 0.50 * (levels["latent"].float() - target_latent).square().mean(dim=-1)
                 + 0.25 * (levels["h_L1"].float() - target_h1).square().mean(dim=-1)
                 + 0.25 * (levels["tok"].float() - target_tok).square().mean(dim=-1)
             )
-            err_patch = torch.where(visible, err_patch, err)
+
+        # Axis 1: 4-block contiguous temporal masking (dynamics / waveform / impulse faults).
+        n_blocks = min(4, max(2, p))
+        err_time = torch.zeros((b, c, p), device=x.device, dtype=torch.float32)
+        for block in positions.tensor_split(n_blocks):
+            if block.numel() == 0:
+                continue
+            vis_1d = torch.ones(p, device=x.device, dtype=torch.bool)
+            vis_1d[block] = False
+            visible = vis_1d.view(1, 1, p).expand(b, c, p)
+            err_time = torch.where(visible, err_time, _multi_depth_err(visible))
+
+        # Axis 2: 4-group stratified leave-channel-group-out masking (25% channels masked, catches stuck/decoupled sensors).
+        # Ordering by a permutation-invariant per-channel signature keeps exact permutation equivariance.
+        if c >= 4:
+            ch_sig = x.float().mean(dim=(0, 1)) + 0.1 * x.float().std(dim=(0, 1), unbiased=False)
+            order = torch.argsort(ch_sig)
+            err_chan = torch.zeros((b, c, p), device=x.device, dtype=torch.float32)
+            for g in range(4):
+                grp = order[g::4]
+                if grp.numel() == 0:
+                    continue
+                vis_c = torch.ones(c, device=x.device, dtype=torch.bool)
+                vis_c[grp] = False
+                visible = vis_c.view(1, c, 1).expand(b, c, p)
+                err_chan = torch.where(visible, err_chan, _multi_depth_err(visible))
+            err_patch = 0.55 * err_time + 0.45 * err_chan
+        else:
+            err_patch = err_time
+
         err_full = err_patch.transpose(1, 2).repeat_interleave(self.model.patch_len, dim=1)
         return torch.nan_to_num(err_full, nan=0.0, posinf=1e4, neginf=0.0)
