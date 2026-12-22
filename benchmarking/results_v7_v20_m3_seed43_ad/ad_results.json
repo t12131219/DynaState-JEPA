@@ -1,0 +1,166 @@
+{
+  "datasets": {
+    "SMD": {
+      "num_channels": 38,
+      "train_len": 708405,
+      "test_len": 708420,
+      "anomaly_ratio": 0.041562914655148074
+    },
+    "MSL": {
+      "num_channels": 55,
+      "train_len": 58317,
+      "test_len": 73729,
+      "anomaly_ratio": 0.1053316876669967
+    },
+    "SMAP": {
+      "num_channels": 25,
+      "train_len": 135183,
+      "test_len": 427617,
+      "anomaly_ratio": 0.12790885301566587
+    },
+    "PSM": {
+      "num_channels": 25,
+      "train_len": 132481,
+      "test_len": 87841,
+      "anomaly_ratio": 0.27755831559294636
+    },
+    "SWaT": {
+      "num_channels": 51,
+      "train_len": 495000,
+      "test_len": 449919,
+      "anomaly_ratio": 0.12140185233342002
+    }
+  },
+  "runs": {
+    "SMD__dynastate_v2_0": {
+      "dataset": "SMD",
+      "model": "dynastate_v2_0",
+      "num_channels": 38,
+      "win_size": 96,
+      "pretrain": {
+        "final_loss": 0.25510871410369873,
+        "mean_loss": 0.27987106348077456,
+        "steps": 600,
+        "train_seconds": 111.42545810700176,
+        "step_ms": 185.70909684500293,
+        "peak_vram_mb": 2941.16259765625,
+        "num_params": 1557856,
+        "trainable_params": 904620
+      },
+      "metrics": {
+        "point_auroc": 0.6631636748039503,
+        "point_ap": 0.13378039988649434,
+        "point_f1": 0.21704599772033684,
+        "point_precision": 0.23659318637274548,
+        "point_recall": 0.20048227143051217,
+        "pa_f1_legacy": 0.7858364477101413,
+        "recon_only_auroc": 0.6415118154286364
+      },
+      "elapsed_seconds": 187.89691281400155
+    },
+    "MSL__dynastate_v2_0": {
+      "dataset": "MSL",
+      "model": "dynastate_v2_0",
+      "num_channels": 55,
+      "win_size": 96,
+      "pretrain": {
+        "final_loss": 0.2135247439146042,
+        "mean_loss": 0.22170935615897178,
+        "steps": 600,
+        "train_seconds": 124.07065620199864,
+        "step_ms": 206.78442700333107,
+        "peak_vram_mb": 3702.931640625,
+        "num_params": 1557856,
+        "trainable_params": 904620
+      },
+      "metrics": {
+        "point_auroc": 0.5664286609546978,
+        "point_ap": 0.15681604437532182,
+        "point_f1": 0.2042803059568879,
+        "point_precision": 0.127676013263368,
+        "point_recall": 0.5106876126706155,
+        "pa_f1_legacy": 0.875057328179257,
+        "recon_only_auroc": 0.532242107226478
+      },
+      "elapsed_seconds": 141.13622086000032
+    },
+    "SMAP__dynastate_v2_0": {
+      "dataset": "SMAP",
+      "model": "dynastate_v2_0",
+      "num_channels": 25,
+      "win_size": 96,
+      "pretrain": {
+        "final_loss": 0.21372975409030914,
+        "mean_loss": 0.2370207858333985,
+        "steps": 600,
+        "train_seconds": 103.61589946599997,
+        "step_ms": 172.69316577666663,
+        "peak_vram_mb": 1952.3349609375,
+        "num_params": 1557856,
+        "trainable_params": 904620
+      },
+      "metrics": {
+        "point_auroc": 0.45434461111080543,
+        "point_ap": 0.12394653656912819,
+        "point_f1": 0.2315883903201161,
+        "point_precision": 0.13119437825220057,
+        "point_recall": 0.9864523913997367,
+        "pa_f1_legacy": 0.76818562476537,
+        "recon_only_auroc": 0.48401521860508984
+      },
+      "elapsed_seconds": 143.26012430500123
+    },
+    "PSM__dynastate_v2_0": {
+      "dataset": "PSM",
+      "model": "dynastate_v2_0",
+      "num_channels": 25,
+      "win_size": 96,
+      "pretrain": {
+        "final_loss": 0.3041105270385742,
+        "mean_loss": 0.3180223164955775,
+        "steps": 600,
+        "train_seconds": 104.65305598399937,
+        "step_ms": 174.42175997333229,
+        "peak_vram_mb": 1952.3349609375,
+        "num_params": 1557856,
+        "trainable_params": 904620
+      },
+      "metrics": {
+        "point_auroc": 0.6369900624104579,
+        "point_ap": 0.48961980163602337,
+        "point_f1": 0.45410426238637946,
+        "point_precision": 0.29972562456513463,
+        "point_recall": 0.9364259054181535,
+        "pa_f1_legacy": 0.9236492698466999,
+        "recon_only_auroc": 0.6442643137497615
+      },
+      "elapsed_seconds": 120.21462769599748
+    },
+    "SWaT__dynastate_v2_0": {
+      "dataset": "SWaT",
+      "model": "dynastate_v2_0",
+      "num_channels": 51,
+      "win_size": 96,
+      "pretrain": {
+        "final_loss": 0.28628775477409363,
+        "mean_loss": 0.267198800817132,
+        "steps": 600,
+        "train_seconds": 124.17824674099757,
+        "step_ms": 206.96374456832928,
+        "peak_vram_mb": 3702.931640625,
+        "num_params": 1557856,
+        "trainable_params": 904620
+      },
+      "metrics": {
+        "point_auroc": 0.8239849720626582,
+        "point_ap": 0.6846851251242589,
+        "point_f1": 0.7082607259598411,
+        "point_precision": 0.9371006630500301,
+        "point_recall": 0.5692499221910987,
+        "pa_f1_legacy": 0.8346277224379537,
+        "recon_only_auroc": 0.8200389509127793
+      },
+      "elapsed_seconds": 194.84532962799858
+    }
+  }
+}

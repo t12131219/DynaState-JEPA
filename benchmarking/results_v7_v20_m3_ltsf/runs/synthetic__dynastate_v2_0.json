@@ -1,0 +1,101 @@
+{
+  "dataset": "synthetic",
+  "model": "dynastate_v2_0",
+  "num_channels": 12,
+  "context_len": 336,
+  "pretrain": {
+    "final_loss": 0.4005362093448639,
+    "mean_loss": 0.43012419214844705,
+    "steps": 1000,
+    "train_seconds": 179.89293224599987,
+    "step_ms": 179.89293224599987,
+    "peak_vram_mb": 1231.529296875,
+    "num_params": 1760352,
+    "trainable_params": 1005868
+  },
+  "track_a": {
+    "ood_var_r2": 0.050888082889658896,
+    "ood_var_raw_r2": -0.04003846785212212,
+    "hidden_channels_count": 3,
+    "global_effective_rank": 47.572147369384766,
+    "global_participation_ratio": 24.42201805114746,
+    "synthetic_state_r2": {
+      "s_slow": 0.04506550915475804,
+      "s_osc": 0.4037655719099239,
+      "s_fast": 0.05526631070278043
+    },
+    "synthetic_regime_acc": 0.4826254826254826
+  },
+  "track_b": {
+    "linear_probe": {
+      "96": {
+        "mse": 2.696532152783324,
+        "mae": 1.2779544209508253
+      },
+      "192": {
+        "mse": 2.848353363944695,
+        "mae": 1.3093695525146132
+      },
+      "336": {
+        "mse": 3.016872486455072,
+        "mae": 1.3484711096730915
+      },
+      "720": {
+        "mse": 3.0944551924472177,
+        "mae": 1.369955012728389
+      }
+    },
+    "finetune": {
+      "96": {
+        "mse": 2.740055943283844,
+        "mae": 1.2881139908876855
+      },
+      "192": {
+        "mse": 2.861664540016272,
+        "mae": 1.3122497382906535
+      },
+      "336": {
+        "mse": 2.9848184256143693,
+        "mae": 1.339514029960882
+      },
+      "720": {
+        "mse": 2.953910759357682,
+        "mae": 1.3411062950229868
+      }
+    }
+  },
+  "track_c": {
+    "blackout_30pct": {
+      "mse": 0.4450988985305367,
+      "r2": 0.13462503427921993,
+      "dead_channels": 4,
+      "alpha": 100.0
+    },
+    "blackout_50pct": {
+      "mse": 0.41573106912491725,
+      "r2": 0.10166565943920786,
+      "dead_channels": 6,
+      "alpha": 1000.0
+    }
+  },
+  "track_d": {
+    "anomaly": {
+      "surprise_auroc": 0.5351104736328125,
+      "surprise_ap": 0.5200891752028838,
+      "regime_distance_auroc": 0.4221038818359375,
+      "regime_distance_ap": 0.43141112761804834,
+      "graph_break_auroc": 0.62567138671875,
+      "graph_break_ap": 0.5729949731612578,
+      "total_auroc": 0.626739501953125,
+      "total_ap": 0.5735441581346095,
+      "raw_corr_baseline_auroc": 0.9532318115234375,
+      "raw_corr_baseline_ap": 0.9472225606441498
+    },
+    "counterfactual": {
+      "descendant_response": 0.001631132820861355,
+      "non_descendant_response": 0.0017579016484887688,
+      "causal_discrimination_ratio": 0.9278862797947801
+    }
+  },
+  "elapsed_seconds": 462.7713682249996
+}

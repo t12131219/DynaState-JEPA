@@ -1,0 +1,171 @@
+{
+  "ETTh1": {
+    "dynastate_v2_0": {
+      "dataset": "ETTh1",
+      "model": "dynastate_v2_0",
+      "num_channels": 7,
+      "context_len": 336,
+      "pretrain": {
+        "final_loss": 0.3190821707248688,
+        "mean_loss": 0.3743722019791603,
+        "steps": 1000,
+        "train_seconds": 179.46468728899708,
+        "step_ms": 179.46468728899708,
+        "peak_vram_mb": 750.33984375,
+        "num_params": 1760352,
+        "trainable_params": 1005868
+      },
+      "track_a": {
+        "ood_var_r2": 0.08701739252018295,
+        "ood_var_raw_r2": -1.8307566054583326,
+        "hidden_channels_count": 2,
+        "global_effective_rank": 8.97295093536377,
+        "global_participation_ratio": 4.366204738616943
+      },
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 0.3687292694853711,
+            "mae": 0.39482154324182855
+          },
+          "192": {
+            "mse": 0.4027052832029098,
+            "mae": 0.4147972015645142
+          },
+          "336": {
+            "mse": 0.40662894530426125,
+            "mae": 0.421214553677426
+          },
+          "720": {
+            "mse": 0.45157782525198686,
+            "mae": 0.4610532366760043
+          }
+        },
+        "finetune": {
+          "96": {
+            "mse": 0.36730606671888083,
+            "mae": 0.3970041327771655
+          },
+          "192": {
+            "mse": 0.40799787695407186,
+            "mae": 0.41952209479381
+          },
+          "336": {
+            "mse": 0.41480823226444674,
+            "mae": 0.43132005281252656
+          },
+          "720": {
+            "mse": 0.5307486357979294,
+            "mae": 0.5088120880365682
+          }
+        }
+      },
+      "track_c": {},
+      "track_d": {},
+      "elapsed_seconds": 428.0279823890014
+    }
+  },
+  "synthetic": {
+    "dynastate_v2_0": {
+      "dataset": "synthetic",
+      "model": "dynastate_v2_0",
+      "num_channels": 12,
+      "context_len": 336,
+      "pretrain": {
+        "final_loss": 0.38089367747306824,
+        "mean_loss": 0.41727000495791433,
+        "steps": 1000,
+        "train_seconds": 182.4194405599992,
+        "step_ms": 182.4194405599992,
+        "peak_vram_mb": 1231.8369140625,
+        "num_params": 1760352,
+        "trainable_params": 1005868
+      },
+      "track_a": {
+        "ood_var_r2": 0.34659311828835765,
+        "ood_var_raw_r2": 0.10681185291033386,
+        "hidden_channels_count": 3,
+        "global_effective_rank": 34.86415100097656,
+        "global_participation_ratio": 14.601738929748535,
+        "synthetic_state_r2": {
+          "s_slow": 0.5414395832508452,
+          "s_osc": 0.23847623363319181,
+          "s_fast": 0.004667758518735243
+        },
+        "synthetic_regime_acc": 0.5328185328185329
+      },
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 2.336686165930564,
+            "mae": 1.1908203013127425
+          },
+          "192": {
+            "mse": 2.543880689700543,
+            "mae": 1.2416887214783547
+          },
+          "336": {
+            "mse": 2.5249740968842547,
+            "mae": 1.2394251912506926
+          },
+          "720": {
+            "mse": 2.5045636992235907,
+            "mae": 1.2382460595306477
+          }
+        },
+        "finetune": {
+          "96": {
+            "mse": 2.3660252083829985,
+            "mae": 1.1980711122723169
+          },
+          "192": {
+            "mse": 2.5485608308485648,
+            "mae": 1.2444718820602625
+          },
+          "336": {
+            "mse": 2.483532565020035,
+            "mae": 1.2334016456543229
+          },
+          "720": {
+            "mse": 2.506073930843563,
+            "mae": 1.238830240011445
+          }
+        }
+      },
+      "track_c": {
+        "blackout_30pct": {
+          "mse": 0.4445011901150314,
+          "r2": 0.3596100772569753,
+          "dead_channels": 4,
+          "alpha": 10.0
+        },
+        "blackout_50pct": {
+          "mse": 0.5615935011040485,
+          "r2": 0.1740077846275754,
+          "dead_channels": 6,
+          "alpha": 10.0
+        }
+      },
+      "track_d": {
+        "anomaly": {
+          "surprise_auroc": 0.5871124267578125,
+          "surprise_ap": 0.5826074352953583,
+          "regime_distance_auroc": 0.27630615234375,
+          "regime_distance_ap": 0.3820176498265937,
+          "graph_break_auroc": 0.8358001708984375,
+          "graph_break_ap": 0.8318451240193099,
+          "total_auroc": 0.8364715576171875,
+          "total_ap": 0.832698971265927,
+          "raw_corr_baseline_auroc": 0.996917724609375,
+          "raw_corr_baseline_ap": 0.9966263324022293
+        },
+        "counterfactual": {
+          "descendant_response": 0.001115348396524496,
+          "non_descendant_response": 0.0009011647734951111,
+          "causal_discrimination_ratio": 1.237674207124949
+        }
+      },
+      "elapsed_seconds": 473.961988553001
+    }
+  }
+}

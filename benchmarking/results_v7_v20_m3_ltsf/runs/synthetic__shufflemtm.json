@@ -1,0 +1,97 @@
+{
+  "dataset": "synthetic",
+  "model": "shufflemtm",
+  "num_channels": 12,
+  "context_len": 336,
+  "pretrain": {
+    "final_loss": 0.9479027986526489,
+    "mean_loss": 0.9596074540615082,
+    "steps": 1000,
+    "train_seconds": 28.202072713000234,
+    "step_ms": 28.202072713000234,
+    "peak_vram_mb": 789.4560546875,
+    "num_params": 537100,
+    "trainable_params": 537100
+  },
+  "track_a": {
+    "ood_var_r2": 0.06274928020445933,
+    "ood_var_raw_r2": 0.01791800670317127,
+    "hidden_channels_count": 3,
+    "global_effective_rank": 14.426631927490234,
+    "global_participation_ratio": 6.256890296936035,
+    "synthetic_state_r2": {
+      "s_slow": 0.11366241318461867,
+      "s_osc": 0.49493781906607826,
+      "s_fast": 0.17326790311019868
+    },
+    "synthetic_regime_acc": 0.5096525096525096
+  },
+  "track_b": {
+    "linear_probe": {
+      "96": {
+        "mse": 2.854325359018319,
+        "mae": 1.3173958005121256
+      },
+      "192": {
+        "mse": 2.846964779317699,
+        "mae": 1.3092833952685123
+      },
+      "336": {
+        "mse": 3.0472021887026233,
+        "mae": 1.3545853366132625
+      },
+      "720": {
+        "mse": 3.1294540972934843,
+        "mae": 1.3802450108990991
+      }
+    },
+    "finetune": {
+      "96": {
+        "mse": 2.7394560837932778,
+        "mae": 1.2867847630919529
+      },
+      "192": {
+        "mse": 2.8648463008522937,
+        "mae": 1.3115828215115723
+      },
+      "336": {
+        "mse": 2.9673448404717417,
+        "mae": 1.3360363011768999
+      },
+      "720": {
+        "mse": 3.0496963208952375,
+        "mae": 1.3595932603069496
+      }
+    }
+  },
+  "track_c": {
+    "blackout_30pct": {
+      "mse": 0.4016276213250371,
+      "r2": 0.21914322820363558,
+      "dead_channels": 4,
+      "alpha": 1.0
+    },
+    "blackout_50pct": {
+      "mse": 0.40654263342373603,
+      "r2": 0.12152053183010361,
+      "dead_channels": 6,
+      "alpha": 1000.0
+    }
+  },
+  "track_d": {
+    "anomaly": {
+      "surprise_auroc": 0.5689697265625,
+      "surprise_ap": 0.5694412644952536,
+      "regime_distance_auroc": 0.594268798828125,
+      "regime_distance_ap": 0.6137270621256903,
+      "total_auroc": 0.598541259765625,
+      "total_ap": 0.6111033738125116
+    },
+    "counterfactual": {
+      "descendant_response": 0.0,
+      "non_descendant_response": 0.0,
+      "causal_discrimination_ratio": 0.0
+    }
+  },
+  "elapsed_seconds": 88.76146388500092
+}

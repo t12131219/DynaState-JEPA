@@ -1,0 +1,26 @@
+{
+  "dataset": "PSM",
+  "model": "dynastate_v1_6",
+  "num_channels": 25,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.5546559691429138,
+    "mean_loss": 0.5220966877043247,
+    "steps": 600,
+    "train_seconds": 95.4761867160014,
+    "step_ms": 159.1269778600023,
+    "peak_vram_mb": 549.99365234375,
+    "num_params": 1601040,
+    "trainable_params": 926108
+  },
+  "metrics": {
+    "point_auroc": 0.6849159083735219,
+    "point_ap": 0.5188919061033901,
+    "point_f1": 0.4906606370428627,
+    "point_precision": 0.35027634002982716,
+    "point_recall": 0.8188343382141832,
+    "pa_f1_legacy": 0.9367731296649887,
+    "recon_only_auroc": 0.6882326353232154
+  },
+  "elapsed_seconds": 103.14719760400112
+}

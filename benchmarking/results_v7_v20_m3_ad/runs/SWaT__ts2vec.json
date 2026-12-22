@@ -1,0 +1,26 @@
+{
+  "dataset": "SWaT",
+  "model": "ts2vec",
+  "num_channels": 51,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.2703344225883484,
+    "mean_loss": 0.4192419045915206,
+    "steps": 600,
+    "train_seconds": 21.038411086999986,
+    "step_ms": 35.06401847833331,
+    "peak_vram_mb": 297.40478515625,
+    "num_params": 640448,
+    "trainable_params": 640448
+  },
+  "metrics": {
+    "point_auroc": 0.8483501744474969,
+    "point_ap": 0.6948540979975171,
+    "point_f1": 0.7048061870604454,
+    "point_precision": 0.9737870032604836,
+    "point_recall": 0.5522601197341682,
+    "pa_f1_legacy": 0.8420072404628873,
+    "recon_only_auroc": 0.8476619800232982
+  },
+  "elapsed_seconds": 25.52425960399978
+}

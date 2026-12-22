@@ -1,0 +1,31 @@
+{
+  "dataset": "SpokenArabicDigits",
+  "model": "dynastate_v2_0",
+  "num_channels": 13,
+  "seq_len": 96,
+  "num_classes": 10,
+  "pretrain": {
+    "final_loss": 0.29695552587509155,
+    "mean_loss": 0.3426728542894125,
+    "steps": 400,
+    "train_seconds": 74.5053659490004,
+    "step_ms": 186.26341487250102,
+    "peak_vram_mb": 541.498046875,
+    "num_params": 1557856,
+    "trainable_params": 904620
+  },
+  "linear_probe": {
+    "accuracy": 0.904956798544793,
+    "macro_precision": 0.9052844945355221,
+    "macro_recall": 0.9049626400996266,
+    "macro_f1": 0.9049576616709153,
+    "best_c": 0.1
+  },
+  "finetune": {
+    "accuracy": 0.8835834470213734,
+    "macro_precision": 0.9038736746597624,
+    "macro_recall": 0.8836114570361145,
+    "macro_f1": 0.8851959572612618
+  },
+  "elapsed_seconds": 581.5089936650002
+}

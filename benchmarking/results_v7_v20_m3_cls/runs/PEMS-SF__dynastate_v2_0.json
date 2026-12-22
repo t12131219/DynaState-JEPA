@@ -1,0 +1,31 @@
+{
+  "dataset": "PEMS-SF",
+  "model": "dynastate_v2_0",
+  "num_channels": 963,
+  "seq_len": 144,
+  "num_classes": 7,
+  "pretrain": {
+    "final_loss": 0.28956320881843567,
+    "mean_loss": 0.3253586408123374,
+    "steps": 400,
+    "train_seconds": 74.75758096499885,
+    "step_ms": 186.89395241249713,
+    "peak_vram_mb": 832.80712890625,
+    "num_params": 1561696,
+    "trainable_params": 906540
+  },
+  "linear_probe": {
+    "accuracy": 0.838150289017341,
+    "macro_precision": 0.8480769230769231,
+    "macro_recall": 0.837882568317351,
+    "macro_f1": 0.834537733816313,
+    "best_c": 100.0
+  },
+  "finetune": {
+    "accuracy": 0.6820809248554913,
+    "macro_precision": 0.6432539682539683,
+    "macro_recall": 0.6761143526360918,
+    "macro_f1": 0.6207441880861934
+  },
+  "elapsed_seconds": 401.59578727700136
+}

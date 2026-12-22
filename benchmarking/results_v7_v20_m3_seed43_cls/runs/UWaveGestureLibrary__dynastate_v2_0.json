@@ -1,0 +1,31 @@
+{
+  "dataset": "UWaveGestureLibrary",
+  "model": "dynastate_v2_0",
+  "num_channels": 3,
+  "seq_len": 312,
+  "num_classes": 8,
+  "pretrain": {
+    "final_loss": 0.27009424567222595,
+    "mean_loss": 0.32993583600968124,
+    "steps": 400,
+    "train_seconds": 71.2110845319985,
+    "step_ms": 178.02771132999624,
+    "peak_vram_mb": 269.59423828125,
+    "num_params": 1662944,
+    "trainable_params": 957164
+  },
+  "linear_probe": {
+    "accuracy": 0.740625,
+    "macro_precision": 0.7456529834452916,
+    "macro_recall": 0.740625,
+    "macro_f1": 0.7298030770113617,
+    "best_c": 10.0
+  },
+  "finetune": {
+    "accuracy": 0.659375,
+    "macro_precision": 0.6562870553359683,
+    "macro_recall": 0.659375,
+    "macro_f1": 0.647768855417838
+  },
+  "elapsed_seconds": 79.89600053100003
+}

@@ -1,0 +1,31 @@
+{
+  "dataset": "EthanolConcentration",
+  "model": "ts2vec",
+  "num_channels": 3,
+  "seq_len": 384,
+  "num_classes": 4,
+  "pretrain": {
+    "final_loss": 0.4700112044811249,
+    "mean_loss": 1.8141341714560986,
+    "steps": 400,
+    "train_seconds": 30.884175767999977,
+    "step_ms": 77.21043941999994,
+    "peak_vram_mb": 657.80712890625,
+    "num_params": 637376,
+    "trainable_params": 637376
+  },
+  "linear_probe": {
+    "accuracy": 0.24714828897338403,
+    "macro_precision": 0.246260568776691,
+    "macro_recall": 0.2472027972027972,
+    "macro_f1": 0.24657213624885901,
+    "best_c": 10.0
+  },
+  "finetune": {
+    "accuracy": 0.2661596958174905,
+    "macro_precision": 0.2718500853794972,
+    "macro_recall": 0.26637529137529137,
+    "macro_f1": 0.2660330219496474
+  },
+  "elapsed_seconds": 37.29538112899991
+}

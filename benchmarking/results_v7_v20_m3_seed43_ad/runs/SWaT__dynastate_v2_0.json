@@ -1,0 +1,26 @@
+{
+  "dataset": "SWaT",
+  "model": "dynastate_v2_0",
+  "num_channels": 51,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.28628775477409363,
+    "mean_loss": 0.267198800817132,
+    "steps": 600,
+    "train_seconds": 124.17824674099757,
+    "step_ms": 206.96374456832928,
+    "peak_vram_mb": 3702.931640625,
+    "num_params": 1557856,
+    "trainable_params": 904620
+  },
+  "metrics": {
+    "point_auroc": 0.8239849720626582,
+    "point_ap": 0.6846851251242589,
+    "point_f1": 0.7082607259598411,
+    "point_precision": 0.9371006630500301,
+    "point_recall": 0.5692499221910987,
+    "pa_f1_legacy": 0.8346277224379537,
+    "recon_only_auroc": 0.8200389509127793
+  },
+  "elapsed_seconds": 194.84532962799858
+}

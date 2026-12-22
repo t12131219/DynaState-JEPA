@@ -1,0 +1,31 @@
+{
+  "dataset": "Handwriting",
+  "model": "dynastate_v2_0",
+  "num_channels": 3,
+  "seq_len": 156,
+  "num_classes": 26,
+  "pretrain": {
+    "final_loss": 0.21659395098686218,
+    "mean_loss": 0.26856891479343176,
+    "steps": 400,
+    "train_seconds": 72.4170300299993,
+    "step_ms": 181.04257507499824,
+    "peak_vram_mb": 263.27197265625,
+    "num_params": 1562336,
+    "trainable_params": 906860
+  },
+  "linear_probe": {
+    "accuracy": 0.19411764705882353,
+    "macro_precision": 0.19173605875063932,
+    "macro_recall": 0.18816070916576513,
+    "macro_f1": 0.17717706837820127,
+    "best_c": 100.0
+  },
+  "finetune": {
+    "accuracy": 0.15176470588235294,
+    "macro_precision": 0.1981861529896334,
+    "macro_recall": 0.14599110875939425,
+    "macro_f1": 0.1294285277199451
+  },
+  "elapsed_seconds": 293.12381835999986
+}

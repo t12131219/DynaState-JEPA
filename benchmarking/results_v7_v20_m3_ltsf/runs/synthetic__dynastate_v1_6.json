@@ -1,0 +1,99 @@
+{
+  "dataset": "synthetic",
+  "model": "dynastate_v1_6",
+  "num_channels": 12,
+  "context_len": 336,
+  "pretrain": {
+    "final_loss": 0.42737987637519836,
+    "mean_loss": 0.4099089535474777,
+    "steps": 1000,
+    "train_seconds": 169.0487085809982,
+    "step_ms": 169.0487085809982,
+    "peak_vram_mb": 1127.6162109375,
+    "num_params": 1607440,
+    "trainable_params": 929308
+  },
+  "track_a": {
+    "ood_var_r2": 0.1836468373618856,
+    "ood_var_raw_r2": -0.06948579456004063,
+    "hidden_channels_count": 3,
+    "global_effective_rank": 56.560386657714844,
+    "global_participation_ratio": 29.845338821411133,
+    "synthetic_state_r2": {
+      "s_slow": 0.18123827006157822,
+      "s_osc": 0.39224794385840733,
+      "s_fast": 0.09080808798894002
+    },
+    "synthetic_regime_acc": 0.41312741312741313
+  },
+  "track_b": {
+    "linear_probe": {
+      "96": {
+        "mse": 2.8216333054452334,
+        "mae": 1.3069270657488552
+      },
+      "192": {
+        "mse": 2.8515390053409924,
+        "mae": 1.3102508915204345
+      },
+      "336": {
+        "mse": 3.0235165745077945,
+        "mae": 1.3484553572941216
+      },
+      "720": {
+        "mse": 3.07911888814803,
+        "mae": 1.365997916653221
+      }
+    },
+    "finetune": {
+      "96": {
+        "mse": 2.7412938998386616,
+        "mae": 1.2859918641630455
+      },
+      "192": {
+        "mse": 2.845861878330084,
+        "mae": 1.308796833941189
+      },
+      "336": {
+        "mse": 2.911326572199645,
+        "mae": 1.3231305753149987
+      },
+      "720": {
+        "mse": 2.974701840530557,
+        "mae": 1.3431283508410028
+      }
+    }
+  },
+  "track_c": {
+    "blackout_30pct": {
+      "mse": 0.4184855177903128,
+      "r2": 0.18636758750013133,
+      "dead_channels": 4,
+      "alpha": 100.0
+    },
+    "blackout_50pct": {
+      "mse": 0.39874955798748335,
+      "r2": 0.1383602337501517,
+      "dead_channels": 6,
+      "alpha": 100.0
+    }
+  },
+  "track_d": {
+    "anomaly": {
+      "surprise_auroc": 0.4690704345703125,
+      "surprise_ap": 0.4842583688441664,
+      "regime_distance_auroc": 0.3858795166015625,
+      "regime_distance_ap": 0.4171753261180129,
+      "graph_break_auroc": 0.5553131103515625,
+      "graph_break_ap": 0.5062601833487861,
+      "total_auroc": 0.554901123046875,
+      "total_ap": 0.5062770718941465
+    },
+    "counterfactual": {
+      "descendant_response": 0.0030521710711856566,
+      "non_descendant_response": 0.0030829914330752217,
+      "causal_discrimination_ratio": 0.9900030984326083
+    }
+  },
+  "elapsed_seconds": 424.4155146230005
+}

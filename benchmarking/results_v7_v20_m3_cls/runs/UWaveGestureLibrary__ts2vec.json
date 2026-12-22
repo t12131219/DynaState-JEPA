@@ -1,0 +1,31 @@
+{
+  "dataset": "UWaveGestureLibrary",
+  "model": "ts2vec",
+  "num_channels": 3,
+  "seq_len": 312,
+  "num_classes": 8,
+  "pretrain": {
+    "final_loss": 0.39422011375427246,
+    "mean_loss": 0.6715973375737667,
+    "steps": 400,
+    "train_seconds": 27.183780385999853,
+    "step_ms": 67.95945096499963,
+    "peak_vram_mb": 500.8408203125,
+    "num_params": 637376,
+    "trainable_params": 637376
+  },
+  "linear_probe": {
+    "accuracy": 0.775,
+    "macro_precision": 0.7770206626898859,
+    "macro_recall": 0.775,
+    "macro_f1": 0.7740369495955419,
+    "best_c": 1.0
+  },
+  "finetune": {
+    "accuracy": 0.796875,
+    "macro_precision": 0.7978933978812353,
+    "macro_recall": 0.796875,
+    "macro_f1": 0.794897925078634
+  },
+  "elapsed_seconds": 28.875322465999943
+}

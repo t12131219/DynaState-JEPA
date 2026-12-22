@@ -1,0 +1,31 @@
+{
+  "dataset": "FaceDetection",
+  "model": "ts2vec",
+  "num_channels": 144,
+  "seq_len": 96,
+  "num_classes": 2,
+  "pretrain": {
+    "final_loss": 0.6665157079696655,
+    "mean_loss": 0.49842759404331444,
+    "steps": 400,
+    "train_seconds": 16.601624064000134,
+    "step_ms": 41.504060160000336,
+    "peak_vram_mb": 58.28271484375,
+    "num_params": 646400,
+    "trainable_params": 646400
+  },
+  "linear_probe": {
+    "accuracy": 0.5456867196367764,
+    "macro_precision": 0.5457415421150412,
+    "macro_recall": 0.5456867196367764,
+    "macro_f1": 0.5455505521409634,
+    "best_c": 0.01
+  },
+  "finetune": {
+    "accuracy": 0.6356413166855845,
+    "macro_precision": 0.6358318969076422,
+    "macro_recall": 0.6356413166855845,
+    "macro_f1": 0.6355134676201968
+  },
+  "elapsed_seconds": 289.36324050300027
+}

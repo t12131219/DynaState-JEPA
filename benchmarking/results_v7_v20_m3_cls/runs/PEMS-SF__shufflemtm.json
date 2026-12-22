@@ -1,0 +1,31 @@
+{
+  "dataset": "PEMS-SF",
+  "model": "shufflemtm",
+  "num_channels": 963,
+  "seq_len": 144,
+  "num_classes": 7,
+  "pretrain": {
+    "final_loss": 0.5460917949676514,
+    "mean_loss": 0.6255500914156437,
+    "steps": 400,
+    "train_seconds": 10.139064278999967,
+    "step_ms": 25.34766069749992,
+    "peak_vram_mb": 148.0146484375,
+    "num_params": 535052,
+    "trainable_params": 535052
+  },
+  "linear_probe": {
+    "accuracy": 0.8554913294797688,
+    "macro_precision": 0.8556079443271561,
+    "macro_recall": 0.8531843679669766,
+    "macro_f1": 0.8519274895067176,
+    "best_c": 100.0
+  },
+  "finetune": {
+    "accuracy": 0.6184971098265896,
+    "macro_precision": 0.5922799422799423,
+    "macro_recall": 0.6104695304695306,
+    "macro_f1": 0.558385123992723
+  },
+  "elapsed_seconds": 70.1866459119999
+}
