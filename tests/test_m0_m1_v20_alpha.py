@@ -135,3 +135,19 @@ def test_m1_v20_compact_permutation_invariant_global_repr_and_in_dist_ad():
         ad2 = adapter.latent_anomaly_score(x[..., perm])
         assert ad1.shape == (2, 96, c) and torch.isfinite(ad1).all()
         assert torch.allclose(ad1[..., perm], ad2, atol=1e-4, rtol=1e-4)
+
+
+def test_m3_v20_ablation_flags_toggle_cleanly():
+    """All 6 Phase M3 leave-one-out ablation overrides must build and run backward cleanly."""
+    from benchmarking.run_v20_ablation import ABLATION_VARIANTS
+
+    x = torch.randn(3, 48, 6)
+    for var in ABLATION_VARIANTS:
+        cfg = dict(SMALL_CFG)
+        cfg.update(var["overrides"])
+        adapter = build_adapter("dynastate_v2_0", num_channels=6, context_len=48, config=cfg, seed=42)
+        losses, _ = adapter.model.forward_pretrain(x, progress=0.5)
+        assert torch.isfinite(losses["loss"]), f"Non-finite loss for ablation {var['id']}"
+        losses["loss"].backward()
+        g_ft = adapter.encode_for_classification(x)
+        assert g_ft.ndim == 2 and g_ft.requires_grad and torch.isfinite(g_ft).all()

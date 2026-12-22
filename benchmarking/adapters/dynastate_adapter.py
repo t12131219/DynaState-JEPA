@@ -88,6 +88,8 @@ class DynaStateAdapter(SSLAdapter):
             "n_heads": int(self.config.get("n_heads", 4)),
             "top_k": int(self.config.get("top_k", 4)),
             "lag_window": int(self.config.get("lag_window", 3)),
+            "use_lag_graph": bool(self.config.get("use_lag_graph", True)),
+            "use_subspace_binding": bool(self.config.get("use_subspace_binding", True)),
             "causal_lag": bool(self.config.get("causal_lag", True)),
             "sig_weight": float(self.config.get("sig_weight", 0.05)),
             "sig_grad_scale": float(self.config.get("sig_grad_scale", 0.25)),
@@ -99,6 +101,9 @@ class DynaStateAdapter(SSLAdapter):
             "v18_mode": self.v18_mode,
             "v19_mode": self.v19_mode,
             "v20_mode": self.v20_mode,
+            "use_state_gate": bool(self.config.get("use_state_gate", True)),
+            "use_spectral_residual": bool(self.config.get("use_spectral_residual", True)),
+            "use_koopman_disp": bool(self.config.get("use_koopman_disp", True)),
         }
         torch.manual_seed(self.seed)
         self.model = build_model("dynastate_mvp", **model_cfg)
@@ -417,9 +422,10 @@ class DynaStateV19Adapter(DynaStateV18Adapter):
 
 
 class DynaStateV20Adapter(DynaStateV16Adapter):
-    """v2.0-beta: Decoupled dual-stream pure-JEPA spine (CI h_L2/z_fast + coupled z_slow/S_L3,
-    soft-floor RevIN, pooled SIGReg) with high-rank 980-D permutation-invariant readout
-    and dual-axis (temporal + cross-channel) in-distribution pure-JEPA AD surprise."""
+    """v2.0 Final Flagship: Minimalist 5-loss decoupled dual-stream pure-JEPA spine
+    (CI h_L2/z_fast + coupled z_slow/S_L3, soft-floor RevIN, small-batch pooled SIGReg),
+    high-rank 980-D permutation-invariant readout (LN-stabilized for E2E FT),
+    and in-distribution 4-block contiguous multi-depth pure-JEPA AD surprise."""
 
     name = "dynastate_v2_0"
     default_v20_mode = True
@@ -429,7 +435,7 @@ class DynaStateV20Adapter(DynaStateV16Adapter):
         # Strictly CI-protected h_L2 patches (zero non-stationary stat_proj mean-shift or AD identity shortcut).
         return rep["h_L2"].flatten(2), rep["norm_stats"]
 
-    def _format_v20_global_repr(self, rep, channels):
+    def _format_v20_global_repr(self, rep, channels, *, normalize_neural_blocks: bool = False):
         b = rep["z_fast"].size(0)
         slots = rep["S_L3_slots"][:, -1].flatten(1).float()
         global_slots = rep["S_global_slots"].flatten(1).float()
@@ -467,14 +473,19 @@ class DynaStateV20Adapter(DynaStateV16Adapter):
             h1_summary = h1.new_zeros((b, self.model.d_model))
             scale_summary = mu.new_zeros((b, 4))
 
-        # Keep raw high-rank magnitudes (no destructive per-sample LN); downstream probes fit train-only standardization.
-        return torch.cat((slots, global_slots, slow_pyramid, fast_pyramid, h1_summary, scale_summary), dim=-1), stats
+        neural = (slots, global_slots, slow_pyramid, fast_pyramid, h1_summary)
+        if normalize_neural_blocks:
+            # Stabilizes Phase-2 E2E fine-tuning against internal covariate shift while keeping scale_summary un-LN'd.
+            blocks = [F.layer_norm(blk, (blk.size(-1),)) for blk in neural] + [scale_summary]
+            return torch.cat(blocks, dim=-1), stats
+        # Frozen probes / Moat / AD keep raw high-rank magnitudes (downstream probes fit train-only standardization).
+        return torch.cat((*neural, scale_summary), dim=-1), stats
 
     def encode_for_classification(self, x: torch.Tensor) -> torch.Tensor:
         c = x.size(-1)
         channels = torch.ones(c, device=x.device, dtype=torch.bool)
         rep = self.model.encode(x, visible=None, graphs=False)
-        global_repr, _ = self._format_v20_global_repr(rep, channels)
+        global_repr, _ = self._format_v20_global_repr(rep, channels, normalize_neural_blocks=True)
         return global_repr
 
     @torch.no_grad()
@@ -489,7 +500,7 @@ class DynaStateV20Adapter(DynaStateV16Adapter):
             channels[visible_idx] = True
             visible = channels.view(1, c, 1).expand(b, c, length // self.model.patch_len)
         rep = self.model.target_encoder(x, visible=visible, graphs=False, target_mode=True)
-        global_repr, stats = self._format_v20_global_repr(rep, channels)
+        global_repr, stats = self._format_v20_global_repr(rep, channels, normalize_neural_blocks=False)
         return {
             "global_repr": global_repr,
             "channel_repr": rep["h_L2"].flatten(2).float(),
@@ -498,7 +509,7 @@ class DynaStateV20Adapter(DynaStateV16Adapter):
 
     @torch.no_grad()
     def latent_anomaly_score(self, x: torch.Tensor) -> torch.Tensor:
-        """Dual-axis (4-block temporal + 4-group cross-channel) in-distribution multi-depth pure-JEPA surprise."""
+        """In-distribution 4-block contiguous temporal multi-depth pure-JEPA prediction surprise."""
         self.model.eval()
         x = x.to(self.device)
         ema_rep = self.model.target_encoder(x, visible=None, graphs=False, target_mode=True)
@@ -507,45 +518,22 @@ class DynaStateV20Adapter(DynaStateV16Adapter):
         target_h1 = F.layer_norm(ema_rep["h_L1"].float(), (self.model.d_model,))
         b, c, p, _ = target_latent.shape
         positions = torch.arange(p, device=x.device)
-
-        def _multi_depth_err(visible: torch.Tensor) -> torch.Tensor:
-            rep = self.model.encode(x, visible=visible, graphs=False)
-            pred = self.model.predict(rep, positions)
-            levels = self.model.predictor.predict_levels(pred)
-            return (
-                0.50 * (levels["latent"].float() - target_latent).square().mean(dim=-1)
-                + 0.25 * (levels["h_L1"].float() - target_h1).square().mean(dim=-1)
-                + 0.25 * (levels["tok"].float() - target_tok).square().mean(dim=-1)
-            )
-
-        # Axis 1: 4-block contiguous temporal masking (dynamics / waveform / impulse faults).
         n_blocks = min(4, max(2, p))
-        err_time = torch.zeros((b, c, p), device=x.device, dtype=torch.float32)
+        err_patch = torch.zeros((b, c, p), device=x.device, dtype=torch.float32)
         for block in positions.tensor_split(n_blocks):
             if block.numel() == 0:
                 continue
             vis_1d = torch.ones(p, device=x.device, dtype=torch.bool)
             vis_1d[block] = False
             visible = vis_1d.view(1, 1, p).expand(b, c, p)
-            err_time = torch.where(visible, err_time, _multi_depth_err(visible))
-
-        # Axis 2: 4-group stratified leave-channel-group-out masking (25% channels masked, catches stuck/decoupled sensors).
-        # Ordering by a permutation-invariant per-channel signature keeps exact permutation equivariance.
-        if c >= 4:
-            ch_sig = x.float().mean(dim=(0, 1)) + 0.1 * x.float().std(dim=(0, 1), unbiased=False)
-            order = torch.argsort(ch_sig)
-            err_chan = torch.zeros((b, c, p), device=x.device, dtype=torch.float32)
-            for g in range(4):
-                grp = order[g::4]
-                if grp.numel() == 0:
-                    continue
-                vis_c = torch.ones(c, device=x.device, dtype=torch.bool)
-                vis_c[grp] = False
-                visible = vis_c.view(1, c, 1).expand(b, c, p)
-                err_chan = torch.where(visible, err_chan, _multi_depth_err(visible))
-            err_patch = 0.55 * err_time + 0.45 * err_chan
-        else:
-            err_patch = err_time
-
+            rep = self.model.encode(x, visible=visible, graphs=False)
+            pred = self.model.predict(rep, positions)
+            levels = self.model.predictor.predict_levels(pred)
+            err = (
+                0.50 * (levels["latent"].float() - target_latent).square().mean(dim=-1)
+                + 0.25 * (levels["h_L1"].float() - target_h1).square().mean(dim=-1)
+                + 0.25 * (levels["tok"].float() - target_tok).square().mean(dim=-1)
+            )
+            err_patch = torch.where(visible, err_patch, err)
         err_full = err_patch.transpose(1, 2).repeat_interleave(self.model.patch_len, dim=1)
         return torch.nan_to_num(err_full, nan=0.0, posinf=1e4, neginf=0.0)

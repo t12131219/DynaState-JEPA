@@ -340,6 +340,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser.add_argument("--no-dlinear", action="store_true", help="Skip supervised DLinear anchor.")
     parser.add_argument("--no-finetune", action="store_true", help="Skip end-to-end fine-tuning protocol.")
     parser.add_argument("--no-moat", action="store_true", help="Skip Stage 2 Track C/D world-model moat suites.")
+    parser.add_argument("--seed", type=int, default=None, help="Override random seed from config.")
     return parser.parse_args(argv)
 
 
@@ -368,7 +369,7 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
         if m not in ADAPTER_REGISTRY:
             raise ValueError(f"Unknown SSL model '{m}'")
 
-    seed = int(cfg.get("seed", 42))
+    seed = int(args.seed if args.seed is not None else cfg.get("seed", 42))
     context_len = int(cfg.get("context_len", 336))
     train_cfg = cfg.get("training", {})
     batch_size = int(train_cfg.get("batch_size", 64))

@@ -67,7 +67,8 @@ class Encoder(nn.Module):
                  use_freq_residual: bool = False, v15_mode: bool = False,
                  v16_mode: bool = False, v17_mode: bool = False,
                  v18_mode: bool = False, v19_mode: bool = False,
-                 v20_mode: bool = False):
+                 v20_mode: bool = False, use_state_gate: bool = True,
+                 use_spectral_residual: bool = True):
         super().__init__()
         if not isinstance(n_slots, int) or n_slots < 1:
             raise ValueError("n_slots must be a positive integer")
@@ -99,7 +100,7 @@ class Encoder(nn.Module):
                 block.ff.insert(3, nn.Dropout(0.1))
         self.freq_residual = (
             SpectralPeriodicResidual(d_model, seq_len // patch_len, ac_mean_fill=v15_mode or v16_mode)
-            if self.use_freq_residual else None
+            if (self.use_freq_residual and use_spectral_residual) else None
         )
         self.stage2 = nn.ModuleList(
             SparseLagGraphAttention(d_model, seq_len, top_k, lag_window, use_loo_mask,
@@ -116,7 +117,7 @@ class Encoder(nn.Module):
         # while routing richer cross-channel lag coupling into z_slow / S_L3.
         self.state_mix_gate = (
             nn.Parameter(torch.full((1, 1, 1, d_model), -0.5))
-            if v20_mode and len(self.stage2) else None
+            if (v20_mode and use_state_gate and len(self.stage2)) else None
         )
         # A learned square orthogonal rotation partitions complementary subspaces.
         self.rotation = nn.Parameter(torch.zeros(d_model, d_model))
@@ -287,7 +288,9 @@ class DynaStateJEPA(nn.Module):
                  use_innovation: bool = True, n_slots: int = 1, *, legacy_pma: bool = False,
                  use_freq_residual: bool = False, v15_mode: bool = False,
                  slot_ortho_weight: float = 0.0, v16_mode: bool = False, v17_mode: bool = False,
-                 v18_mode: bool = False, v19_mode: bool = False, v20_mode: bool = False):
+                 v18_mode: bool = False, v19_mode: bool = False, v20_mode: bool = False,
+                 use_state_gate: bool = True, use_spectral_residual: bool = True,
+                 use_koopman_disp: bool = True):
         super().__init__()
         if (min(seq_len, patch_len, d_model, d_pred, n_heads, d_slow, d_fast, top_k) < 1
                 or seq_len % patch_len or seq_len // patch_len < 2 or lag_window < 0
@@ -314,12 +317,15 @@ class DynaStateJEPA(nn.Module):
         self.channel_independent = False
         self.use_subspace_binding, self.sigreg_scope = use_subspace_binding, sigreg_scope
         self.sig_weight = sig_weight
+        self.use_koopman_disp = use_koopman_disp
         self.encoder = Encoder(seq_len, patch_len, d_model, d_slow, n_heads, top_k,
                                lag_window, use_lag_graph, use_loo_mask, causal_lag=causal_lag,
                                use_innovation=use_innovation, n_slots=n_slots, legacy_pma=legacy_pma,
                                use_freq_residual=self.use_freq_residual, v15_mode=v15_mode,
                                v16_mode=v16_mode, v17_mode=v17_mode, v18_mode=v18_mode,
-                               v19_mode=v19_mode, v20_mode=v20_mode)
+                               v19_mode=v19_mode, v20_mode=v20_mode,
+                               use_state_gate=use_state_gate,
+                               use_spectral_residual=use_spectral_residual)
         if v18_mode:
             self.idempotent_loss = LatentIdempotentLoss()
         self.target_encoder = copy.deepcopy(self.encoder).requires_grad_(False).eval()
@@ -327,7 +333,7 @@ class DynaStateJEPA(nn.Module):
             d_model, d_slow, d_fast, d_pred, n_heads, use_delta,
             permutation_equivariant=v15_mode or v16_mode, unclamped_horizon=v16_mode,
             dropout=0.1 if v16_mode else 0.0, multi_depth=v16_mode, context_head=v16_mode,
-            koopman_prior=v17_mode or v20_mode)
+            koopman_prior=v17_mode or (v20_mode and use_koopman_disp))
         if v16_mode:
             self.projector = HiddenBNProjector(d_fast)
             self.slow_projector = HiddenBNProjector(d_slow)
@@ -577,7 +583,7 @@ class DynaStateJEPA(nn.Module):
                 phase3_losses, phase3_loss = self._v18_losses(rep, ema, visible, progress)
                 losses.update(phase3_losses)
                 losses["loss"] = losses["loss"] + phase3_loss
-            if self.v20_mode:
+            if self.v20_mode and self.use_koopman_disp:
                 disp = self._compute_disp_loss(rep, pred, target, selected)
                 losses["disp_loss"] = disp
                 losses["loss"] = losses["loss"] + 0.10 * disp
