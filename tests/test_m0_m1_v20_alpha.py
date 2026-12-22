@@ -60,7 +60,8 @@ def test_m1_v20_pruned_pure_jepa_architecture_and_losses():
     assert hasattr(m.encoder, "diff_patch_proj")
     assert hasattr(m.encoder, "micro_tcn")
     assert hasattr(m.encoder, "state_mix_gate")
-    assert m.encoder.revin.scale_floor == pytest.approx(0.1)
+    assert m.encoder.revin.scale_floor == pytest.approx(0.05)
+    assert m.encoder.raw_patch_gate.mean().item() == pytest.approx(0.5)
     assert m.predictor.koopman_prior is True
     assert all(not layer.tri_region_moe for layer in m.encoder.stage2)
 
@@ -102,6 +103,10 @@ def test_m2_v20_soft_floor_revin_and_pure_target_mode():
         m.target_encoder.stat_proj.weight.add_(5.0)
         rep2 = m.target_encoder(x_in, target_mode=True, graphs=False)
         assert torch.allclose(rep1["z_slow"], rep2["z_slow"], atol=1e-6)
+        # Pure CI encode_for_forecast must output P * d_model (zero z_slow/stat_proj shortcut)
+        feats, _ = adapter.encode_for_forecast(x_in)
+        p = 96 // m.patch_len
+        assert feats.shape == (2, 4, p * SMALL_CFG["d_model"])
 
 
 def test_m1_v20_adaptive_patch_len():

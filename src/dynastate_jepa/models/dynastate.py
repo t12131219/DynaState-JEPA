@@ -81,12 +81,12 @@ class Encoder(nn.Module):
         v16_mode = v16_mode or v17_mode or v20_mode
         self.use_freq_residual = use_freq_residual or v15_mode or v16_mode
         self.v15_mode, self.v16_mode = v15_mode, v16_mode
-        self.revin = RevIN(scale_floor=0.1 if v20_mode else 0.0)
+        self.revin = RevIN(scale_floor=0.05 if v20_mode else 0.0)
         self.decomp = MovingAvgDecomp()
         self.tokenizer = MultiScaleDilatedTCN(d_model, patch_len)
         self.raw_patch_proj = nn.Linear(patch_len, d_model) if self.use_freq_residual else None
         self.raw_patch_norm = nn.LayerNorm(d_model) if v15_mode or v16_mode else None
-        raw_gate = 1.0 if (v20_mode or (v17_mode and not v18_mode)) else (0.5 if v16_mode else 0.05)
+        raw_gate = 1.0 if v17_mode and not v18_mode else (0.5 if v16_mode else 0.05)
         self.raw_patch_gate = (
             nn.Parameter(torch.full((1, 1, 1, d_model), raw_gate))
             if v15_mode or v16_mode else None
@@ -399,16 +399,6 @@ class DynaStateJEPA(nn.Module):
                           self.predictor(fast, visible, positions, "fast", short, delta_override)), dim=-1)
 
     def target_latents(self, rep, long=4):
-        if self.v20_mode:
-            slow, fast = rep["z_slow"].float(), rep["z_fast"].float()
-            b, c, p, d = slow.shape
-            kernel = min(2, p)
-            if kernel > 1:
-                slow_t = slow.reshape(b * c, p, d).transpose(1, 2)
-                slow = F.avg_pool1d(F.pad(slow_t, (kernel - 1, 0), mode="replicate"), kernel, stride=1)
-                slow = slow.transpose(1, 2).reshape(b, c, p, d)
-            latent = torch.cat((slow, fast), dim=-1)
-            return F.layer_norm(latent, (self.d_model,))
         if self.v16_mode:
             latent = torch.cat((rep["z_slow"], rep["z_fast"]), dim=-1)
             return F.layer_norm(latent.float(), (self.d_model,))
@@ -474,10 +464,9 @@ class DynaStateJEPA(nn.Module):
 
         b_size = visible.size(0)
         if self.v20_mode and b_size < 16 and self.n_slots > 1:
-            # Pool (B * n_slots) for low-variance Epps-Pulley SIGReg on small-batch high-C runs (e.g. traffic B=8).
+            # Pool (B * n_slots) only on small-batch runs (e.g. traffic B=8 -> N_eff=32) for low-variance SIGReg.
             slow_samples = slots.permute(1, 0, 2, 3).flatten(1, 2)  # [P, B*M_s, d_slow]
-            slow_scale = 32.0 / max(32.0, float(slow_samples.size(1)))
-            slow_sig = self._per_timestep_sigreg(slow_samples, self.slow_projector) * slow_scale
+            slow_sig = self._per_timestep_sigreg(slow_samples, self.slow_projector)
         else:
             slow_sig = self._per_timestep_sigreg(slots.mean(-2).transpose(0, 1), self.slow_projector)
         patch_visible = visible.permute(2, 0, 1)
@@ -486,23 +475,20 @@ class DynaStateJEPA(nn.Module):
         patch_visible = patch_visible[complete]
         fast = rep["z_fast"].permute(2, 0, 1, 3)[complete]
         if fast.size(0):
-            count = min((8 if (self.v20_mode and b_size < 16) else 4), fast.size(2))
+            count = min(4, fast.size(2))
             order = torch.rand_like(patch_visible, dtype=torch.float32).masked_fill(
                 ~patch_visible, -1).topk(count, dim=-1).indices
             # Reuse a visible draw if fewer than count channels are available.
             order = torch.where(patch_visible.gather(-1, order), order, order[..., :1])
             fast = fast.gather(2, order[..., None].expand(-1, -1, -1, self.d_fast))
-            if self.v20_mode:
-                # Pool (B * count) into sample axis to cut SIGReg variance on small batches while normalizing scale.
+            if self.v20_mode and b_size < 16:
+                # Pool (B * count) only on small-batch runs (B=8 -> N_eff=32), preserving exact B>=16 weighting.
                 fast = fast.flatten(1, 2)  # [P_c, B*count, d_fast]
-                fast_scale = 32.0 / max(32.0, float(fast.size(1)))
             else:
                 fast = fast.transpose(1, 2).flatten(0, 1)
-                fast_scale = 1.0
         else:
             fast = fast.new_empty((0, b_size, self.d_fast))
-            fast_scale = 1.0
-        fast_sig = self._per_timestep_sigreg(fast, self.projector) * fast_scale
+        fast_sig = self._per_timestep_sigreg(fast, self.projector)
         sig = (slow_sig + fast_sig) / 2
         loss = pred_loss + ctx_loss + slot_alignment + sig_weight * sig
         loss = loss + self.slot_ortho_weight * slot_ortho

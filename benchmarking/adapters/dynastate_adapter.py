@@ -426,9 +426,8 @@ class DynaStateV20Adapter(DynaStateV16Adapter):
 
     def encode_for_forecast(self, x: torch.Tensor):
         rep = self.model.encode(x, visible=None, graphs=False)
-        # CI-protected h_L2 patches + per-channel slow state (macro context + learned stat_proj).
-        features = torch.cat((rep["h_L2"].flatten(2), rep["z_slow"][:, :, -1, :]), dim=-1)
-        return features, rep["norm_stats"]
+        # Strictly CI-protected h_L2 patches (zero non-stationary stat_proj mean-shift or AD identity shortcut).
+        return rep["h_L2"].flatten(2), rep["norm_stats"]
 
     def _format_v20_global_repr(self, rep, channels):
         b = rep["z_fast"].size(0)
@@ -493,7 +492,7 @@ class DynaStateV20Adapter(DynaStateV16Adapter):
         global_repr, stats = self._format_v20_global_repr(rep, channels)
         return {
             "global_repr": global_repr,
-            "channel_repr": torch.cat((rep["h_L2"].flatten(2), rep["z_slow"][:, :, -1, :]), dim=-1).float(),
+            "channel_repr": rep["h_L2"].flatten(2).float(),
             "norm_stats": stats,
         }
 
