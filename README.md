@@ -1,41 +1,200 @@
-# DynaState-JEPA v1.2
+# DynaState-JEPA v2.1
 
-DynaState-JEPA learns multivariate time-series states from masked windows. The online encoder uses channel-independent RevIN, trend/seasonal decomposition, a multiscale TCN, and two temporal RoPE blocks. Two sparse lag-graph blocks mix routed channels before an orthogonal projection splits the representation into slow and fast subspaces. Multi-query attention pools slow states across channels per patch and across the full window.
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![PyTorch 2.4+](https://img.shields.io/badge/PyTorch-2.4%2B-ee4c2c.svg)](https://pytorch.org/)
+[![Tests](https://img.shields.io/badge/pytest-118%20passed-brightgreen.svg)](tests/)
+[![Protocol](https://img.shields.io/badge/Benchmark-Protocol%20v8-0B559F.svg)](benchmarking/results_v8_protocol_report.md)
 
-## Install and run
+**DynaState-JEPA** is a **100% pure Joint-Embedding Predictive Architecture (JEPA)** for multivariate time series (`use_recon=False`, zero pixel-level reconstruction) that models multivariate observations as coupled sensor projections of an underlying physical dynamical system.
+
+By combining a channel-independent time-frequency encoder, a permutation-equivariant sparse causal lag-graph, decoupled dual-stream gating, Cayley-orthogonal slow/fast subspace decomposition with multi-slot macro-state pooling, a wide-band structured Koopman $\Delta t$-AdaLN latent predictor, and calibrated SIGReg anti-collapse regularization, **a single pretrained DynaState-JEPA v2.1 backbone** achieves strong performance simultaneously across **long-term forecasting (LTSF)**, **multivariate classification (UEA-10)**, **native zero-downstream-head anomaly detection (MTSAD-5)**, **multi-step autoregressive rollout stability**, **unseen-channel virtual sensing**, and **low-label / cross-channel-count transfer**.
+
+<p align="center">
+  <img src="Ideas/dynastate_jepa_v2_1_fig1_overview.png" width="96%" alt="DynaState-JEPA v2.1 Architecture Overview"/>
+</p>
+
+---
+
+## Key Highlights (Benchmark Protocol v8)
+
+All models in Protocol v8 are evaluated under equalized parameter budgets (`1.63M–2.05M`), unified adaptive patching, identical channel subsampling (`max_train_channels=64`), chronological validation early stopping, converged downstream fine-tuning (`4 freeze + 15 FT`), dual supervised anchors (`Vanilla DLinear` AAAI'23 without RevIN & `RevIN-DLinear`), and `2×2` same-backbone Random Init diagnostics.
+
+<p align="center">
+  <img src="paper_assets/figures/fig1_pareto_4d_radar.png" width="96%" alt="Unified 4-D Pareto Frontier"/>
+</p>
+
+### 1. Long-Term Multivariate Forecasting (5 Real-World Benchmarks, $L=336$, 20 Cells Avg FT MSE ↓)
+
+| Model | Weather ($C{=}21$) | ETTh1 ($C{=}7$) | ETTh2 ($C{=}7$) | ECL ($C{=}321$) | Traffic ($C{=}862$) | **5-DS Avg MSE ↓** | **5-DS `OOD_var` $R^2$ ↑** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **DynaState-JEPA v2.1 (Ours)** | **0.2284** | 0.4078 | 0.3356 | **0.1552** | 0.4012 | **0.3056 (#1 SSL+Sup)** | **+0.2368** *(+77.2% vs Rand)* |
+| **DynaState-JEPA v2.0** | 0.2297 | 0.4042 | 0.3565 | 0.1563 | **0.4005** | 0.3094 | **+0.2719 (#1)** |
+| *RevIN-DLinear (Sup. Ref.)* | 0.2483 | 0.4075 | 0.3148 | 0.1624 | 0.4230 | 0.3112 | — |
+| TS-JEPA *(2.05M)* | 0.2294 | 0.3997 | 0.3381 | 0.1598 | 0.4355 | 0.3125 | +0.1255 *(-36.7% vs Rand)* |
+| ShuffleMTM *(1.63M)* | 0.2336 | 0.4195 | 0.3311 | 0.1664 | 0.4210 | 0.3143 | +0.2475 *(`traffic -0.0079`)* |
+| *Vanilla DLinear (AAAI'23, Sup.)* | 0.2523 | 0.4312 | 0.3692 | 0.1598 | 0.4246 | 0.3274 | — |
+| TF-C *(1.99M)* | 0.2374 | 0.4725 | 0.3811 | 0.1690 | 0.4272 | 0.3374 | -0.3221 |
+| TS2Vec *(Official non-RevIN)* | 0.2838 | 1.1867 | 9.2881 | 0.3109 | 0.7508 | 2.3641 | -0.0556 |
+
+- Beats Vanilla `DLinear` on **5/5 real-world datasets** (`-6.7%` overall) and outperforms `RevIN-DLinear` on all 3 high-coupling datasets (`Weather -8.0%`, `ECL -4.5%`, `Traffic -5.2%`).
+- Outperforms `TS-JEPA` by `-8.0%` on `Traffic` and `ShuffleMTM` by `-6.8%` on `ECL` / `-4.7%` on `Traffic`.
+
+### 2. Multi-Seed Confirmation Across All Three Tasks (`seed ∈ {42, 43, 44}`, Mean ± Std)
+
+| Benchmark & Protocol | **DynaState-JEPA v2.1 (Ours)** | DynaState v2.1 (Rand.) | TS-JEPA | ShuffleMTM | TS2Vec / Sup. Ref. |
+|---|---:|---:|---:|---:|---:|
+| **Weather LTSF FT 4H MSE ↓** | **0.2283 ± 0.0005 (#1)** | 0.2297 ± 0.0008 | 0.2287 ± 0.0006 | 0.2308 ± 0.0026 | DLinear 0.2496 ± 0.0044 |
+| **ETTh1 LTSF FT 4H MSE ↓** | **0.4081 ± 0.0059** | 0.4126 ± 0.0048 | 0.4029 ± 0.0040 | 0.4186 ± 0.0028 | DLinear 0.4347 ± 0.0034 |
+| **Synthetic LTSF FT 4H MSE ↓** | **2.8478 ± 0.0004** | 2.8601 ± 0.0041 | 2.8401 ± 0.0117 | 2.9071 ± 0.0151 | RevIN-DLin 2.9181 ± 0.0148 |
+| **UEA-10 Frozen LP Acc ↑** | **64.06% ± 0.44% (#1 Patch)** | 62.99% ± 0.13% | 63.32% ± 1.01% | 59.71% ± 0.62% | TS2Vec 64.90% ± 1.39% |
+| **UEA-10 Pure Neural LP Acc ↑** | **63.38% ± 0.29% (#1 Patch)** | 61.89% ± 0.22% | 63.32% ± 1.01% | 59.71% ± 0.62% | TS2Vec 64.90% ± 1.39% |
+| **MTSAD-5 Native Zero-Head AUROC ↑** | **0.6016 ± 0.0101 (#1 Patch)** | 0.5735 ± 0.0295 | 0.5840 ± 0.0058 | 0.5831 ± 0.0035 | TS2Vec 0.6557 ± 0.0066 |
+| **MTSAD-5 Combined VUS-PR ↑** | **0.3266 ± 0.0018 (#1 Patch)** | 0.3259 ± 0.0031 | 0.3221 ± 0.0037 | 0.3220 ± 0.0041 | TS2Vec 0.3272 ± 0.0028 |
+
+### 3. Multi-Step Autoregressive Rollout & World-Model Moat
+
+<p align="center">
+  <img src="paper_assets/figures/fig2_rollout_stability.png" width="96%" alt="Multi-Step Autoregressive Rollout Stability"/>
+</p>
+
+- **16-Step AR Rollout Stability (`step=24`, 384h)**: **#1 at every horizon $K \in \{1, 2, 4, 8, 16\}$** on both `Weather` (`4.66`, `-64.5%` vs. `ShuffleMTM`, `-8.3%` vs. `TS-JEPA`) and `ETTh1` (`9.59`, `-43.0%` vs. `ShuffleMTM`, `-22.6%` vs. `Random Init`).
+- **Anti-Collapse Physics (`2×2` Diagnostic)**: Dense CI `TS-JEPA` suffers dimensional collapse on white-box synthetic probing (`Eff. Rank: 14.22 → 7.54`, `s_slow R² = -0.0075`), whereas `DynaState-JEPA v2.1` expands effective rank by **`+56%`** (`27.52 → 42.96`) and achieves **`#1` `s_slow R² = +0.1938`**.
+- **Low-Label & Cross-Channel-Count Transfer**: `#1` across all 4 label fractions (`5% / 10% / 20% / 100%`) on `SpokenArabicDigits` & `UWaveGestureLibrary`, and `4/4` positive LP transfer gains over Random Init including zero-architecture-change `ECL (C=321) → ETTh2 (C=7)`.
+
+See the full report in [benchmarking/results_v8_protocol_report.md](benchmarking/results_v8_protocol_report.md).
+
+---
+
+## Installation
 
 ```bash
-cd /home/fzg/My_Projects/JEPA/Pre-Train-JEPA
-PYTHON=/home/fzg/miniconda3/envs/pretrain/bin/python
-"$PYTHON" -m pip install --no-build-isolation --no-deps -e .
+git clone https://github.com/t12131219/DynaState-JEPA.git
+cd DynaState-JEPA
 
-/home/fzg/miniconda3/envs/pretrain/bin/pytest -q
-"$PYTHON" scripts/run_mvp_ablations.py --suite v1_2 --quick --output-dir results_v1_2_quick
-"$PYTHON" scripts/benchmark_scalability.py --quick --output-dir results_v1_2_quick
-"$PYTHON" scripts/train_pretrain.py --config configs/weather_mvp.yaml --output results_v1_2/weather.pt
-"$PYTHON" scripts/evaluate_downstream.py results_v1_2/weather.pt --track both --pred-len 96 --output results_v1_2/weather_h96.json
+# Recommended: Python 3.10+ with PyTorch 2.4+ (CUDA 12.x)
+pip install -e ".[dev]"
+
+# Verify installation (118 unit & integration tests)
+PYTHONPATH=.:src pytest -q
 ```
 
-The v1.2 suite writes `ablation_results.json` and `summary.md` under `results_v1_2/` by default. Omit `--quick` for full training or use `--only` with an experiment name. The runner defaults to `--suite v1_1`, with the original model options and `results_v1_1/` as its default output. A quick trial uses two updates at batch size 4, up to 20 chronologically spread windows per evaluation split, and one downstream head epoch. Use `--epochs` to override pretraining epochs and `--pred-lens` to set comma-separated forecast horizons.
+### Dataset Layout
 
-The synthetic, weather, and ETTh configs use 20 pretraining and 20 probe epochs, batch size 128, and 32 four-sample patches per window. The 321-channel electricity and 862-channel traffic configs use 10 pretraining and 12 probe epochs, 16 eight-sample patches, and eight neighbors. Device selection defaults to CUDA when available. CUDA training uses mixed precision and activation checkpointing and records peak allocated memory.
+Set `DYNASTATE_DATA_ROOT` (defaults to `../datasets` beside the repo root):
 
-## Data and masking
+```text
+$DYNASTATE_DATA_ROOT/
+├── weather.csv, ETTh1.csv, ETTh2.csv, electricity.csv, traffic.csv   # LTSF benchmarks
+├── classification/<UEA_Dataset>/{TRAIN,TEST}.ts                       # UEA-10 archive
+└── anomaly/{SMD,MSL,SMAP,PSM,SWaT}/                                   # MTSAD-5 benchmarks
+```
 
-- Window tensors use `[batch, time, channel]`. Channel tokens use `[batch, channel, patch, feature]`. Dense graph diagnostics use `[batch, patch, receiver, source]`.
-- CSVs are read from the `datasets/` directory beside the repository or from `DYNASTATE_DATA_ROOT`. Time-sorted windows stay inside chronological 70/10/20 splits, with the standardizer fitted on training rows. Forecast scores use these train-standardized units. Training windows are globally shuffled unless `sequential_batch` is enabled. Adjacent sequential windows can overlap heavily.
-- The synthetic benchmark has 12 sensors driven by an OU trend, a regime-dependent oscillator, and a fast AR process. Each active edge injects a known lagged source drive and two additional delayed taps. Dropout intervals remove incident graph edges and increase sensor noise. The item metadata contains the three latent trajectories, regime, adjacency, and raw-sample lags.
-- The online encoder masks raw samples before normalization, tokenization, or frequency routing. Alpha masks hide one channel, beta masks hide a time block, and gamma masks hide a whole channel plus a time block and supervise their intersection. The EMA encoder receives the full input. Its targets are layer-normalized and sliced at supervised outputs.
-- Slow predictions use coarse targets and preferred context four patches back. Fast predictions use individual targets and preferred context one patch back. The predictor uses eligible earlier patches when available and falls back to the nearest visible context at boundaries. SIGReg applies the batch-normalized Epps-Pulley statistic to one visible token per window after a BN projector. The loss weight ramps to `0.05` over the first epoch and gradients into the encoder are scaled by `0.25`. The reconstruction decoder sees predicted masked latents with reduced upstream gradients. Lag temperature, EMA momentum, and reconstruction weight follow the schedules in `experiment.py`.
+---
 
-## Experiments and diagnostics
+## Quickstart (`DynaState-JEPA v2.1`)
 
-- `exp3_v1_2_sigreg` sweeps fast-only SIGReg on synthetic and includes no SIGReg and all-subspace variants. It reports Graph AUC and latent-state recovery.
-- `real_v1_2_core` compares CI Patch-JEPA and DynaState-JEPA on weather and ETTh1 at 24- and 96-sample horizons.
-- `real_v1_2_high_c` makes the same comparison on electricity and traffic and reports the supervised DLinear forecast at both horizons.
+```python
+import torch
+from dynastate_jepa.models.dynastate import DynaStateJEPA
 
-Each epoch records subspace effective rank and participation ratio, the change in prediction L1 after permuting time gaps, within-window transition R@1, graph health, cross-layer linear CKA, a validation OOD-channel ridge score, and the LeJEPA proxy. Above 100 channels, the dashboard uses up to four validation windows and skips the dense graph. Causal routing uses raw and first-difference spectra from the visible prefix through the current patch. Lagged innovation correlation affects both the lag distribution and sparse edge weights. Synthetic diagnostics report graph AUC, lag MAE in raw samples, routed and active true-edge coverage, and lag-grid oracle MAE.
+model = DynaStateJEPA(
+    seq_len=336,
+    patch_len=12,
+    d_model=128,
+    d_slow=48,
+    d_fast=80,
+    d_pred=64,
+    n_heads=4,
+    top_k=4,
+    lag_window=3,
+    n_slots=4,
+    v21_mode=True,  # Enables v2.1 flagship (set v20_mode=True for v2.0 baseline)
+).cuda()
 
-The scalability benchmark measures one forward and backward pass through a sparse DynaState lag-graph block or a matched-width dense channel-patch attention block with explicit pairwise lag bias. Exact frequency neighbor search does quadratic work in the channel count with bounded workspace. The full CUDA benchmark uses batch size 8 and all six channel counts, recording latency, peak allocated memory, and OOMs in `scalability.md` and `scalability.json`. The quick run uses batch size 1 at 12 and 21 channels on CPU or CUDA.
+x = torch.randn(16, 336, 21, device="cuda")  # [Batch, Length, Channels]
 
-Track A compares an attentive head, a mean-pool head, and a state-only linear probe for synthetic latent recovery. The attentive and mean heads use train-standardized regression targets and also classify the regime. For OOD variable decoding, a fixed quarter of channels is masked in both probe splits. A ridge probe predicts their final values from the combined visible-channel final-patch and global states. Track B fits the same linear forecasting head on two frozen readouts (final-patch or time-mean encoder features, each with directly predicted future latents) and trains a separate supervised DLinear reference for each horizon. Probe and forecasting head test scores use the untouched chronological test split.
+# 1. Pure-JEPA Pretraining Step (zero pixel reconstruction)
+losses, diagnostics = model.forward_pretrain(x, progress=0.5)
+losses["loss"].backward()
+model.update_ema(momentum=0.996)
+
+# 2. Downstream Representations (Forecasting / Classification / Virtual Sensing)
+with torch.no_grad():
+    rep = model.encode(x, graphs=True)
+    # rep["h_out"]:    [B, C, P, d_model]  forecasting patch tokens (with zero-init S_L3_pure feedback)
+    # rep["S_L3"]:     [B, P, d_slow]      per-patch physical macro-state
+    # rep["S_global"]: [B, d_slow]         window-level macro-state
+    # rep["G"]:        [B, P, C, C]        sparse causal lag-graph routing weights
+```
+
+---
+
+## Reproducing Protocol v8 Benchmarks & Paper Assets
+
+> **Performance tip on multi-core CPUs**: export `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1` before running UEA classification probes to avoid BLAS thread contention inside `scikit-learn`.
+
+```bash
+export PYTHONPATH=.:src
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+
+# 1. LTSF 6 Benchmarks + Physical World-Model Moat (add --quick for 1-minute smoke test)
+python -u benchmarking/run_sota_benchmark.py \
+  --config benchmarking/configs/sota_v8.yaml \
+  --output-dir benchmarking/results_v8_ltsf \
+  --resume --save-checkpoints
+
+# 2. UEA-10 Multivariate Classification + Equal-Readout Control
+python -u benchmarking/run_classification_benchmark.py \
+  --config benchmarking/configs/classification_v8.yaml \
+  --output-dir benchmarking/results_v8_cls \
+  --resume --save-checkpoints
+
+# 3. MTSAD-5 Anomaly Detection (100% Native Zero-Head SSL + VUS-PR + Leak-Free Val-F1)
+python -u benchmarking/run_anomaly_benchmark.py \
+  --config benchmarking/configs/anomaly_v8.yaml \
+  --output-dir benchmarking/results_v8_ad \
+  --resume
+
+# 4. P1 SSL Highlights (Low-Label, Cross-Domain/Cross-Channel Transfer, AR Rollout K=1..16, 4-D Pareto)
+python -u benchmarking/run_ssl_highlights.py \
+  --sota-config benchmarking/configs/sota_v8.yaml \
+  --cls-config benchmarking/configs/classification_v8.yaml \
+  --ltsf-ckpt-dir benchmarking/results_v8_ltsf/checkpoints \
+  --cls-ckpt-dir benchmarking/results_v8_cls/checkpoints \
+  --ltsf-results benchmarking/results_v8_ltsf/sota_results.json \
+  --cls-results benchmarking/results_v8_cls/cls_results.json \
+  --ad-results benchmarking/results_v8_ad/ad_results.json \
+  --output-dir benchmarking/results_v8_highlights
+
+# 5. Regenerate All Camera-Ready LaTeX Tables & 300-DPI Figures (from verified JSON results)
+python benchmarking/generate_paper_assets.py
+python scripts/draw_v21_architecture_diagrams.py
+```
+
+---
+
+## Repository Structure
+
+```text
+.
+├── src/dynastate_jepa/              # Core model library (v1.2 -> v2.0 -> v2.1 flagship)
+│   ├── models/                      # Encoder, SparseLagGraphAttention, StructuredKoopman, DynaStateJEPA
+│   ├── losses/                      # SIGRegLoss (calibrated Epps-Pulley), MaskGenerator, objectives
+│   ├── data/                        # Chronological CSV datasets & SyntheticLagRegimeDataset
+│   └── eval/                        # Diagnostics (effective rank, OOD probe) & DLinear / RevIN-DLinear
+├── benchmarking/                    # Protocol v8 unified benchmark suite
+│   ├── adapters/                    # DynaState (v1.3..v2.1 + Rand.), TS-JEPA (+ Rand.), ShuffleMTM, TS2Vec, TF-C
+│   ├── configs/                     # sota_v8.yaml, classification_v8.yaml, anomaly_v8.yaml
+│   ├── run_{sota,classification,anomaly}_benchmark.py
+│   ├── run_ssl_highlights.py        # Low-label, cross-domain transfer, AR rollout, 4-D Pareto
+│   ├── world_model_moat.py          # Track C blackout & Track D relational anomaly / graph recovery
+│   ├── generate_paper_assets.py     # Reproducible LaTeX table + figure generator
+│   ├── results_v8_{ltsf,cls,ad,highlights,multiseed}/
+│   └── results_v8_protocol_report.md
+├── paper_assets/
+│   ├── tables/                      # table1_ltsf_main.tex .. table5_ssl_highlights.tex
+│   └── figures/                     # fig1_pareto_4d_radar .. fig4_lowlabel_and_3seed (.png & .pdf)
+├── Ideas/                           # Architecture overview & module logic diagrams (.png/.pdf/.svg)
+├── scripts/                         # Training, evaluation, and architecture diagram scripts
+└── tests/                           # 118 unit & integration tests (seeding, gradients, Protocol v8)
+```

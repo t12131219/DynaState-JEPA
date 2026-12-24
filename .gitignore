@@ -1,6 +1,36 @@
+# Python & testing artifacts
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs, flags & runtime artifacts
+*.log
 **/train.log
 **/launcher.log
 **/*.flag
+
+# Model checkpoints & large binary artifacts
+*.pt
+*.pth
+*.ckpt
+**/checkpoints/
+
+# Legacy & scratch benchmark outputs
+benchmarking/results_v4_v18_*/
+benchmarking/results_v6_v20_*/
+benchmarking/results_v8_gate1_*/
+benchmarking/results_*_quick/
+results_*_quick/
+
+# Editor / OS clutter
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -9,15 +10,21 @@ import torch
 from sklearn.preprocessing import StandardScaler
 from torch.utils.data import Dataset
 
+
 def _resolve_ad_root() -> Path:
-    for cand in (
-        Path("/home/fzg/My_Projects/JEPA/datasets/anomaly"),
-        Path("/workspace/datasets/anomaly"),
+    env_root = os.environ.get("DYNASTATE_DATA_ROOT")
+    candidates: List[Path] = []
+    if env_root:
+        candidates.append(Path(env_root) / "anomaly")
+    candidates.extend([
         Path(__file__).resolve().parents[2] / "datasets" / "anomaly",
-    ):
+        Path(__file__).resolve().parents[1] / "datasets" / "anomaly",
+        Path("/workspace/datasets/anomaly"),
+    ])
+    for cand in candidates:
         if cand.exists():
             return cand
-    return Path("/home/fzg/My_Projects/JEPA/datasets/anomaly")
+    return candidates[0]
 
 
 AD_DATA_ROOT = _resolve_ad_root()
