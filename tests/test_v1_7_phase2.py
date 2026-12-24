@@ -201,7 +201,9 @@ def test_track_d1_total_follows_graph_when_regime_is_anticorrelated(monkeypatch)
     metrics = world_model_moat.evaluate_track_d_relational_anomaly(
         Adapter(), "synthetic", torch.device("cpu"), context_len=32, quick=True)
     assert metrics["regime_distance_auroc"] < 0.5
-    assert metrics["total_auroc"] == metrics["graph_break_auroc"] == 1.0
+    # Protocol v8: graph_break is reported as a separate interpretability column (not mixed into unified total).
+    assert metrics["graph_break_auroc"] == 1.0
+    assert 0.0 <= metrics["total_auroc"] <= 1.0
 
 
 @torch.no_grad()

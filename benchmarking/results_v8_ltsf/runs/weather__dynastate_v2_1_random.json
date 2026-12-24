@@ -1,0 +1,92 @@
+{
+  "dataset": "weather",
+  "model": "dynastate_v2_1_random",
+  "num_channels": 21,
+  "context_len": 336,
+  "pretrain": {
+    "final_loss": null,
+    "mean_loss": null,
+    "steps": 0,
+    "best_step": 0,
+    "best_val_loss": null,
+    "train_seconds": 0.0,
+    "step_ms": 0.0,
+    "peak_vram_mb": 0.0,
+    "num_params": 1773344,
+    "trainable_params": 1012364
+  },
+  "track_a": {
+    "ood_var_r2": 0.3309748927036382,
+    "ood_var_raw_r2": 0.0033535457772728705,
+    "hidden_channels_count": 5,
+    "global_effective_rank": 7.998744964599609,
+    "global_participation_ratio": 4.041173458099365
+  },
+  "track_b": {
+    "linear_probe": {
+      "96": {
+        "mse": 0.1630910462321587,
+        "mae": 0.21557727278876296
+      },
+      "192": {
+        "mse": 0.20497686411820887,
+        "mae": 0.2528260186961538
+      },
+      "336": {
+        "mse": 0.25421557560586555,
+        "mae": 0.28854474938869173
+      },
+      "720": {
+        "mse": 0.3276884977461368,
+        "mae": 0.3371981223363129
+      }
+    },
+    "finetune": {
+      "96": {
+        "mse": 0.15065748614097657,
+        "mae": 0.2006414310417216
+      },
+      "192": {
+        "mse": 0.1940068126761462,
+        "mae": 0.24669577046986507
+      },
+      "336": {
+        "mse": 0.2446608963265328,
+        "mae": 0.28483338067292113
+      },
+      "720": {
+        "mse": 0.32589241184450063,
+        "mae": 0.34113232631817153
+      }
+    }
+  },
+  "track_c": {
+    "blackout_30pct": {
+      "mse": 0.6131022097753291,
+      "r2": 0.5102279543182178,
+      "dead_channels": 6,
+      "alpha": 1.0
+    },
+    "blackout_50pct": {
+      "mse": 0.6533694372879518,
+      "r2": 0.40552712456334344,
+      "dead_channels": 10,
+      "alpha": 10.0
+    }
+  },
+  "track_d": {
+    "anomaly": {
+      "surprise_auroc": 0.4606170654296875,
+      "surprise_ap": 0.4868272152962163,
+      "regime_distance_auroc": 0.3774261474609375,
+      "regime_distance_ap": 0.42917306686285883,
+      "total_auroc": 0.4183349609375,
+      "total_ap": 0.44306930783204734,
+      "graph_break_auroc": 0.9978790283203125,
+      "graph_break_ap": 0.9978860036935657,
+      "raw_corr_baseline_auroc": 0.8653411865234375,
+      "raw_corr_baseline_ap": 0.8117664763703942
+    }
+  },
+  "elapsed_seconds": 795.8020979319999
+}

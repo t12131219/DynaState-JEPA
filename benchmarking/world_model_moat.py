@@ -78,7 +78,7 @@ def evaluate_track_c_blackout(
         pred_te = Ridge(alpha=best_alpha).fit(tr_x, tr_y).predict(te_x)
         mse_te = float(np.mean((pred_te - te_y) ** 2))
         keep = te_y.var(axis=0) >= 1e-3
-        r2_te = float(r2_score(te_y[:, keep], pred_te[:, keep], multioutput="variance_weighted")) if keep.any() else float("nan")
+        r2_te = float(r2_score(te_y[:, keep], pred_te[:, keep], multioutput="variance_weighted")) if keep.any() else None
         results[f"blackout_{int(frac * 100)}pct"] = {
             "mse": mse_te,
             "r2": r2_te,
@@ -225,13 +225,12 @@ def evaluate_track_d_relational_anomaly(
         regime = _regime_distance((features - repr_center) / repr_scale)
         regime = (regime - regime_med) / regime_scale
         scores = {"surprise": surprise, "regime_distance": regime}
+        # 100% fair unified representation score across ALL models (no model-exclusive graph branch in total!)
+        scores["total"] = surprise + 0.5 * regime.clamp_min(0)
         if graph is not None and graph_reference is not None:
+            # Separate interpretability diagnostic column (reported alongside raw_corr_baseline)
             graph_break = _graph_break(graph, graph_reference)
-            scores["graph_break"] = graph_break
-            # Bound the auxiliary score in units of the calibrated graph dispersion.
-            scores["total"] = (graph_break - graph_median) / graph_scale + 0.1 * surprise.tanh()
-        else:
-            scores["total"] = surprise + 0.5 * regime.clamp_min(0)
+            scores["graph_break"] = (graph_break - graph_median) / graph_scale
         return scores
 
     # Non-learning raw pairwise cross-correlation reference baseline (reviewer fairness anchor)
@@ -326,4 +325,57 @@ def evaluate_track_d_counterfactual_do(
         "descendant_response": d_resp,
         "non_descendant_response": nd_resp,
         "causal_discrimination_ratio": float(ratio),
+    }
+
+
+@torch.no_grad()
+def evaluate_track_d_graph_recovery(
+    adapter: SSLAdapter,
+    device: torch.device,
+    *,
+    context_len: int = 336,
+    seed: int = 42,
+    quick: bool = False,
+) -> Dict[str, float]:
+    """Track D-2 (v8): White-Box Causal Lag-Graph Edge Recovery (Edge AUROC / Edge AP / Top-k Precision).
+
+    Directly measures whether the learned sparse causal lag attention graph ``G`` recovers the
+    true directed edges ``meta['adj']`` of the white-box synthetic dynamical system.
+    Models without an explicit cross-channel graph return NaN (reported as N/A).
+    """
+    if not (hasattr(adapter.model, "encode") and hasattr(adapter.model, "encoder")
+            and len(getattr(adapter.model.encoder, "stage2", [])) > 0):
+        return {"edge_auroc": None, "edge_ap": None, "topk_precision": None}
+
+    adapter.to(device).eval()
+    test_ds = build_dataset("synthetic", "test", context_len=context_len, horizon=0, stride=16, seed=seed, max_windows=16 if quick else 64)
+    y_true_all, y_score_all, topk_precs = [], [], []
+    for x, meta in DataLoader(test_ds, batch_size=8, shuffle=False):
+        x = x.to(device)
+        adj = meta["adj"][:, -1].float()  # [B, C, C] where adj[b, receiver, source] = 1
+        rep = adapter.model.encode(x, graphs=True)
+        g = rep.get("G")
+        if g is None:
+            return {"edge_auroc": None, "edge_ap": None, "topk_precision": None}
+        # Average attention weights across patches: [B, P, C, C] -> [B, C, C]
+        g_mean = g.mean(dim=1).float().cpu()
+        b, c, _ = g_mean.shape
+        off_diag = ~torch.eye(c, dtype=torch.bool)
+        for bi in range(b):
+            yt = (adj[bi][off_diag] > 0.5).numpy().astype(np.int64)
+            ys = g_mean[bi][off_diag].numpy().astype(np.float64)
+            if yt.sum() > 0 and yt.sum() < len(yt):
+                y_true_all.append(yt)
+                y_score_all.append(ys)
+                k = int(yt.sum())
+                top_idx = np.argsort(-ys)[:k]
+                topk_precs.append(float(yt[top_idx].mean()))
+    if not y_true_all:
+        return {"edge_auroc": None, "edge_ap": None, "topk_precision": None}
+    yt_cat = np.concatenate(y_true_all)
+    ys_cat = np.nan_to_num(np.concatenate(y_score_all), nan=0.0)
+    return {
+        "edge_auroc": float(roc_auc_score(yt_cat, ys_cat)),
+        "edge_ap": float(average_precision_score(yt_cat, ys_cat)),
+        "topk_precision": float(np.mean(topk_precs)),
     }

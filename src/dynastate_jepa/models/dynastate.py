@@ -67,7 +67,8 @@ class Encoder(nn.Module):
                  use_freq_residual: bool = False, v15_mode: bool = False,
                  v16_mode: bool = False, v17_mode: bool = False,
                  v18_mode: bool = False, v19_mode: bool = False,
-                 v20_mode: bool = False, use_state_gate: bool = True,
+                 v20_mode: bool = False, v21_mode: bool = False,
+                 use_state_gate: bool = True,
                  use_spectral_residual: bool = True):
         super().__init__()
         if not isinstance(n_slots, int) or n_slots < 1:
@@ -75,7 +76,8 @@ class Encoder(nn.Module):
         if legacy_pma and n_slots != 1:
             raise ValueError("The legacy PMA exports one state slot")
         self.patch_len, self.d_slow = patch_len, d_slow
-        self.v20_mode = v20_mode
+        self.v21_mode = v21_mode
+        self.v20_mode = v20_mode = v20_mode or v21_mode
         self.v19_mode = v19_mode
         self.v18_mode = v18_mode = v18_mode or v19_mode
         self.v17_mode = v17_mode = v17_mode or v18_mode
@@ -138,6 +140,12 @@ class Encoder(nn.Module):
             self.micro_tcn = CausalMicroTCN(d_model, patch_len)
             self.micro_norm = nn.LayerNorm(d_model)
             self.micro_gate = nn.Parameter(torch.zeros(1, 1, 1, d_model))
+        if v21_mode:
+            # Zero-initialized stat-free macro-state feedback into h_out so forecasting
+            # can adaptively consume S_L3 without RevIN leakage or high-C noise.
+            self.state_fb_norm = nn.LayerNorm(d_slow)
+            self.state_fb_proj = nn.Linear(d_slow, d_model)
+            self.state_fb_gate = nn.Parameter(torch.zeros(1, 1, 1, d_model))
         if v18_mode:
             self.sls = LatentSLS(d_model)
             self.prototype_head = HyperspherePrototypeHead(d_slow)
@@ -224,6 +232,7 @@ class Encoder(nn.Module):
         else:
             z = h2 @ basis_cast
             slow, fast = z.split([self.d_slow, z.size(-1) - self.d_slow], dim=-1)
+        slow_pure = slow
         if self.v17_mode:
             star_core = star_core @ basis.to(star_core.dtype)
             if not target_mode:
@@ -251,7 +260,21 @@ class Encoder(nn.Module):
         by_time = slow.transpose(1, 2)
         patch_slots, patch_slot_attn = self.pool(by_time, visible.transpose(1, 2), return_slots=True)
         global_slots, _ = self.pool(slow.flatten(1, 2), visible.flatten(1, 2), return_slots=True)
-        rep = dict(tok=tokens, h_L1=h1, h_L2=h2, z_slow=slow, z_fast=fast, S_L3=patch_slots.mean(-2),
+        h_out = h2
+        if self.v21_mode:
+            pure_slots, _ = self.pool(slow_pure.transpose(1, 2), visible.transpose(1, 2), return_slots=True)
+            if pure_slots.size(-2) == 1:
+                ctx_slow = pure_slots.squeeze(-2)[:, None].expand_as(slow_pure)
+            else:
+                by_patch_pure = slow_pure.masked_fill(~visible[..., None], 0).transpose(1, 2)
+                slot_logits = (by_patch_pure @ pure_slots.transpose(-1, -2)).float() / math.sqrt(self.d_slow)
+                affinity = slot_logits.softmax(-1).to(pure_slots.dtype)
+                personalized = (affinity @ pure_slots).transpose(1, 2)
+                ctx_slow = torch.where(visible[..., None], personalized, pure_slots.mean(-2)[:, None])
+            fb = self.state_fb_proj(self.state_fb_norm(ctx_slow))
+            h_out = h2 + torch.tanh(self.state_fb_gate).to(h2.dtype) * fb
+        rep = dict(tok=tokens, h_L1=h1, h_L2=h2, h_out=h_out,
+                    z_slow=slow, z_slow_pure=slow_pure, z_fast=fast, S_L3=patch_slots.mean(-2),
                     S_global=global_slots.mean(-2), S_L3_slots=patch_slots,
                     S_global_slots=global_slots, slot_attn=patch_slot_attn,
                     G=graph, tau_hat=lags, neighbors=neighbors,
@@ -289,6 +312,7 @@ class DynaStateJEPA(nn.Module):
                  use_freq_residual: bool = False, v15_mode: bool = False,
                  slot_ortho_weight: float = 0.0, v16_mode: bool = False, v17_mode: bool = False,
                  v18_mode: bool = False, v19_mode: bool = False, v20_mode: bool = False,
+                 v21_mode: bool = False,
                  use_state_gate: bool = True, use_spectral_residual: bool = True,
                  use_koopman_disp: bool = True):
         super().__init__()
@@ -300,7 +324,8 @@ class DynaStateJEPA(nn.Module):
         self.seq_len, self.patch_len = seq_len, patch_len
         self.d_model, self.d_slow, self.d_fast = d_model, d_slow, d_fast
         self.n_slots, self.legacy_pma = n_slots, legacy_pma
-        self.v20_mode = v20_mode
+        self.v21_mode = v21_mode
+        self.v20_mode = v20_mode = v20_mode or v21_mode
         self.v19_mode = v19_mode
         self.v18_mode = v18_mode = v18_mode or v19_mode
         self.v17_mode = v17_mode = v17_mode or v18_mode
@@ -323,7 +348,7 @@ class DynaStateJEPA(nn.Module):
                                use_innovation=use_innovation, n_slots=n_slots, legacy_pma=legacy_pma,
                                use_freq_residual=self.use_freq_residual, v15_mode=v15_mode,
                                v16_mode=v16_mode, v17_mode=v17_mode, v18_mode=v18_mode,
-                               v19_mode=v19_mode, v20_mode=v20_mode,
+                               v19_mode=v19_mode, v20_mode=v20_mode, v21_mode=v21_mode,
                                use_state_gate=use_state_gate,
                                use_spectral_residual=use_spectral_residual)
         if v18_mode:
@@ -333,7 +358,8 @@ class DynaStateJEPA(nn.Module):
             d_model, d_slow, d_fast, d_pred, n_heads, use_delta,
             permutation_equivariant=v15_mode or v16_mode, unclamped_horizon=v16_mode,
             dropout=0.1 if v16_mode else 0.0, multi_depth=v16_mode, context_head=v16_mode,
-            koopman_prior=v17_mode or (v20_mode and use_koopman_disp))
+            koopman_prior=v17_mode or (v20_mode and use_koopman_disp),
+            wide_freq=v21_mode)
         if v16_mode:
             self.projector = HiddenBNProjector(d_fast)
             self.slow_projector = HiddenBNProjector(d_slow)
@@ -406,7 +432,8 @@ class DynaStateJEPA(nn.Module):
 
     def target_latents(self, rep, long=4):
         if self.v16_mode:
-            latent = torch.cat((rep["z_slow"], rep["z_fast"]), dim=-1)
+            slow_src = rep.get("z_slow_pure", rep["z_slow"]) if self.v21_mode else rep["z_slow"]
+            latent = torch.cat((slow_src, rep["z_fast"]), dim=-1)
             return F.layer_norm(latent.float(), (self.d_model,))
         if not self.use_subspace_binding:
             target = rep["h_L2"]
@@ -423,15 +450,17 @@ class DynaStateJEPA(nn.Module):
         slow = slow.transpose(1, 2).reshape(b, c, p, d)
         return torch.cat((F.layer_norm(slow, (d,)), F.layer_norm(fast, (self.d_fast,))), dim=-1)
 
-    def _per_timestep_sigreg(self, samples, projector):
+    def _per_timestep_sigreg(self, samples, projector, effective_batch: int | None = None):
         if samples.size(0) == 0:
             return samples.new_zeros(())
         projected = projector(samples)
         # Bound characteristic-function activations while retaining a full batch per group.
         total = projected.new_zeros((), dtype=torch.float32)
         for group in projected.split(8):
-            value = (checkpoint(self.sigreg, group, use_reentrant=False)
-                     if torch.is_grad_enabled() else self.sigreg(group))
+            if torch.is_grad_enabled():
+                value = checkpoint(self.sigreg, group, effective_batch, use_reentrant=False)
+            else:
+                value = self.sigreg(group, effective_batch=effective_batch)
             total = total + group.size(0) * value
         return total / projected.size(0)
 
@@ -469,7 +498,12 @@ class DynaStateJEPA(nn.Module):
         slot_ortho = (gram - eye).square().mean() if self.n_slots > 1 else slots.new_zeros(())
 
         b_size = visible.size(0)
-        if self.v20_mode and b_size < 16 and self.n_slots > 1:
+        if self.v21_mode and b_size < 16 and self.n_slots > 1:
+            # Pool (B * n_slots) for lower Epps-Pulley variance, calibrated to independent b_size
+            # to avoid 4x penalty inflation on small-batch high-channel runs (e.g., traffic B=8).
+            slow_samples = slots.permute(1, 0, 2, 3).flatten(1, 2)  # [P, B*M_s, d_slow]
+            slow_sig = self._per_timestep_sigreg(slow_samples, self.slow_projector, effective_batch=b_size)
+        elif self.v20_mode and b_size < 16 and self.n_slots > 1:
             # Pool (B * n_slots) only on small-batch runs (e.g. traffic B=8 -> N_eff=32) for low-variance SIGReg.
             slow_samples = slots.permute(1, 0, 2, 3).flatten(1, 2)  # [P, B*M_s, d_slow]
             slow_sig = self._per_timestep_sigreg(slow_samples, self.slow_projector)
@@ -487,10 +521,11 @@ class DynaStateJEPA(nn.Module):
             # Reuse a visible draw if fewer than count channels are available.
             order = torch.where(patch_visible.gather(-1, order), order, order[..., :1])
             fast = fast.gather(2, order[..., None].expand(-1, -1, -1, self.d_fast))
-            if self.v20_mode and b_size < 16:
-                # Pool (B * count) only on small-batch runs (B=8 -> N_eff=32), preserving exact B>=16 weighting.
+            if (self.v20_mode and not self.v21_mode) and b_size < 16:
+                # Legacy v2.0 behavior: pool (B * count) on small-batch runs.
                 fast = fast.flatten(1, 2)  # [P_c, B*count, d_fast]
             else:
+                # v2.1 keeps fast SIGReg independent across batch (no cross-channel isotropy distortion).
                 fast = fast.transpose(1, 2).flatten(0, 1)
         else:
             fast = fast.new_empty((0, b_size, self.d_fast))

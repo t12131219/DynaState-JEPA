@@ -32,15 +32,57 @@ from benchmarking.data_anomaly import (
 MODEL_DISPLAY = {
     "dynastate_v1_7": "DynaState-JEPA v1.7 (Ours)",
     "dynastate_v1_8": "DynaState-JEPA v1.8 (Ours)",
-    "dynastate_v2_0": "DynaState-JEPA v2.0 (Ours)",
+    "dynastate_v2_0": "DynaState-JEPA v2.0",
+    "dynastate_v2_1": "DynaState-JEPA v2.1 (Ours)",
+    "dynastate_v2_1_random": "DynaState v2.1 (Random Init)",
     "dynastate_v1_9": "DynaState-JEPA v1.9 (Ours)",
     "dynastate_v1_6": "DynaState-JEPA v1.6",
     "dynastate_v1_5": "DynaState-JEPA v1.5",
     "shufflemtm": "ShuffleMTM",
     "tsjepa": "TS-JEPA",
+    "tsjepa_random": "TS-JEPA (Random Init)",
     "tfc": "TF-C",
     "ts2vec": "TS2Vec",
 }
+
+
+def _f1_at_threshold(y_true: np.ndarray, scores: np.ndarray, threshold: float) -> Tuple[float, float, float]:
+    """Leak-free point-wise F1 / Precision / Recall at a pre-calibrated threshold (no test-label sweep)."""
+    y_bin = (y_true > 0).astype(np.int64)
+    pred = (scores >= threshold).astype(np.int64)
+    tp = int(((pred == 1) & (y_bin == 1)).sum())
+    fp = int(((pred == 1) & (y_bin == 0)).sum())
+    fn = int(((pred == 0) & (y_bin == 1)).sum())
+    p = tp / max(tp + fp, 1)
+    r = tp / max(tp + fn, 1)
+    f1 = 2.0 * p * r / max(p + r, 1e-12)
+    return float(f1), float(p), float(r)
+
+
+def _compute_vus_pr(y_true: np.ndarray, scores: np.ndarray, buffers: Tuple[int, ...] = (0, 2, 4, 6, 8, 10)) -> float:
+    """Volume Under the Range-PR Surface (Paparrizos et al. VLDB'22, immune to PA-F1 inflation)."""
+    y_bin = (y_true > 0).astype(np.float64)
+    if y_bin.sum() == 0 or y_bin.sum() == len(y_bin):
+        return 0.0
+    aps = []
+    n = len(y_bin)
+    for buf in buffers:
+        if buf == 0:
+            y_soft = y_bin
+        else:
+            kernel = np.maximum(0.0, 1.0 - np.abs(np.arange(-buf, buf + 1)) / float(buf + 1))
+            y_soft = np.clip(np.convolve(y_bin, kernel, mode="full")[buf : buf + n], 0.0, 1.0)
+            y_soft = np.maximum(y_soft, y_bin)
+        # Soft-label average precision via sorted score thresholds
+        order = np.argsort(-scores)
+        ys = y_soft[order]
+        cum_tp = np.cumsum(ys)
+        ranks = np.arange(1, n + 1, dtype=np.float64)
+        prec = cum_tp / ranks
+        total_pos = max(float(ys.sum()), 1e-12)
+        ap = float((prec * ys).sum() / total_pos)
+        aps.append(ap)
+    return float(np.mean(aps))
 
 
 def set_seed(seed: int) -> None:
@@ -280,10 +322,24 @@ def _evaluate_mtsad_pointwise(
         centers = np.zeros((1, ref_g_norm.shape[1]), dtype=np.float64)
         ref_dists = (ref_g_norm ** 2).mean(axis=-1)
     gd_mu, gd_sd = float(np.mean(ref_dists)), float(max(np.std(ref_dists), 1e-4))
+    # Calibrate 100% leak-free normal-only 99% quantile thresholds on held-out normal reference windows
+    ref_z_rec = (ref_rec_agg - rec_mu) / rec_sd
+    ref_z_lat_win = np.clip((ref_dists - gd_mu) / gd_sd, -2.0, 15.0)
+    ref_z_lat = np.repeat(ref_z_lat_win, win_size)
+    if ref_lat_list:
+        ref_z_pred = (ref_lat_agg - lat_mu) / lat_sd
+        ref_native = 0.75 * ref_z_pred + 0.25 * ref_z_lat
+        ref_comb = 0.70 * ref_z_rec + 0.15 * ref_z_pred + 0.15 * ref_z_lat
+    else:
+        ref_native = ref_z_lat
+        ref_comb = 0.85 * ref_z_rec + 0.15 * ref_z_lat
+    val_th_native = float(np.quantile(ref_native, 0.99))
+    val_th_comb = float(np.quantile(ref_comb, 0.99))
 
     # 2. Score full test timeline with overlapping sliding windows
     te_len = len(x_test)
     score_sum = np.zeros(te_len, dtype=np.float64)
+    native_sum = np.zeros(te_len, dtype=np.float64)
     score_cnt = np.zeros(te_len, dtype=np.float64)
     recon_sum = np.zeros(te_len, dtype=np.float64)
 
@@ -301,8 +357,10 @@ def _evaluate_mtsad_pointwise(
         if ref_lat_list and lat_err is not None:
             lat_agg = _aggregate_channel_z_err(lat_err, lat_ch_mu, lat_ch_sd)
             z_pred = (lat_agg - lat_mu) / lat_sd
+            z_native = 0.75 * z_pred + 0.25 * z_lat
             z_tot = 0.70 * z_rec + 0.15 * z_pred + 0.15 * z_lat
         else:
+            z_native = np.broadcast_to(z_lat, z_rec.shape)
             z_tot = 0.85 * z_rec + 0.15 * z_lat
 
         starts_np = starts.numpy()
@@ -310,25 +368,49 @@ def _evaluate_mtsad_pointwise(
             e = min(te_len, int(s) + win_size)
             w = e - int(s)
             score_sum[int(s) : e] += z_tot[bi, :w]
+            native_sum[int(s) : e] += z_native[bi, :w]
             recon_sum[int(s) : e] += z_rec[bi, :w]
             score_cnt[int(s) : e] += 1.0
 
-    scores = score_sum / np.maximum(score_cnt, 1.0)
-    recon_scores = recon_sum / np.maximum(score_cnt, 1.0)
-    scores = np.nan_to_num(scores, nan=0.0, posinf=1e4, neginf=-1e4)
-    recon_scores = np.nan_to_num(recon_scores, nan=0.0, posinf=1e4, neginf=-1e4)
+    scores = np.nan_to_num(score_sum / np.maximum(score_cnt, 1.0), nan=0.0, posinf=1e4, neginf=-1e4)
+    native_scores = np.nan_to_num(native_sum / np.maximum(score_cnt, 1.0), nan=0.0, posinf=1e4, neginf=-1e4)
+    recon_scores = np.nan_to_num(recon_sum / np.maximum(score_cnt, 1.0), nan=0.0, posinf=1e4, neginf=-1e4)
 
+    # Combined metrics (with frozen linear recon head)
     pt_auroc = float(roc_auc_score(y_test, scores))
     pt_ap = float(average_precision_score(y_test, scores))
+    vus_pr = _compute_vus_pr(y_test, scores)
     pt_f1, pt_prec, pt_rec, _ = _best_f1_from_scores(y_test, scores)
+    val_f1, val_prec, val_rec = _f1_at_threshold(y_test, scores, val_th_comb)
     pa_f1 = _point_adjusted_f1(y_test, scores)
     recon_auroc = float(roc_auc_score(y_test, recon_scores))
+
+    # 100% Native Zero-Downstream-Head SSL metrics (no recon head!)
+    nat_auroc = float(roc_auc_score(y_test, native_scores))
+    nat_ap = float(average_precision_score(y_test, native_scores))
+    nat_vus_pr = _compute_vus_pr(y_test, native_scores)
+    nat_f1, nat_prec, nat_rec, _ = _best_f1_from_scores(y_test, native_scores)
+    nat_val_f1, nat_val_prec, nat_val_rec = _f1_at_threshold(y_test, native_scores, val_th_native)
+
     return {
+        "native_auroc": nat_auroc,
+        "native_ap": nat_ap,
+        "native_vus_pr": nat_vus_pr,
+        "native_point_f1": nat_f1,
+        "native_point_precision": nat_prec,
+        "native_point_recall": nat_rec,
+        "native_val_f1": nat_val_f1,
+        "native_val_precision": nat_val_prec,
+        "native_val_recall": nat_val_rec,
         "point_auroc": pt_auroc,
         "point_ap": pt_ap,
+        "vus_pr": vus_pr,
         "point_f1": pt_f1,
         "point_precision": pt_prec,
         "point_recall": pt_rec,
+        "val_f1": val_f1,
+        "val_precision": val_prec,
+        "val_recall": val_rec,
         "pa_f1_legacy": pa_f1,
         "recon_only_auroc": recon_auroc,
     }
@@ -338,12 +420,53 @@ def _render_ad_markdown(results: Dict[str, Any], datasets: List[str], models: Li
     lines = [
         "# Standard Multivariate Time-Series Anomaly Detection Benchmark (SMD / MSL / SMAP / PSM / SWaT)",
         "",
-        "## 1. Strict Point-Wise AUROC ↑ / PR-AUC ↑ (Zero Point-Adjustment Inflation)",
+        "## 1. 100% Native Zero-Downstream-Head SSL Anomaly Detection (AUROC ↑ / VUS-PR ↑ / Leak-Free Val-F1 ↑ / Best Point-F1 ↑)",
+        "",
+        "| Dataset | C / Anom% | " + " | ".join(MODEL_DISPLAY.get(m, m) for m in models) + " |",
+        "|---|---|" + "|".join(["---:"] * len(models)) + "|",
+    ]
+    nat_aurocs: Dict[str, List[float]] = {m: [] for m in models}
+    nat_vus: Dict[str, List[float]] = {m: [] for m in models}
+    nat_vf1: Dict[str, List[float]] = {m: [] for m in models}
+    nat_pf1: Dict[str, List[float]] = {m: [] for m in models}
+
+    for ds in datasets:
+        meta = results.get("datasets", {}).get(ds, {})
+        info = f"{meta.get('num_channels', '?')} / {meta.get('anomaly_ratio', 0)*100:.1f}%"
+        row = [ds, info]
+        for m in models:
+            r = results.get("runs", {}).get(f"{ds}__{m}", {}).get("metrics")
+            if r and "native_auroc" in r:
+                nat_aurocs[m].append(r["native_auroc"])
+                nat_vus[m].append(r["native_vus_pr"])
+                nat_vf1[m].append(r["native_val_f1"])
+                nat_pf1[m].append(r["native_point_f1"])
+                row.append(
+                    f"{r['native_auroc']:.4f} / {r['native_vus_pr']:.4f} / {r['native_val_f1']:.4f} / {r['native_point_f1']:.4f}"
+                )
+            else:
+                row.append("—")
+        lines.append("| " + " | ".join(row) + " |")
+
+    avg_nat = ["**Average (Native SSL)**", "—"]
+    for m in models:
+        if nat_aurocs[m]:
+            avg_nat.append(
+                f"**{np.mean(nat_aurocs[m]):.4f} / {np.mean(nat_vus[m]):.4f} / {np.mean(nat_vf1[m]):.4f} / {np.mean(nat_pf1[m]):.4f}**"
+            )
+        else:
+            avg_nat.append("—")
+    lines.append("| " + " | ".join(avg_nat) + " |")
+    lines.append("")
+
+    lines.extend([
+        "## 2. Combined Score with Normal-Only Linear Recon Head (AUROC ↑ / VUS-PR ↑ / Point-F1 ↑ / PA-F1 ↑)",
         "",
         "| Dataset | C / Test Len / Anom% | " + " | ".join(MODEL_DISPLAY.get(m, m) for m in models) + " |",
         "|---|---|" + "|".join(["---:"] * len(models)) + "|",
-    ]
+    ])
     aurocs: Dict[str, List[float]] = {m: [] for m in models}
+    vuss: Dict[str, List[float]] = {m: [] for m in models}
     f1s: Dict[str, List[float]] = {m: [] for m in models}
     paf1s: Dict[str, List[float]] = {m: [] for m in models}
 
@@ -355,42 +478,23 @@ def _render_ad_markdown(results: Dict[str, Any], datasets: List[str], models: Li
             r = results.get("runs", {}).get(f"{ds}__{m}", {}).get("metrics")
             if r:
                 aurocs[m].append(r["point_auroc"])
+                vuss[m].append(r.get("vus_pr", r["point_ap"]))
                 f1s[m].append(r["point_f1"])
                 paf1s[m].append(r["pa_f1_legacy"])
-                row.append(f"{r['point_auroc']:.4f} / {r['point_ap']:.4f}")
+                row.append(f"{r['point_auroc']:.4f} / {r.get('vus_pr', r['point_ap']):.4f} / {r['point_f1']:.4f} / {r['pa_f1_legacy']:.4f}")
             else:
                 row.append("—")
         lines.append("| " + " | ".join(row) + " |")
 
-    avg_row = ["**Average AUROC**", "—"]
+    avg_row = ["**Average (Combined)**", "—"]
     for m in models:
-        avg_row.append(f"**{np.mean(aurocs[m]):.4f}**" if aurocs[m] else "—")
-    lines.append("| " + " | ".join(avg_row) + " |")
-    lines.append("")
-
-    lines.extend([
-        "## 2. Strict Point-Wise Best-F1 ↑ / Legacy PA-F1 ↑",
-        "",
-        "| Dataset | " + " | ".join(MODEL_DISPLAY.get(m, m) for m in models) + " |",
-        "|---|" + "|".join(["---:"] * len(models)) + "|",
-    ])
-    for ds in datasets:
-        row = [ds]
-        for m in models:
-            r = results.get("runs", {}).get(f"{ds}__{m}", {}).get("metrics")
-            if r:
-                row.append(f"{r['point_f1']:.4f} / {r['pa_f1_legacy']:.4f}")
-            else:
-                row.append("—")
-        lines.append("| " + " | ".join(row) + " |")
-
-    avg_f1 = ["**Average Point-F1 / PA-F1**"]
-    for m in models:
-        if f1s[m]:
-            avg_f1.append(f"**{np.mean(f1s[m]):.4f} / {np.mean(paf1s[m]):.4f}**")
+        if aurocs[m]:
+            avg_row.append(
+                f"**{np.mean(aurocs[m]):.4f} / {np.mean(vuss[m]):.4f} / {np.mean(f1s[m]):.4f} / {np.mean(paf1s[m]):.4f}**"
+            )
         else:
-            avg_f1.append("—")
-    lines.append("| " + " | ".join(avg_f1) + " |")
+            avg_row.append("—")
+    lines.append("| " + " | ".join(avg_row) + " |")
     lines.append("")
     return "\n".join(lines)
 

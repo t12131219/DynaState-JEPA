@@ -8,7 +8,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from .base import SSLAdapter, chunked_channel_apply, revin_normalize, subsample_channels
+from .base import SSLAdapter, chunked_channel_apply, resolve_patch_len, revin_normalize, subsample_channels
 
 
 class CrossAttentionDecoderLayer(nn.Module):
@@ -98,14 +98,13 @@ class ShuffleMTMAdapter(SSLAdapter):
         seed: int = 42,
     ) -> None:
         super().__init__(num_channels=num_channels, context_len=context_len, config=config, seed=seed)
-        default_patch = 12 if context_len % 12 == 0 else 4
-        self.max_train_channels = int(self.config.get("max_train_channels", 32))
+        self.max_train_channels = int(self.config.get("max_train_channels", 64))
         self.chunk_size = int(self.config.get("chunk_size", 64))
         self.mask_ratio = float(self.config.get("mask_ratio", 0.4))
         torch.manual_seed(self.seed)
         self.model = ShuffleMTMModel(
             seq_len=context_len,
-            patch_len=int(self.config.get("patch_len", default_patch)),
+            patch_len=resolve_patch_len(self.config, context_len),
             d_model=int(self.config.get("d_model", 128)),
             n_heads=int(self.config.get("n_heads", 4)),
             e_layers=int(self.config.get("e_layers", 3)),
@@ -198,3 +197,34 @@ class ShuffleMTMAdapter(SSLAdapter):
             "channel_repr": chan_flat.float(),
             "norm_stats": tuple(s.float() for s in stats),
         }
+
+    @torch.no_grad()
+    def _native_anomaly_chunk(self, x_chunk: torch.Tensor) -> torch.Tensor:
+        b, l, c = x_chunk.shape
+        x_flat = x_chunk.transpose(1, 2).reshape(b * c, l)
+        patches = self.model.patchify(x_flat)  # [N, P, patch_len]
+        n, p, pl = patches.shape
+        positions = torch.arange(p, device=x_chunk.device)
+        n_blocks = min(4, max(2, p))
+        err_patches = torch.zeros((n, p, pl), device=x_chunk.device, dtype=torch.float32)
+        for block in positions.tensor_split(n_blocks):
+            if block.numel() == 0:
+                continue
+            mask = torch.zeros((n, p), device=x_chunk.device, dtype=torch.bool)
+            mask[:, block] = True
+            z = self.model.encode_patches(patches, mask=mask)
+            pred = self.model.decode(z, z).float()
+            err_patches[:, block, :] = (pred[:, block, :] - patches[:, block, :].float()).square()
+        return err_patches.reshape(b, c, p * pl)
+
+    @torch.no_grad()
+    def latent_anomaly_score(self, x: torch.Tensor) -> torch.Tensor:
+        """Native 4-block masked-reconstruction SSL anomaly score [B, L, C] (zero downstream head)."""
+        self.model.eval()
+        x = x.to(self.device)
+        x_norm, _ = revin_normalize(x)
+        err_ch = chunked_channel_apply(x_norm, self._native_anomaly_chunk, chunk_size=self.chunk_size)  # [B, C, P*pl]
+        err_full = err_ch.transpose(1, 2)
+        if err_full.size(1) < x.size(1):
+            err_full = F.pad(err_full, (0, 0, 0, x.size(1) - err_full.size(1)), mode="replicate")
+        return torch.nan_to_num(err_full[:, : x.size(1), :], nan=0.0, posinf=1e4, neginf=0.0)

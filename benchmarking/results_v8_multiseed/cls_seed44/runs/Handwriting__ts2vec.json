@@ -1,0 +1,47 @@
+{
+  "dataset": "Handwriting",
+  "model": "ts2vec",
+  "num_channels": 3,
+  "seq_len": 156,
+  "num_classes": 26,
+  "pretrain": {
+    "final_loss": 0.23990553617477417,
+    "mean_loss": 0.7462413422390819,
+    "steps": 800,
+    "best_step": 800,
+    "best_val_loss": null,
+    "train_seconds": 37.217197506004595,
+    "step_ms": 46.521496882505744,
+    "peak_vram_mb": 247.0390625,
+    "num_params": 637376,
+    "trainable_params": 637376
+  },
+  "linear_probe": {
+    "accuracy": 0.38235294117647056,
+    "macro_precision": 0.3649459866647303,
+    "macro_recall": 0.382075548341095,
+    "macro_f1": 0.36067113491655395,
+    "best_c": 100.0
+  },
+  "linear_probe_equal_scale": {
+    "accuracy": 0.3847058823529412,
+    "macro_precision": 0.36944898509665597,
+    "macro_recall": 0.3823334999025822,
+    "macro_f1": 0.36195733020979726,
+    "best_c": 10.0
+  },
+  "linear_probe_pure_neural": {
+    "accuracy": 0.38235294117647056,
+    "macro_precision": 0.3649459866647303,
+    "macro_recall": 0.382075548341095,
+    "macro_f1": 0.36067113491655395,
+    "best_c": 100.0
+  },
+  "finetune": {
+    "accuracy": 0.30117647058823527,
+    "macro_precision": 0.3021193359948554,
+    "macro_recall": 0.2962009572996358,
+    "macro_f1": 0.2700704216135471
+  },
+  "elapsed_seconds": 40.405159194997395
+}

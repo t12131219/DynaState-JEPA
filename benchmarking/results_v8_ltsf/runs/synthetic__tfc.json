@@ -1,0 +1,101 @@
+{
+  "dataset": "synthetic",
+  "model": "tfc",
+  "num_channels": 12,
+  "context_len": 336,
+  "pretrain": {
+    "final_loss": 5.352160930633545,
+    "mean_loss": 5.8184992557764055,
+    "steps": 1000,
+    "best_step": 1000,
+    "best_val_loss": 6.671924318586077,
+    "train_seconds": 45.437407081000856,
+    "step_ms": 45.437407081000856,
+    "peak_vram_mb": 476.29296875,
+    "num_params": 1993920,
+    "trainable_params": 1993920
+  },
+  "track_a": {
+    "ood_var_r2": -0.0017675271795902976,
+    "ood_var_raw_r2": -0.04315637754704227,
+    "hidden_channels_count": 3,
+    "global_effective_rank": 16.00627326965332,
+    "global_participation_ratio": 9.519685745239258,
+    "synthetic_state_r2": {
+      "s_slow": -0.06493706189402793,
+      "s_osc": -0.09662549591596092,
+      "s_fast": -0.028295863560983125
+    },
+    "synthetic_regime_acc": 0.38996138996138996
+  },
+  "track_b": {
+    "linear_probe": {
+      "96": {
+        "mse": 2.797013763118903,
+        "mae": 1.3027108257440239
+      },
+      "192": {
+        "mse": 2.9191484179490854,
+        "mae": 1.3296694924544816
+      },
+      "336": {
+        "mse": 2.9632303835881837,
+        "mae": 1.3371578964545832
+      },
+      "720": {
+        "mse": 3.0598468757932973,
+        "mae": 1.36162146913764
+      }
+    },
+    "finetune": {
+      "96": {
+        "mse": 2.777869411028894,
+        "mae": 1.2974506381325168
+      },
+      "192": {
+        "mse": 2.8751942939868598,
+        "mae": 1.3186850805018668
+      },
+      "336": {
+        "mse": 2.989543106386132,
+        "mae": 1.3432885429574557
+      },
+      "720": {
+        "mse": 3.170845175313339,
+        "mae": 1.3888285137493224
+      }
+    }
+  },
+  "track_c": {
+    "blackout_30pct": {
+      "mse": 0.5124576793017084,
+      "r2": 0.003664021359869469,
+      "dead_channels": 4,
+      "alpha": 10000.0
+    },
+    "blackout_50pct": {
+      "mse": 0.46375309146687205,
+      "r2": -0.002102942372924371,
+      "dead_channels": 6,
+      "alpha": 10000.0
+    }
+  },
+  "track_d": {
+    "anomaly": {
+      "surprise_auroc": 0.5188751220703125,
+      "surprise_ap": 0.5156614262377843,
+      "regime_distance_auroc": 0.4569549560546875,
+      "regime_distance_ap": 0.476836588117294,
+      "total_auroc": 0.5118255615234375,
+      "total_ap": 0.5063681801548228,
+      "raw_corr_baseline_auroc": 0.9532318115234375,
+      "raw_corr_baseline_ap": 0.9472225606441498
+    },
+    "graph_recovery": {
+      "edge_auroc": null,
+      "edge_ap": null,
+      "topk_precision": null
+    }
+  },
+  "elapsed_seconds": 162.02525878499728
+}

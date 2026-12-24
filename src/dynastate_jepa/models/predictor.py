@@ -1,5 +1,6 @@
 """Direct relative-time cross-attention in a narrow bottleneck."""
 
+import math
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -56,11 +57,16 @@ class DeltaBlock(nn.Module):
 class StructuredKoopman(nn.Module):
     """Identity slow dynamics and damped two-dimensional fast rotations."""
 
-    def __init__(self, d_fast):
+    def __init__(self, d_fast, *, wide_freq: bool = False):
         super().__init__()
         pairs = d_fast // 2
         self.sigma = nn.Parameter(torch.full((pairs,), -3.0))
-        self.omega = nn.Parameter(torch.linspace(0.05, 0.5, pairs))
+        if wide_freq:
+            # Cover low-frequency weekly cycles up to Nyquist (pi rad/patch, e.g. 24h at patch_len=12).
+            omega = torch.logspace(math.log10(0.05), math.log10(math.pi), pairs)
+        else:
+            omega = torch.linspace(0.05, 0.5, pairs)
+        self.omega = nn.Parameter(omega)
 
     def forward(self, z_slow, z_fast, delta_t):
         paired_width = 2 * self.omega.numel()
@@ -81,7 +87,7 @@ class DeltaTAdaLNPredictor(nn.Module):
                  use_delta=True, permutation_equivariant: bool = False,
                  unclamped_horizon: bool = False, dropout: float = 0.0,
                  multi_depth: bool = False, context_head: bool = False,
-                 koopman_prior: bool = False):
+                 koopman_prior: bool = False, wide_freq: bool = False):
         super().__init__()
         self.width, self.use_delta = d_pred, use_delta
         self.permutation_equivariant = permutation_equivariant
@@ -103,7 +109,7 @@ class DeltaTAdaLNPredictor(nn.Module):
         self.koopman_prior = koopman_prior
         if koopman_prior:
             self.d_slow = d_slow
-            self.koopman = StructuredKoopman(d_fast)
+            self.koopman = StructuredKoopman(d_fast, wide_freq=wide_freq)
             self.koopman_gate = nn.Parameter(torch.zeros(1, 1, 1, d_model))
 
     def predict_levels(self, latent):

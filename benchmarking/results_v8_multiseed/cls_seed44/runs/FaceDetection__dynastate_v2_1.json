@@ -1,0 +1,47 @@
+{
+  "dataset": "FaceDetection",
+  "model": "dynastate_v2_1",
+  "num_channels": 144,
+  "seq_len": 96,
+  "num_classes": 2,
+  "pretrain": {
+    "final_loss": 0.3384028673171997,
+    "mean_loss": 0.3186120063625276,
+    "steps": 800,
+    "best_step": 800,
+    "best_val_loss": null,
+    "train_seconds": 143.62608441400516,
+    "step_ms": 179.53260551750645,
+    "peak_vram_mb": 682.89892578125,
+    "num_params": 1570848,
+    "trainable_params": 911116
+  },
+  "linear_probe": {
+    "accuracy": 0.5700908059023837,
+    "macro_precision": 0.5701125082684024,
+    "macro_recall": 0.5700908059023837,
+    "macro_f1": 0.570057535203016,
+    "best_c": 0.01
+  },
+  "linear_probe_equal_scale": {
+    "accuracy": 0.5700908059023837,
+    "macro_precision": 0.5701125082684024,
+    "macro_recall": 0.5700908059023837,
+    "macro_f1": 0.570057535203016,
+    "best_c": 0.01
+  },
+  "linear_probe_pure_neural": {
+    "accuracy": 0.5587400681044268,
+    "macro_precision": 0.5587468990423876,
+    "macro_recall": 0.5587400681044268,
+    "macro_f1": 0.5587272405897304,
+    "best_c": 0.01
+  },
+  "finetune": {
+    "accuracy": 0.5786038592508513,
+    "macro_precision": 0.5786223205210195,
+    "macro_recall": 0.5786038592508513,
+    "macro_f1": 0.578579120841157
+  },
+  "elapsed_seconds": 706.779435909004
+}

@@ -10,7 +10,7 @@ from torch.nn import functional as F
 
 from dynastate_jepa.models.baselines import build_model
 
-from .base import SSLAdapter, subsample_channels
+from .base import SSLAdapter, adaptive_patch_len, subsample_channels
 
 
 def _cosine_anneal(start: float, end: float, progress: float) -> float:
@@ -29,6 +29,7 @@ class DynaStateAdapter(SSLAdapter):
     default_v18_mode = False
     default_v19_mode = False
     default_v20_mode = False
+    default_v21_mode = False
 
     def __init__(
         self,
@@ -41,25 +42,13 @@ class DynaStateAdapter(SSLAdapter):
         default_patch = 12 if context_len % 12 == 0 else 4
         v15 = bool(self.config.get("v15_mode", self.default_v15_mode))
         self.v15_mode = v15
-        self.v20_mode = self.default_v20_mode
+        self.v21_mode = self.default_v21_mode
+        self.v20_mode = self.default_v20_mode or self.v21_mode
         self.v19_mode = self.default_v19_mode
         self.v18_mode = self.default_v18_mode or self.v19_mode
         if self.v20_mode:
-            if "patch_len" not in self.config:
-                if context_len <= 160:
-                    if context_len % 4 == 0:
-                        default_patch = 4
-                    elif context_len % 6 == 0:
-                        default_patch = 6
-                elif context_len <= 320:
-                    if context_len % 8 == 0:
-                        default_patch = 8
-                    elif context_len % 12 == 0:
-                        default_patch = 12
-                    elif context_len % 6 == 0:
-                        default_patch = 6
-                    elif context_len % 4 == 0:
-                        default_patch = 4
+            if "patch_len" not in self.config or str(self.config.get("patch_len", "")).lower() == "auto":
+                default_patch = adaptive_patch_len(context_len)
         elif self.v19_mode:
             if "patch_len" not in self.config and context_len <= 160:
                 if context_len % 4 == 0:
@@ -77,10 +66,12 @@ class DynaStateAdapter(SSLAdapter):
         self.max_train_channels = int(self.config.get("max_train_channels", 64 if modern else 0))
         self.ema_start = float(self.config.get("ema_start", 0.985 if modern else 0.996))
         self.ema_end = float(self.config.get("ema_end", 0.999 if modern else 0.9999))
+        raw_patch = self.config.get("patch_len", default_patch)
+        resolved_patch = default_patch if (raw_patch is None or str(raw_patch).lower() == "auto") else int(raw_patch)
         model_cfg = {
             "n_slots": int(self.config.get("n_slots", 4)),
             "seq_len": int(context_len),
-            "patch_len": int(self.config.get("patch_len", default_patch)),
+            "patch_len": resolved_patch,
             "d_model": int(self.config.get("d_model", 128)),
             "d_slow": int(self.config.get("d_slow", 48)),
             "d_fast": int(self.config.get("d_fast", 80)),
@@ -101,6 +92,7 @@ class DynaStateAdapter(SSLAdapter):
             "v18_mode": self.v18_mode,
             "v19_mode": self.v19_mode,
             "v20_mode": self.v20_mode,
+            "v21_mode": self.v21_mode,
             "use_state_gate": bool(self.config.get("use_state_gate", True)),
             "use_spectral_residual": bool(self.config.get("use_spectral_residual", True)),
             "use_koopman_disp": bool(self.config.get("use_koopman_disp", True)),
@@ -474,12 +466,17 @@ class DynaStateV20Adapter(DynaStateV16Adapter):
             scale_summary = mu.new_zeros((b, 4))
 
         neural = (slots, global_slots, slow_pyramid, fast_pyramid, h1_summary)
+        include_scale = bool(self.config.get("include_scale_summary", True))
         if normalize_neural_blocks:
             # Stabilizes Phase-2 E2E fine-tuning against internal covariate shift while keeping scale_summary un-LN'd.
-            blocks = [F.layer_norm(blk, (blk.size(-1),)) for blk in neural] + [scale_summary]
+            blocks = [F.layer_norm(blk, (blk.size(-1),)) for blk in neural]
+            if include_scale:
+                blocks.append(scale_summary)
             return torch.cat(blocks, dim=-1), stats
         # Frozen probes / Moat / AD keep raw high-rank magnitudes (downstream probes fit train-only standardization).
-        return torch.cat((*neural, scale_summary), dim=-1), stats
+        if include_scale:
+            return torch.cat((*neural, scale_summary), dim=-1), stats
+        return torch.cat(neural, dim=-1), stats
 
     def encode_for_classification(self, x: torch.Tensor) -> torch.Tensor:
         c = x.size(-1)
@@ -537,3 +534,31 @@ class DynaStateV20Adapter(DynaStateV16Adapter):
             err_patch = torch.where(visible, err_patch, err)
         err_full = err_patch.transpose(1, 2).repeat_interleave(self.model.patch_len, dim=1)
         return torch.nan_to_num(err_full, nan=0.0, posinf=1e4, neginf=0.0)
+
+
+class DynaStateV21Adapter(DynaStateV20Adapter):
+    """v2.1 Flagship: Calibrated small-batch SIGReg, stat-free disp_loss, wide-band Koopman,
+    and zero-initialized stat-free S_L3 -> h_out macro-state feedback."""
+
+    name = "dynastate_v2_1"
+    default_v21_mode = True
+
+    def encode_for_forecast(self, x: torch.Tensor):
+        rep = self.model.encode(x, visible=None, graphs=False)
+        return rep["h_out"].flatten(2), rep["norm_stats"]
+
+    @torch.no_grad()
+    def encode(self, x, visible_idx=None):
+        out = super().encode(x, visible_idx=visible_idx)
+        return out
+
+
+class DynaStateV21RandomAdapter(DynaStateV21Adapter):
+    """Same-backbone Random Init (w/o JEPA pretraining) control for DynaState-JEPA v2.1."""
+
+    name = "dynastate_v2_1_random"
+
+    def __init__(self, num_channels: int, context_len: int = 336, config=None, seed: int = 42) -> None:
+        cfg = dict(config or {})
+        cfg["random_init"] = True
+        super().__init__(num_channels=num_channels, context_len=context_len, config=cfg, seed=seed)

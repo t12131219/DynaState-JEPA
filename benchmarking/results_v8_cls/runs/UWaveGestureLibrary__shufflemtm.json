@@ -1,0 +1,47 @@
+{
+  "dataset": "UWaveGestureLibrary",
+  "model": "shufflemtm",
+  "num_channels": 3,
+  "seq_len": 312,
+  "num_classes": 8,
+  "pretrain": {
+    "final_loss": 0.5735026001930237,
+    "mean_loss": 0.734584691748023,
+    "steps": 800,
+    "best_step": 800,
+    "best_val_loss": null,
+    "train_seconds": 21.426115417998517,
+    "step_ms": 26.782644272498146,
+    "peak_vram_mb": 277.5,
+    "num_params": 1628712,
+    "trainable_params": 1628712
+  },
+  "linear_probe": {
+    "accuracy": 0.625,
+    "macro_precision": 0.6289420740078635,
+    "macro_recall": 0.625,
+    "macro_f1": 0.6209706392449457,
+    "best_c": 100.0
+  },
+  "linear_probe_equal_scale": {
+    "accuracy": 0.61875,
+    "macro_precision": 0.6266538292570506,
+    "macro_recall": 0.6187499999999999,
+    "macro_f1": 0.6156378385154129,
+    "best_c": 100.0
+  },
+  "linear_probe_pure_neural": {
+    "accuracy": 0.625,
+    "macro_precision": 0.6289420740078635,
+    "macro_recall": 0.625,
+    "macro_f1": 0.6209706392449457,
+    "best_c": 100.0
+  },
+  "finetune": {
+    "accuracy": 0.6125,
+    "macro_precision": 0.6086873682529572,
+    "macro_recall": 0.6124999999999999,
+    "macro_f1": 0.6015105409870409
+  },
+  "elapsed_seconds": 25.80014856800335
+}

@@ -34,16 +34,21 @@ class MeanPool(nn.Module):
 
 
 class DLinear(nn.Module):
-    def __init__(self, seq_len, pred_len, channels):
+    def __init__(self, seq_len, pred_len, channels, *, use_revin: bool = True):
         super().__init__()
-        self.revin, self.decomp = RevIN(), MovingAvgDecomp()
+        self.use_revin = bool(use_revin)
+        self.revin = RevIN() if self.use_revin else None
+        self.decomp = MovingAvgDecomp()
         self.trend = nn.Linear(seq_len, pred_len)
         self.seasonal = nn.Linear(seq_len, pred_len)
 
     def forward(self, x):
-        x, stats = self.revin(x)
+        if self.revin is not None:
+            x, stats = self.revin(x)
+            trend, seasonal = self.decomp(x.transpose(1, 2))
+            return self.revin.inverse((self.trend(trend) + self.seasonal(seasonal)).transpose(1, 2), stats)
         trend, seasonal = self.decomp(x.transpose(1, 2))
-        return self.revin.inverse((self.trend(trend) + self.seasonal(seasonal)).transpose(1, 2), stats)
+        return (self.trend(trend) + self.seasonal(seasonal)).transpose(1, 2)
 
 
 def _fit(head, dataset, device, objective, epochs, batch_size, lr, seed):

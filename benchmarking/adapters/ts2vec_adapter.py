@@ -82,9 +82,11 @@ class TS2VecEncoder(nn.Module):
         )
         self.repr_dropout = nn.Dropout(p=0.1)
 
-    def forward(self, x: torch.Tensor, mask: bool = False) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, mask: bool = False, block_mask: Optional[torch.Tensor] = None) -> torch.Tensor:
         x = self.input_fc(x)
-        if mask and self.training:
+        if block_mask is not None:
+            x = x.masked_fill(block_mask.unsqueeze(-1), 0.0)
+        elif mask and self.training:
             b, l, _ = x.shape
             m = torch.empty((b, l, 1), device=x.device).bernoulli_(0.5)
             x = x * m
@@ -162,6 +164,8 @@ class TS2VecAdapter(SSLAdapter):
         output_dims = int(self.config.get("output_dims", 320))
         hidden_dims = int(self.config.get("hidden_dims", 64))
         depth = int(self.config.get("depth", 10))
+        # Official TS2Vec (AAAI 2022) does NOT apply per-window RevIN (dataset-level z-score only).
+        self.use_revin = bool(self.config.get("use_revin", False))
         torch.manual_seed(self.seed)
         self.model = TS2VecEncoder(
             input_dims=num_channels,
@@ -171,8 +175,15 @@ class TS2VecAdapter(SSLAdapter):
         )
         self.rng = np.random.default_rng(self.seed)
 
+    def _maybe_norm(self, x: torch.Tensor) -> Tuple[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
+        if self.use_revin:
+            return revin_normalize(x)
+        zeros = torch.zeros((x.size(0), 1, x.size(2)), device=x.device, dtype=x.dtype)
+        ones = torch.ones((x.size(0), 1, x.size(2)), device=x.device, dtype=x.dtype)
+        return x, (zeros, ones)
+
     def pretrain_step(self, x: torch.Tensor, step: int, total_steps: int) -> torch.Tensor:
-        x_norm, _ = revin_normalize(x)
+        x_norm, _ = self._maybe_norm(x)
         ts_l = x_norm.size(1)
         min_crop = max(16, ts_l // 4)
         crop_l = int(self.rng.integers(min_crop, ts_l + 1))
@@ -192,14 +203,14 @@ class TS2VecAdapter(SSLAdapter):
         self,
         x: torch.Tensor,
     ) -> Tuple[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
-        x_norm, stats = revin_normalize(x)
+        x_norm, stats = self._maybe_norm(x)
         seq = self.model(x_norm, mask=False)  # [B, L, D]
         # Official TS2Vec forecasting uses last-step representation (+ mean summary)
         feat = torch.cat((seq[:, -1, :], seq.mean(dim=1)), dim=-1)
         return feat, stats
 
     def encode_for_classification(self, x: torch.Tensor) -> torch.Tensor:
-        x_norm, _ = revin_normalize(x)
+        x_norm, _ = self._maybe_norm(x)
         seq = self.model(x_norm, mask=False)
         return torch.cat((seq[:, -1, :], seq.mean(dim=1)), dim=-1).float()
 
@@ -211,7 +222,7 @@ class TS2VecAdapter(SSLAdapter):
     ) -> Dict[str, torch.Tensor]:
         self.model.eval()
         x = x.to(self.device)
-        x_norm, stats = revin_normalize(x)
+        x_norm, stats = self._maybe_norm(x)
         x_in = apply_channel_mask(x_norm, visible_idx)
         seq = self.model(x_in, mask=False)
         global_repr = torch.cat((seq[:, -1, :], seq.mean(dim=1)), dim=-1).float()
@@ -220,3 +231,24 @@ class TS2VecAdapter(SSLAdapter):
             "channel_repr": global_repr,
             "norm_stats": tuple(s.float() for s in stats),
         }
+
+    @torch.no_grad()
+    def latent_anomaly_score(self, x: torch.Tensor) -> torch.Tensor:
+        """Official TS2Vec masked-vs-unmasked contextual representation L1 discrepancy [B, L, C]."""
+        self.model.eval()
+        x = x.to(self.device)
+        x_in, _ = self._maybe_norm(x)
+        b, l, c = x_in.shape
+        r_unmasked = self.model(x_in, mask=False).float()  # [B, L, D]
+        positions = torch.arange(l, device=x.device)
+        n_blocks = min(4, max(2, l))
+        err_t = torch.zeros((b, l), device=x.device, dtype=torch.float32)
+        for block in positions.tensor_split(n_blocks):
+            if block.numel() == 0:
+                continue
+            bmask = torch.zeros((b, l), device=x.device, dtype=torch.bool)
+            bmask[:, block] = True
+            r_masked = self.model(x_in, mask=False, block_mask=bmask).float()
+            err_t[:, block] = (r_unmasked[:, block, :] - r_masked[:, block, :]).abs().mean(dim=-1)
+        err_full = err_t.unsqueeze(-1).expand(b, l, c)
+        return torch.nan_to_num(err_full, nan=0.0, posinf=1e4, neginf=0.0)

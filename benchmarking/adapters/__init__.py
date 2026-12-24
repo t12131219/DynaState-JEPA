@@ -7,11 +7,12 @@ from typing import Any, Dict, Optional, Type
 from .base import SSLAdapter
 from .dynastate_adapter import (DynaStateAdapter, DynaStateV14Adapter, DynaStateV15Adapter,
                                 DynaStateV16Adapter, DynaStateV17Adapter, DynaStateV18Adapter,
-                                DynaStateV19Adapter, DynaStateV20Adapter)
+                                DynaStateV19Adapter, DynaStateV20Adapter, DynaStateV21Adapter,
+                                DynaStateV21RandomAdapter)
 from .shufflemtm_adapter import ShuffleMTMAdapter
 from .tfc_adapter import TFCAdapter
 from .ts2vec_adapter import TS2VecAdapter
-from .tsjepa_adapter import TSJEPAAdapter
+from .tsjepa_adapter import TSJEPAAdapter, TSJEPARandomAdapter
 
 ADAPTER_REGISTRY: Dict[str, Type[SSLAdapter]] = {
     "dynastate_v1_3": DynaStateAdapter,
@@ -22,10 +23,13 @@ ADAPTER_REGISTRY: Dict[str, Type[SSLAdapter]] = {
     "dynastate_v1_8": DynaStateV18Adapter,
     "dynastate_v1_9": DynaStateV19Adapter,
     "dynastate_v2_0": DynaStateV20Adapter,
+    "dynastate_v2_1": DynaStateV21Adapter,
+    "dynastate_v2_1_random": DynaStateV21RandomAdapter,
     "ts2vec": TS2VecAdapter,
     "tfc": TFCAdapter,
     "shufflemtm": ShuffleMTMAdapter,
     "tsjepa": TSJEPAAdapter,
+    "tsjepa_random": TSJEPARandomAdapter,
 }
 
 
@@ -54,10 +58,13 @@ __all__ = [
     "DynaStateV18Adapter",
     "DynaStateV19Adapter",
     "DynaStateV20Adapter",
+    "DynaStateV21Adapter",
+    "DynaStateV21RandomAdapter",
     "SSLAdapter",
     "ShuffleMTMAdapter",
     "TFCAdapter",
     "TS2VecAdapter",
     "TSJEPAAdapter",
+    "TSJEPARandomAdapter",
     "build_adapter",
 ]

@@ -1,0 +1,47 @@
+{
+  "dataset": "SpokenArabicDigits",
+  "model": "ts2vec",
+  "num_channels": 13,
+  "seq_len": 96,
+  "num_classes": 10,
+  "pretrain": {
+    "final_loss": 0.37113112211227417,
+    "mean_loss": 0.563465388007462,
+    "steps": 800,
+    "best_step": 800,
+    "best_val_loss": null,
+    "train_seconds": 34.88492174400017,
+    "step_ms": 43.60615218000021,
+    "peak_vram_mb": 156.7548828125,
+    "num_params": 638016,
+    "trainable_params": 638016
+  },
+  "linear_probe": {
+    "accuracy": 0.9213278763074124,
+    "macro_precision": 0.9223943050290384,
+    "macro_recall": 0.9213387297633874,
+    "macro_f1": 0.9214822446533205,
+    "best_c": 1.0
+  },
+  "linear_probe_equal_scale": {
+    "accuracy": 0.9313324238290132,
+    "macro_precision": 0.9319738176100364,
+    "macro_recall": 0.9313408053134079,
+    "macro_f1": 0.9314143304195728,
+    "best_c": 1.0
+  },
+  "linear_probe_pure_neural": {
+    "accuracy": 0.9213278763074124,
+    "macro_precision": 0.9223943050290384,
+    "macro_recall": 0.9213387297633874,
+    "macro_f1": 0.9214822446533205,
+    "best_c": 1.0
+  },
+  "finetune": {
+    "accuracy": 0.967712596634834,
+    "macro_precision": 0.9686251062724269,
+    "macro_recall": 0.9677189705271896,
+    "macro_f1": 0.9677821777771834
+  },
+  "elapsed_seconds": 139.03391441699932
+}

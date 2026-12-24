@@ -1,0 +1,79 @@
+{
+  "dataset": "electricity",
+  "model": "tsjepa_random",
+  "num_channels": 321,
+  "context_len": 336,
+  "pretrain": {
+    "final_loss": null,
+    "mean_loss": null,
+    "steps": 0,
+    "best_step": 0,
+    "best_val_loss": null,
+    "train_seconds": 0.0,
+    "step_ms": 0.0,
+    "peak_vram_mb": 0.0,
+    "num_params": 2049024,
+    "trainable_params": 1118016
+  },
+  "track_a": {
+    "ood_var_r2": 0.017548319835985052,
+    "ood_var_raw_r2": 0.009905577185729585,
+    "hidden_channels_count": 80,
+    "global_effective_rank": 2.690453052520752,
+    "global_participation_ratio": 2.232753038406372
+  },
+  "track_b": {
+    "linear_probe": {
+      "96": {
+        "mse": 0.13138765984905212,
+        "mae": 0.23565228540524424
+      },
+      "192": {
+        "mse": 0.14829782994405113,
+        "mae": 0.25081191173080003
+      },
+      "336": {
+        "mse": 0.1686508884968163,
+        "mae": 0.2677633906742487
+      },
+      "720": {
+        "mse": 0.21305350506260068,
+        "mae": 0.3014671960026104
+      }
+    },
+    "finetune": {
+      "96": {
+        "mse": 0.12593702562002496,
+        "mae": 0.22825175262184802
+      },
+      "192": {
+        "mse": 0.14330138739273038,
+        "mae": 0.2420675571471143
+      },
+      "336": {
+        "mse": 0.16426576293833842,
+        "mae": 0.26157792244692335
+      },
+      "720": {
+        "mse": 0.2086939225216803,
+        "mae": 0.2956770866562939
+      }
+    }
+  },
+  "track_c": {
+    "blackout_30pct": {
+      "mse": 0.3628734020403351,
+      "r2": 0.0525259628703019,
+      "dead_channels": 96,
+      "alpha": 100.0
+    },
+    "blackout_50pct": {
+      "mse": 0.42990764500071144,
+      "r2": -0.08837251306461502,
+      "dead_channels": 160,
+      "alpha": 10000.0
+    }
+  },
+  "track_d": {},
+  "elapsed_seconds": 1331.2056594329988
+}

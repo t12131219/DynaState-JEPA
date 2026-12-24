@@ -1,0 +1,47 @@
+{
+  "dataset": "SelfRegulationSCP1",
+  "model": "tsjepa",
+  "num_channels": 6,
+  "seq_len": 384,
+  "num_classes": 2,
+  "pretrain": {
+    "final_loss": 0.015758486464619637,
+    "mean_loss": 0.027827217490412295,
+    "steps": 800,
+    "best_step": 800,
+    "best_val_loss": null,
+    "train_seconds": 16.560680155002046,
+    "step_ms": 20.700850193752558,
+    "peak_vram_mb": 176.2919921875,
+    "num_params": 2049024,
+    "trainable_params": 1118016
+  },
+  "linear_probe": {
+    "accuracy": 0.7713310580204779,
+    "macro_precision": 0.7781542279060889,
+    "macro_recall": 0.7715963097567794,
+    "macro_f1": 0.770034557488432,
+    "best_c": 0.01
+  },
+  "linear_probe_equal_scale": {
+    "accuracy": 0.7815699658703071,
+    "macro_precision": 0.790673649817413,
+    "macro_recall": 0.7818702823595192,
+    "macro_f1": 0.7799680841077631,
+    "best_c": 0.01
+  },
+  "linear_probe_pure_neural": {
+    "accuracy": 0.7713310580204779,
+    "macro_precision": 0.7781542279060889,
+    "macro_recall": 0.7715963097567794,
+    "macro_f1": 0.770034557488432,
+    "best_c": 0.01
+  },
+  "finetune": {
+    "accuracy": 0.764505119453925,
+    "macro_precision": 0.7752542372881356,
+    "macro_recall": 0.7648401826484018,
+    "macro_f1": 0.7623346852406983
+  },
+  "elapsed_seconds": 19.038072035997175
+}

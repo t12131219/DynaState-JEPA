@@ -1,0 +1,47 @@
+{
+  "dataset": "PEMS-SF",
+  "model": "dynastate_v2_1_random",
+  "num_channels": 963,
+  "seq_len": 144,
+  "num_classes": 7,
+  "pretrain": {
+    "final_loss": null,
+    "mean_loss": null,
+    "steps": 0,
+    "best_step": 0,
+    "best_val_loss": null,
+    "train_seconds": 0.0,
+    "step_ms": 0.0,
+    "peak_vram_mb": 0.0,
+    "num_params": 1574688,
+    "trainable_params": 913036
+  },
+  "linear_probe": {
+    "accuracy": 0.8323699421965318,
+    "macro_precision": 0.8349818854744963,
+    "macro_recall": 0.8288993775950297,
+    "macro_f1": 0.8273874357028549,
+    "best_c": 1.0
+  },
+  "linear_probe_equal_scale": {
+    "accuracy": 0.8323699421965318,
+    "macro_precision": 0.8349818854744963,
+    "macro_recall": 0.8288993775950297,
+    "macro_f1": 0.8273874357028549,
+    "best_c": 1.0
+  },
+  "linear_probe_pure_neural": {
+    "accuracy": 0.8208092485549133,
+    "macro_precision": 0.8246409674981104,
+    "macro_recall": 0.8159123646080167,
+    "macro_f1": 0.8159882775141183,
+    "best_c": 1.0
+  },
+  "finetune": {
+    "accuracy": 0.47398843930635837,
+    "macro_precision": 0.5410008578211343,
+    "macro_recall": 0.480966810966811,
+    "macro_f1": 0.4316643585513577
+  },
+  "elapsed_seconds": 109.01313379600106
+}

@@ -8,7 +8,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from .base import SSLAdapter, chunked_channel_apply, revin_normalize, subsample_channels
+from .base import SSLAdapter, chunked_channel_apply, resolve_patch_len, revin_normalize, subsample_channels
 
 
 def _nt_xent_loss(z1: torch.Tensor, z2: torch.Tensor, temperature: float = 0.2) -> torch.Tensor:
@@ -122,16 +122,15 @@ class TFCAdapter(SSLAdapter):
         seed: int = 42,
     ) -> None:
         super().__init__(num_channels=num_channels, context_len=context_len, config=config, seed=seed)
-        default_patch = 12 if context_len % 12 == 0 else 8
         self.d_model = int(self.config.get("d_model", 128))
-        self.max_train_channels = int(self.config.get("max_train_channels", 32))
+        self.max_train_channels = int(self.config.get("max_train_channels", 64))
         self.chunk_size = int(self.config.get("chunk_size", 64))
         self.lambda_tf = float(self.config.get("lambda_tf", 0.2))
         self.temperature = float(self.config.get("temperature", 0.2))
         torch.manual_seed(self.seed)
         self.model = TFCEncoder(
             seq_len=context_len,
-            patch_len=int(self.config.get("patch_len", default_patch)),
+            patch_len=resolve_patch_len(self.config, context_len),
             d_model=self.d_model,
             n_heads=int(self.config.get("n_heads", 4)),
             n_layers=int(self.config.get("n_layers", 2)),
@@ -219,3 +218,24 @@ class TFCAdapter(SSLAdapter):
             "channel_repr": chan_flat.float(),
             "norm_stats": tuple(s.float() for s in stats),
         }
+
+    @torch.no_grad()
+    def _tf_anomaly_chunk(self, x_chunk: torch.Tensor) -> torch.Tensor:
+        b, l, c = x_chunk.shape
+        x_t = x_chunk.transpose(1, 2).reshape(b * c, l)
+        x_f = self._to_freq(x_t)
+        _, z_t, _, z_f = self.model(x_t, x_f)
+        z_t = F.normalize(z_t.float(), dim=-1)
+        z_f = F.normalize(z_f.float(), dim=-1)
+        # Native TF-C time-frequency consistency violation per channel
+        mismatch = (z_t - z_f).square().mean(dim=-1).reshape(b, c, 1).expand(b, c, l)
+        return mismatch
+
+    @torch.no_grad()
+    def latent_anomaly_score(self, x: torch.Tensor) -> torch.Tensor:
+        """Native TF-C time-frequency consistency divergence [B, L, C]."""
+        self.model.eval()
+        x = x.to(self.device)
+        x_norm, _ = revin_normalize(x)
+        err = chunked_channel_apply(x_norm, self._tf_anomaly_chunk, chunk_size=self.chunk_size).transpose(1, 2)
+        return torch.nan_to_num(err, nan=0.0, posinf=1e4, neginf=0.0)

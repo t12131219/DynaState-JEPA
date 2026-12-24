@@ -1,0 +1,28 @@
+\begin{table*}[t]
+\centering
+\caption{P1 Self-Supervised Highlights: (A) Multi-Step Autoregressive Rollout cumulative MSE $\downarrow$ ($K=16$, step=24), (B) Low-Label UEA classification accuracy $\uparrow$ (5\% / 10\% / 20\% labels), and (C) Zero-Architecture-Change Cross-Domain \& Cross-Channel-Count Transfer (LP / FT Avg MSE $\downarrow$).}
+\label{tab:ssl_highlights}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+Benchmark & Setting & \textbf{DynaState v2.1} & DynaState (Rand.) & TS-JEPA & ShuffleMTM \\
+\midrule
+AR Rollout ($K{=}16$, MSE $\downarrow$) & Weather & \textbf{4.6594} & \underline{4.6775} & 5.0797 & 13.1084 \\
+ & ETTh1 & \textbf{9.5888} & 12.3810 & \underline{10.3719} & 16.8153 \\
+ & Synthetic & \underline{49.4206} & 50.3588 & \textbf{47.5722} & 50.4151 \\
+\midrule
+Low-Label UEA (Acc $\uparrow$) & SpokenArabic (5\%) & \textbf{79.17\%} & \underline{78.44\%} & 78.17\% & 72.03\% \\
+ & SpokenArabic (10\%) & \textbf{84.81\%} & \underline{83.54\%} & 79.63\% & 77.99\% \\
+ & SpokenArabic (20\%) & \textbf{87.36\%} & \underline{85.54\%} & 84.45\% & 83.17\% \\
+ & UWaveGesture (5\%) & \textbf{48.75\%} & 42.19\% & \underline{46.88\%} & 46.56\% \\
+ & UWaveGesture (10\%) & \textbf{48.75\%} & 42.19\% & \underline{46.88\%} & 46.56\% \\
+ & UWaveGesture (20\%) & \textbf{53.44\%} & 45.94\% & 51.56\% & \underline{52.50\%} \\
+\midrule
+Cross-Domain Transfer (LP / FT) & ETTh2 $\to$ ETTh1 ($7 \to 7$) & \underline{0.4114} / 0.4157 & 0.4186 / 0.4142 & \textbf{0.4042} / 0.4072 & 0.4226 / 0.4197 \\
+ & ETTh1 $\to$ ETTh2 ($7 \to 7$) & \underline{0.3289} / 0.3315 & 0.3394 / 0.3279 & \textbf{0.3252} / 0.3263 & 0.3335 / 0.3371 \\
+ & Weather $\to$ ETTh1 ($21 \to 7$) & 0.4140 / 0.4169 & 0.4186 / 0.4142 & \textbf{0.4108} / 0.4138 & \underline{0.4128} / 0.4114 \\
+ & ECL $\to$ ETTh2 ($321 \to 7$) & \underline{0.3328} / 0.3287 & 0.3394 / 0.3279 & \textbf{0.3245} / 0.3251 & 0.3420 / 0.3455 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

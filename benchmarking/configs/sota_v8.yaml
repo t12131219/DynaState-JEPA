@@ -1,0 +1,136 @@
+# Benchmark Protocol v8: Fair Converged LTSF + Physical World-Model Moat + 2x2 JEPA Diagnostic
+# - Equal parameter budgets (~1.6M-1.9M) and equal channel subsampling (64) across SSL models
+# - Converged pretraining (3000 / 2000 steps) & fair fine-tuning (4 freeze + 15 FT, max_steps=200, patience=4)
+# - Dual Supervised Anchors: Vanilla DLinear (AAAI'23, use_revin=False) & RevIN-DLinear (Sup. Ref.)
+# - 2x2 Temporal JEPA Diagnostic: {TS-JEPA, DynaState v2.1} x {Random Init, Pretrained}
+seed: 42
+context_len: 336
+horizons: [96, 192, 336, 720]
+
+datasets:
+  - weather
+  - ETTh1
+  - ETTh2
+  - electricity
+  - traffic
+  - synthetic
+
+ssl_models:
+  - dynastate_v2_1
+  - dynastate_v2_1_random
+  - dynastate_v2_0
+  - tsjepa
+  - tsjepa_random
+  - shufflemtm
+  - ts2vec
+  - tfc
+
+include_dlinear: true
+include_revin_dlinear: true
+run_finetune: true
+run_moat: true
+
+training:
+  batch_size: 64
+  small_dataset_steps: 1000
+  pretrain_steps: 2000
+  high_channel_steps: 1600
+  probe_epochs: 12
+  freeze_epochs: 4
+  finetune_epochs: 15
+  max_steps_per_epoch: 200
+  backbone_lr: 0.0002
+  head_lr: 0.001
+  patience: 4
+  lr: 0.0003
+  weight_decay: 0.05
+
+model_configs:
+  dynastate_v2_1:
+    n_slots: 4
+    patch_len: auto
+    d_model: 128
+    d_slow: 48
+    d_fast: 80
+    d_pred: 64
+    n_heads: 4
+    top_k: 4
+    lag_window: 3
+    causal_lag: true
+    sig_weight: 0.05
+    max_train_channels: 64
+    ema_start: 0.985
+    ema_end: 0.999
+  dynastate_v2_1_random:
+    n_slots: 4
+    patch_len: auto
+    d_model: 128
+    d_slow: 48
+    d_fast: 80
+    d_pred: 64
+    n_heads: 4
+    top_k: 4
+    lag_window: 3
+    causal_lag: true
+    sig_weight: 0.05
+    max_train_channels: 64
+    ema_start: 0.985
+    ema_end: 0.999
+  dynastate_v2_0:
+    n_slots: 4
+    patch_len: auto
+    d_model: 128
+    d_slow: 48
+    d_fast: 80
+    d_pred: 64
+    n_heads: 4
+    top_k: 4
+    lag_window: 3
+    causal_lag: true
+    sig_weight: 0.05
+    max_train_channels: 64
+    ema_start: 0.985
+    ema_end: 0.999
+  tsjepa:
+    patch_len: auto
+    d_model: 192
+    d_pred: 96
+    n_heads: 4
+    e_layers: 3
+    pred_layers: 2
+    mask_ratio: 0.4
+    max_train_channels: 64
+    chunk_size: 64
+  tsjepa_random:
+    patch_len: auto
+    d_model: 192
+    d_pred: 96
+    n_heads: 4
+    e_layers: 3
+    pred_layers: 2
+    mask_ratio: 0.4
+    max_train_channels: 64
+    chunk_size: 64
+  shufflemtm:
+    patch_len: auto
+    d_model: 224
+    n_heads: 4
+    e_layers: 3
+    d_layers: 1
+    d_ff: 448
+    mask_ratio: 0.4
+    max_train_channels: 64
+    chunk_size: 64
+  ts2vec:
+    output_dims: 320
+    hidden_dims: 64
+    depth: 10
+    use_revin: false
+  tfc:
+    patch_len: auto
+    d_model: 192
+    n_heads: 4
+    n_layers: 3
+    lambda_tf: 0.2
+    max_train_channels: 64
+    chunk_size: 64

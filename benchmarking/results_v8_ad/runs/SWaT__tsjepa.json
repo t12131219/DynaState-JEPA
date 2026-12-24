@@ -1,0 +1,41 @@
+{
+  "dataset": "SWaT",
+  "model": "tsjepa",
+  "num_channels": 51,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": 0.012807757593691349,
+    "mean_loss": 0.022126393165905027,
+    "steps": 1000,
+    "best_step": 1000,
+    "best_val_loss": null,
+    "train_seconds": 37.54011166999953,
+    "step_ms": 37.54011166999953,
+    "peak_vram_mb": 1778.86181640625,
+    "num_params": 2045952,
+    "trainable_params": 1116480
+  },
+  "metrics": {
+    "native_auroc": 0.7312273633938657,
+    "native_ap": 0.2428581928857989,
+    "native_vus_pr": 0.24390527549641586,
+    "native_point_f1": 0.3932670237184392,
+    "native_point_precision": 0.30446262737814367,
+    "native_point_recall": 0.5552077039966313,
+    "native_val_f1": 0.019060985361554907,
+    "native_val_precision": 0.08774038461538461,
+    "native_val_recall": 0.010691858442723495,
+    "point_auroc": 0.8283312633724301,
+    "point_ap": 0.7126602400460142,
+    "vus_pr": 0.7113177318750589,
+    "point_f1": 0.7451503643641588,
+    "point_precision": 0.9880239520958084,
+    "point_recall": 0.5981216015818092,
+    "val_f1": 0.26405469906899337,
+    "val_precision": 0.1556473378052615,
+    "val_recall": 0.8700133648230534,
+    "pa_f1_legacy": 0.8542958194245748,
+    "recon_only_auroc": 0.827613240782025
+  },
+  "elapsed_seconds": 61.62674109699947
+}

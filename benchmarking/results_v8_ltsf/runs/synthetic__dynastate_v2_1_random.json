@@ -1,0 +1,103 @@
+{
+  "dataset": "synthetic",
+  "model": "dynastate_v2_1_random",
+  "num_channels": 12,
+  "context_len": 336,
+  "pretrain": {
+    "final_loss": null,
+    "mean_loss": null,
+    "steps": 0,
+    "best_step": 0,
+    "best_val_loss": null,
+    "train_seconds": 0.0,
+    "step_ms": 0.0,
+    "peak_vram_mb": 0.0,
+    "num_params": 1773344,
+    "trainable_params": 1012364
+  },
+  "track_a": {
+    "ood_var_r2": 0.11899144832093654,
+    "ood_var_raw_r2": -0.015682542453337722,
+    "hidden_channels_count": 3,
+    "global_effective_rank": 27.516162872314453,
+    "global_participation_ratio": 11.661412239074707,
+    "synthetic_state_r2": {
+      "s_slow": 0.12262963729873189,
+      "s_osc": 0.45413505300920654,
+      "s_fast": 0.10656046947657527
+    },
+    "synthetic_regime_acc": 0.4247104247104247
+  },
+  "track_b": {
+    "linear_probe": {
+      "96": {
+        "mse": 2.6621231356419495,
+        "mae": 1.2693317310911523
+      },
+      "192": {
+        "mse": 2.892772665106526,
+        "mae": 1.318425647132114
+      },
+      "336": {
+        "mse": 2.9989894718155083,
+        "mae": 1.3414083487925477
+      },
+      "720": {
+        "mse": 3.1062457748511827,
+        "mae": 1.3721982118674059
+      }
+    },
+    "finetune": {
+      "96": {
+        "mse": 2.672799752419372,
+        "mae": 1.27223201603596
+      },
+      "192": {
+        "mse": 2.8329095682099257,
+        "mae": 1.30667421395303
+      },
+      "336": {
+        "mse": 2.9351591681409896,
+        "mae": 1.3280201431178074
+      },
+      "720": {
+        "mse": 2.9832640638512946,
+        "mae": 1.345622851038117
+      }
+    }
+  },
+  "track_c": {
+    "blackout_30pct": {
+      "mse": 0.43943326140412464,
+      "r2": 0.1456403402039073,
+      "dead_channels": 4,
+      "alpha": 100.0
+    },
+    "blackout_50pct": {
+      "mse": 0.3933794710569002,
+      "r2": 0.14996421011808111,
+      "dead_channels": 6,
+      "alpha": 100.0
+    }
+  },
+  "track_d": {
+    "anomaly": {
+      "surprise_auroc": 0.53643798828125,
+      "surprise_ap": 0.532047480228357,
+      "regime_distance_auroc": 0.4982452392578125,
+      "regime_distance_ap": 0.5103561558062211,
+      "total_auroc": 0.5404205322265625,
+      "total_ap": 0.5305547679308802,
+      "graph_break_auroc": 0.8474884033203125,
+      "graph_break_ap": 0.8098343922756612,
+      "raw_corr_baseline_auroc": 0.9532318115234375,
+      "raw_corr_baseline_ap": 0.9472225606441498
+    },
+    "graph_recovery": {
+      "edge_auroc": 0.5157909470799893,
+      "edge_ap": 0.2820891738786655,
+      "topk_precision": 0.28726565396737114
+    }
+  },
+  "elapsed_seconds": 394.8564414800003
+}

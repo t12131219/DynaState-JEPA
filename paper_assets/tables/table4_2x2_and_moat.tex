@@ -1,0 +1,18 @@
+\begin{table*}[t]
+\centering
+\caption{2$\times$2 Temporal JEPA Backbone Diagnostic (\{Dense CI \texttt{TS-JEPA}, Structured Physical \texttt{DynaState v2.1}\} $\times$ \{Random Init, JEPA Pretrained\}). Dense CI JEPA collapses in representation rank ($14.22 \to 7.54$) and unseen-channel sensing ($-36.7\%$), whereas DynaState-JEPA expands rank ($+56\%$), surges in virtual sensing ($+77.2\%$), cuts 16-step rollout error ($-22.6\%$), and improves both UEA pure-neural classification and native zero-head anomaly detection.}
+\label{tab:2x2_diagnostic}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Backbone $\times$ Regime & 5-DS FT MSE $\downarrow$ & 5-DS OOD $R^2$ $\uparrow$ & Synth. $s_{\text{slow}}$ $R^2$ $\uparrow$ & Synth. Eff. Rank $\uparrow$ & ETTh1 Rollout $K{=}16$ $\downarrow$ & UEA Pure-Neural (3-Seed) $\uparrow$ & MTSAD Native AUROC $\uparrow$ \\
+\midrule
+TS-JEPA (Rand.) & 0.3107 & +0.1984 & +0.0079 & 14.22 & -- & 62.42\% (s42) & 0.5826 (s42) \\
+TS-JEPA (Pretrained) & 0.3125 & +0.1255 & -0.0075 & 7.54 & 10.37 & 63.32$\pm$1.01\% & 0.5840$\pm$0.0058 \\
+\midrule
+DynaState v2.1 (Rand.) & 0.3034 & +0.1336 & +0.1226 & 27.52 & 12.38 & 61.89$\pm$0.22\% & 0.5735$\pm$0.0295 \\
+\textbf{DynaState v2.1 (Pretrained)} & \textbf{0.3056} & \textbf{+0.2368} & \textbf{+0.1938} & \textbf{42.96} & \textbf{9.59} & \textbf{63.38$\pm$0.29\%} & \textbf{0.6016$\pm$0.0101} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

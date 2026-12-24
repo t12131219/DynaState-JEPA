@@ -1,0 +1,47 @@
+{
+  "dataset": "JapaneseVowels",
+  "model": "dynastate_v2_1",
+  "num_channels": 12,
+  "seq_len": 96,
+  "num_classes": 9,
+  "pretrain": {
+    "final_loss": 0.2707827389240265,
+    "mean_loss": 0.28097684975713494,
+    "steps": 800,
+    "best_step": 800,
+    "best_val_loss": null,
+    "train_seconds": 140.32251013899804,
+    "step_ms": 175.40313767374755,
+    "peak_vram_mb": 525.5634765625,
+    "num_params": 1570848,
+    "trainable_params": 911116
+  },
+  "linear_probe": {
+    "accuracy": 0.5405405405405406,
+    "macro_precision": 0.5390298383680833,
+    "macro_recall": 0.5464496867611439,
+    "macro_f1": 0.5307281053329849,
+    "best_c": 1.0
+  },
+  "linear_probe_equal_scale": {
+    "accuracy": 0.5405405405405406,
+    "macro_precision": 0.5390298383680833,
+    "macro_recall": 0.5464496867611439,
+    "macro_f1": 0.5307281053329849,
+    "best_c": 1.0
+  },
+  "linear_probe_pure_neural": {
+    "accuracy": 0.46756756756756757,
+    "macro_precision": 0.4634320294365014,
+    "macro_recall": 0.467317750843891,
+    "macro_f1": 0.4574579324367741,
+    "best_c": 0.1
+  },
+  "finetune": {
+    "accuracy": 0.35135135135135137,
+    "macro_precision": 0.34518659076011105,
+    "macro_recall": 0.3729909615782809,
+    "macro_f1": 0.32777901803965115
+  },
+  "elapsed_seconds": 163.7183330449916
+}

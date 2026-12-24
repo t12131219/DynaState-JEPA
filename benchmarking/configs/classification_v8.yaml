@@ -1,0 +1,124 @@
+# Benchmark Protocol v8: Fair UEA 10 Multivariate Time-Series Classification
+# - Unified adaptive patch_len, equalized parameter budgets (~1.6M-1.9M), equal max_train_channels=64
+# - Official non-RevIN TS2Vec + Same-backbone Random Init controls (DynaState v2.1 & TS-JEPA)
+# - Stabilized Phase-2 E2E FT (learnable LayerNorm + 20% stratified val early stopping) + Equal-Readout control
+seed: 42
+
+datasets:
+  - EthanolConcentration
+  - FaceDetection
+  - Handwriting
+  - Heartbeat
+  - JapaneseVowels
+  - PEMS-SF
+  - SelfRegulationSCP1
+  - SelfRegulationSCP2
+  - SpokenArabicDigits
+  - UWaveGestureLibrary
+
+ssl_models:
+  - dynastate_v2_1
+  - dynastate_v2_1_random
+  - dynastate_v2_0
+  - tsjepa
+  - tsjepa_random
+  - shufflemtm
+  - ts2vec
+  - tfc
+
+training:
+  batch_size: 32
+  pretrain_steps: 800
+  freeze_epochs: 4
+  finetune_epochs: 15
+  lr: 0.001
+
+model_configs:
+  dynastate_v2_1:
+    n_slots: 4
+    patch_len: auto
+    d_model: 128
+    d_slow: 48
+    d_fast: 80
+    d_pred: 64
+    n_heads: 4
+    top_k: 4
+    lag_window: 3
+    causal_lag: true
+    sig_weight: 0.05
+    max_train_channels: 64
+    ema_start: 0.985
+    ema_end: 0.999
+  dynastate_v2_1_random:
+    n_slots: 4
+    patch_len: auto
+    d_model: 128
+    d_slow: 48
+    d_fast: 80
+    d_pred: 64
+    n_heads: 4
+    top_k: 4
+    lag_window: 3
+    causal_lag: true
+    sig_weight: 0.05
+    max_train_channels: 64
+    ema_start: 0.985
+    ema_end: 0.999
+  dynastate_v2_0:
+    n_slots: 4
+    patch_len: auto
+    d_model: 128
+    d_slow: 48
+    d_fast: 80
+    d_pred: 64
+    n_heads: 4
+    top_k: 4
+    lag_window: 3
+    causal_lag: true
+    sig_weight: 0.05
+    max_train_channels: 64
+    ema_start: 0.985
+    ema_end: 0.999
+  tsjepa:
+    patch_len: auto
+    d_model: 192
+    d_pred: 96
+    n_heads: 4
+    e_layers: 3
+    pred_layers: 2
+    mask_ratio: 0.4
+    max_train_channels: 64
+    chunk_size: 64
+  tsjepa_random:
+    patch_len: auto
+    d_model: 192
+    d_pred: 96
+    n_heads: 4
+    e_layers: 3
+    pred_layers: 2
+    mask_ratio: 0.4
+    max_train_channels: 64
+    chunk_size: 64
+  shufflemtm:
+    patch_len: auto
+    d_model: 224
+    n_heads: 4
+    e_layers: 3
+    d_layers: 1
+    d_ff: 448
+    mask_ratio: 0.4
+    max_train_channels: 64
+    chunk_size: 64
+  ts2vec:
+    output_dims: 320
+    hidden_dims: 64
+    depth: 10
+    use_revin: false
+  tfc:
+    patch_len: auto
+    d_model: 192
+    n_heads: 4
+    n_layers: 3
+    lambda_tf: 0.2
+    max_train_channels: 64
+    chunk_size: 64

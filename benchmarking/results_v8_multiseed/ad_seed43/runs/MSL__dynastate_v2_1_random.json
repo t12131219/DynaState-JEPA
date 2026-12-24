@@ -1,0 +1,41 @@
+{
+  "dataset": "MSL",
+  "model": "dynastate_v2_1_random",
+  "num_channels": 55,
+  "win_size": 96,
+  "pretrain": {
+    "final_loss": null,
+    "mean_loss": null,
+    "steps": 0,
+    "best_step": 0,
+    "best_val_loss": null,
+    "train_seconds": 0.0,
+    "step_ms": 0.0,
+    "peak_vram_mb": 0.0,
+    "num_params": 1570848,
+    "trainable_params": 911116
+  },
+  "metrics": {
+    "native_auroc": 0.6166928135587791,
+    "native_ap": 0.1474030822738696,
+    "native_vus_pr": 0.1539155647449405,
+    "native_point_f1": 0.233495354703747,
+    "native_point_precision": 0.15339531123686337,
+    "native_point_recall": 0.4886685552407932,
+    "native_val_f1": 0.0040619446560040615,
+    "native_val_precision": 0.14285714285714285,
+    "native_val_recall": 0.0020602626834921455,
+    "point_auroc": 0.5881984019408816,
+    "point_ap": 0.16042388187373743,
+    "vus_pr": 0.1662221320749808,
+    "point_f1": 0.21274628065942905,
+    "point_precision": 0.12605422404345548,
+    "point_recall": 0.6813031161473088,
+    "val_f1": 0.09267798897761781,
+    "val_precision": 0.3662222222222222,
+    "val_recall": 0.05305176409992274,
+    "pa_f1_legacy": 0.8944942381562101,
+    "recon_only_auroc": 0.5278365341648523
+  },
+  "elapsed_seconds": 17.372460812999634
+}

@@ -12,6 +12,30 @@ from torch import nn
 from torch.utils.data import DataLoader
 
 
+def adaptive_patch_len(context_len: int) -> int:
+    """Unified adaptive patch length rule across all patch-based SSL models."""
+    if context_len <= 160:
+        for cand in (4, 6, 8, 12):
+            if context_len % cand == 0:
+                return cand
+    elif context_len <= 320:
+        for cand in (8, 12, 6, 4):
+            if context_len % cand == 0:
+                return cand
+    for cand in (12, 8, 6, 4):
+        if context_len % cand == 0:
+            return cand
+    return 4
+
+
+def resolve_patch_len(config: Dict[str, Any], context_len: int, default: Optional[int] = None) -> int:
+    """Resolve patch_len from config; supports None or 'auto' for unified adaptive patching."""
+    raw = config.get("patch_len", None)
+    if raw is None or str(raw).lower() == "auto":
+        return adaptive_patch_len(context_len) if default is None else int(default)
+    return int(raw)
+
+
 def revin_normalize(x: torch.Tensor, eps: float = 1e-5) -> Tuple[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
     """Per-instance, per-channel temporal RevIN for [B, L, C] tensors."""
     mean = x.mean(dim=1, keepdim=True)
@@ -115,6 +139,52 @@ class SSLAdapter(ABC):
     def on_step_end(self, step: int, total_steps: int) -> None:
         """Optional hook after optimizer step (e.g. EMA target update)."""
 
+    def _eval_val_loss(
+        self,
+        val_loader: DataLoader,
+        *,
+        total_steps: int,
+        use_amp: bool,
+        max_batches: int = 8,
+    ) -> float:
+        """Deterministic validation SSL loss at canonical progress=1.0 without perturbing training RNG."""
+        was_training = self.model.training
+        cpu_rng = torch.get_rng_state()
+        cuda_rng = torch.cuda.get_rng_state(self.device) if self.device.type == "cuda" else None
+        np_rng_state = copy.deepcopy(self.rng.bit_generator.state) if hasattr(self, "rng") else None
+        saved_ema = getattr(self, "_last_ema", None)
+
+        torch.manual_seed(self.seed + 9999)
+        if self.device.type == "cuda":
+            torch.cuda.manual_seed_all(self.seed + 9999)
+        if hasattr(self, "rng"):
+            import numpy as np
+            self.rng = np.random.default_rng(self.seed + 9999)
+
+        self.model.eval()
+        total, count = 0.0, 0
+        with torch.no_grad():
+            for idx, batch in enumerate(val_loader):
+                if idx >= max_batches:
+                    break
+                x = batch[0].to(self.device, non_blocking=True)
+                with torch.autocast(self.device.type, dtype=torch.float16, enabled=use_amp):
+                    val_loss = self.pretrain_step(x, step=max(0, total_steps - 1), total_steps=total_steps)
+                val_item = float(val_loss.detach().item())
+                if val_item == val_item and abs(val_item) < 1e9:
+                    total += val_item
+                    count += 1
+
+        if saved_ema is not None:
+            self._last_ema = saved_ema
+        if np_rng_state is not None:
+            self.rng.bit_generator.state = np_rng_state
+        torch.set_rng_state(cpu_rng)
+        if cuda_rng is not None:
+            torch.cuda.set_rng_state(cuda_rng, self.device)
+        self.model.train(was_training)
+        return total / max(1, count) if count > 0 else float("inf")
+
     def pretrain(
         self,
         train_loader: DataLoader,
@@ -123,23 +193,54 @@ class SSLAdapter(ABC):
         steps: int,
         device: torch.device,
         lr: Optional[float] = None,
+        weight_decay: Optional[float] = None,
     ) -> Dict[str, Any]:
-        """Standardized AdamW + AMP + gradient clipping pretraining loop with profiling."""
+        """Standardized AdamW + Warmup/Cosine + AMP + Val Early Stopping pretraining loop."""
+        import math
         torch.manual_seed(self.seed)
         self.to(device)
+        if bool(self.config.get("random_init", False)) or steps <= 0:
+            self.model.eval()
+            return {
+                "final_loss": None,
+                "mean_loss": None,
+                "steps": 0,
+                "best_step": 0,
+                "best_val_loss": None,
+                "train_seconds": 0.0,
+                "step_ms": 0.0,
+                "peak_vram_mb": 0.0,
+                "num_params": self.count_parameters(),
+                "trainable_params": self.count_trainable_parameters(),
+            }
         self.model.train()
         opt_lr = float(lr if lr is not None else self.config.get("lr", 1e-3))
-        weight_decay = float(self.config.get("weight_decay", 1e-2))
+        opt_wd = float(weight_decay if weight_decay is not None else self.config.get("weight_decay", 1e-2))
         optimizer = torch.optim.AdamW(
             [p for p in self.model.parameters() if p.requires_grad],
             lr=opt_lr,
-            weight_decay=weight_decay,
+            weight_decay=opt_wd,
         )
-        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
-            optimizer, T_max=max(1, steps), eta_min=opt_lr * 0.05
-        )
+        warmup_steps = max(1, int(0.10 * steps)) if steps >= 20 else 0
+
+        def _lr_lambda(cur_step: int) -> float:
+            if warmup_steps > 0 and cur_step < warmup_steps:
+                return 0.1 + 0.9 * float(cur_step + 1) / float(warmup_steps)
+            prog = float(cur_step - warmup_steps) / float(max(1, steps - warmup_steps))
+            return 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * min(1.0, prog)))
+
+        scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=_lr_lambda)
         use_amp = self.device.type == "cuda" and bool(self.config.get("use_amp", True))
         scaler = torch.amp.GradScaler(self.device.type, init_scale=1024.0, enabled=use_amp)
+
+        val_early_stop = bool(self.config.get("val_early_stop", True)) and (val_loader is not None) and (steps >= 400)
+        val_eval_interval = max(100, int(self.config.get("val_eval_interval", 200)))
+        val_min_steps = max(val_eval_interval, int(self.config.get("val_min_steps", int(0.35 * steps))))
+        val_patience = max(1, int(self.config.get("val_patience", 3)))
+        best_val_loss = float("inf")
+        best_state: Optional[Dict[str, torch.Tensor]] = None
+        best_step = steps
+        no_improve = 0
 
         if self.device.type == "cuda":
             torch.cuda.empty_cache()
@@ -173,9 +274,26 @@ class SSLAdapter(ABC):
             scheduler.step()
             losses.append(float(loss.detach().item()))
 
+            if val_early_stop and (step + 1) >= val_min_steps and (((step + 1) % val_eval_interval == 0) or (step + 1 == steps)):
+                val_loss = self._eval_val_loss(val_loader, total_steps=steps, use_amp=use_amp)
+                if val_loss < best_val_loss - 1e-4:
+                    best_val_loss = val_loss
+                    best_state = self.snapshot_weights()
+                    best_step = step + 1
+                    no_improve = 0
+                else:
+                    no_improve += 1
+                    if no_improve >= val_patience:
+                        break
+
+        if best_state is not None:
+            self.restore_weights(best_state)
+            self.to(device)
+
         if self.device.type == "cuda":
             torch.cuda.synchronize(self.device)
         elapsed = time.perf_counter() - t0
+        ran_steps = len(losses)
         peak_vram_mb = (
             float(torch.cuda.max_memory_allocated(self.device) / (1024.0 ** 2))
             if self.device.type == "cuda"
@@ -183,11 +301,13 @@ class SSLAdapter(ABC):
         )
         self.model.eval()
         return {
-            "final_loss": losses[-1] if losses else float("nan"),
-            "mean_loss": sum(losses) / max(1, len(losses)),
-            "steps": steps,
+            "final_loss": losses[-1] if losses else None,
+            "mean_loss": sum(losses) / max(1, ran_steps),
+            "steps": ran_steps,
+            "best_step": best_step if best_state is not None else ran_steps,
+            "best_val_loss": best_val_loss if best_state is not None else None,
             "train_seconds": elapsed,
-            "step_ms": 1000.0 * elapsed / max(1, steps),
+            "step_ms": 1000.0 * elapsed / max(1, ran_steps),
             "peak_vram_mb": peak_vram_mb,
             "num_params": self.count_parameters(),
             "trainable_params": self.count_trainable_parameters(),

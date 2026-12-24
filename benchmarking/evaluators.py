@@ -408,8 +408,11 @@ def _probe_or_finetune_horizon(
     freeze_epochs: int,
     max_steps_per_epoch: int,
     seed: int,
+    backbone_lr: float = 2e-4,
+    head_lr: float = 1e-3,
+    patience: int = 4,
 ) -> Dict[str, float]:
-    """Streaming Flatten-Head training (frozen for high-C LP, or end-to-end fine-tune)."""
+    """Streaming Flatten-Head training (frozen for high-C LP, or end-to-end fine-tune) with val early stopping."""
     torch.manual_seed(seed)
     adapter.restore_weights(pretrained_state)
     adapter.to(device)
@@ -425,9 +428,10 @@ def _probe_or_finetune_horizon(
     best_val_mse = float("inf")
     best_head_state = copy.deepcopy(head.state_dict())
     best_model_state = None
+    no_improve = 0
 
     total_epochs = epochs if mode == "linear_probe" else (freeze_epochs + epochs)
-    head_opt = torch.optim.AdamW(head.parameters(), lr=1e-3, weight_decay=1e-2)
+    head_opt = torch.optim.AdamW(head.parameters(), lr=head_lr, weight_decay=1e-2)
     head_sched = torch.optim.lr_scheduler.CosineAnnealingLR(
         head_opt, T_max=max(1, epochs if mode == "linear_probe" else freeze_epochs)
     )
@@ -441,11 +445,20 @@ def _probe_or_finetune_horizon(
             backbone_params = adapter.backbone_parameters()
             ft_opt = torch.optim.AdamW(
                 [
-                    {"params": backbone_params, "lr": 1e-4, "weight_decay": 1e-2},
-                    {"params": head.parameters(), "lr": 5e-4, "weight_decay": 1e-2},
+                    {"params": backbone_params, "lr": backbone_lr, "weight_decay": 1e-2},
+                    {"params": head.parameters(), "lr": head_lr, "weight_decay": 1e-2},
                 ]
             )
-            ft_sched = torch.optim.lr_scheduler.CosineAnnealingLR(ft_opt, T_max=max(1, epochs))
+            warmup_ep = 1 if epochs >= 3 else 0
+
+            def _lr_lambda(ft_ep: int) -> float:
+                if warmup_ep > 0 and ft_ep < warmup_ep:
+                    return float(ft_ep + 1) / float(warmup_ep + 1)
+                prog = float(ft_ep - warmup_ep) / float(max(1, epochs - warmup_ep))
+                return 0.05 + 0.95 * 0.5 * (1.0 + float(np.cos(np.pi * min(1.0, prog))))
+
+            ft_sched = torch.optim.lr_scheduler.LambdaLR(ft_opt, lr_lambda=_lr_lambda)
+            no_improve = 0
 
         opt = ft_opt if is_unfrozen else head_opt
         sched = ft_sched if is_unfrozen else head_sched
@@ -483,11 +496,16 @@ def _probe_or_finetune_horizon(
         sched.step()
 
         val_metrics = _eval_streaming_mse_mae(adapter, head, val_loader, horizon, device)
-        if val_metrics["mse"] < best_val_mse:
+        if val_metrics["mse"] < best_val_mse - 1e-6:
             best_val_mse = val_metrics["mse"]
             best_head_state = copy.deepcopy(head.state_dict())
             if is_unfrozen:
                 best_model_state = adapter.snapshot_weights()
+            no_improve = 0
+        elif is_unfrozen or mode == "linear_probe":
+            no_improve += 1
+            if patience > 0 and no_improve >= patience:
+                break
 
     head.load_state_dict(best_head_state)
     if best_model_state is not None:
@@ -510,11 +528,16 @@ def evaluate_track_b_ssl(
     device: torch.device,
     *,
     context_len: int = 336,
-    probe_epochs: int = 10,
-    freeze_epochs: int = 2,
-    finetune_epochs: int = 5,
+    probe_epochs: int = 12,
+    freeze_epochs: int = 4,
+    finetune_epochs: int = 15,
     run_finetune: bool = True,
     batch_size: int = 64,
+    max_steps_per_epoch: int = 200,
+    backbone_lr: float = 2e-4,
+    head_lr: float = 1e-3,
+    patience: int = 4,
+    val_max_windows: Optional[int] = 1024,
     seed: int = 42,
     quick: bool = False,
 ) -> Dict[str, Dict[str, Dict[str, float]]]:
@@ -524,7 +547,7 @@ def evaluate_track_b_ssl(
     max_h = max(horizons)
 
     train_ds = build_dataset(dataset_name, "train", context_len=context_len, horizon=max_h, stride=1, seed=seed, max_windows=64 if quick else None)
-    val_ds = build_dataset(dataset_name, "val", context_len=context_len, horizon=max_h, stride=1, seed=seed, max_windows=24 if quick else 512)
+    val_ds = build_dataset(dataset_name, "val", context_len=context_len, horizon=max_h, stride=1, seed=seed, max_windows=24 if quick else val_max_windows)
     test_ds = build_dataset(dataset_name, "test", context_len=context_len, horizon=max_h, stride=1, seed=seed, max_windows=24 if quick else None)
 
     num_channels = train_ds[0][0].size(-1)
@@ -542,7 +565,7 @@ def evaluate_track_b_ssl(
     elif num_channels <= 50:
         # Single-pass feature cache (100x faster, exact same Flatten-Patch Linear Probe)
         lp_bs = _get_batch_sizes(num_channels, batch_size, quick, finetune=False)
-        tr_lp_ds = build_dataset(dataset_name, "train", context_len=context_len, horizon=max_h, stride=1, seed=seed, max_windows=64 if quick else 4096)
+        tr_lp_ds = build_dataset(dataset_name, "train", context_len=context_len, horizon=max_h, stride=1, seed=seed, max_windows=64 if quick else 8192)
         tr_cache = _extract_frozen_cache(adapter, tr_lp_ds, device, lp_bs)
         va_cache = _extract_frozen_cache(adapter, val_ds, device, lp_bs)
         te_cache = _extract_frozen_cache(adapter, test_ds, device, lp_bs)
@@ -559,27 +582,30 @@ def evaluate_track_b_ssl(
         tr_loader = DataLoader(train_ds, batch_size=lp_bs, shuffle=True, generator=torch.Generator().manual_seed(seed))
         va_loader = DataLoader(val_ds, batch_size=lp_bs, shuffle=False)
         te_loader = DataLoader(test_ds, batch_size=lp_bs, shuffle=False)
-        max_steps = 4 if quick else (60 if num_channels > 500 else 80)
+        max_steps_lp = 4 if quick else max_steps_per_epoch
         linear_probe_res = {}
         for h in horizons:
             linear_probe_res[str(h)] = _probe_or_finetune_horizon(
                 adapter, pretrained_state, tr_loader, va_loader, te_loader,
                 horizon=h, num_channels=num_channels, feat_width=feat_width,
                 device=device, mode="linear_probe",
-                epochs=2 if quick else 6,
+                epochs=2 if quick else probe_epochs,
                 freeze_epochs=0,
-                max_steps_per_epoch=max_steps,
+                max_steps_per_epoch=max_steps_lp,
                 seed=seed,
+                backbone_lr=backbone_lr,
+                head_lr=head_lr,
+                patience=patience,
             )
 
-    # Protocol 2: End-to-End Fine-Tuning (ShuffleMTM aligned)
+    # Protocol 2: End-to-End Fine-Tuning (Unified fair budget matching DLinear)
     finetune_res: Dict[str, Dict[str, float]] = {}
     if run_finetune:
         ft_bs = _get_batch_sizes(num_channels, batch_size, quick, finetune=True)
         tr_loader_ft = DataLoader(train_ds, batch_size=ft_bs, shuffle=True, generator=torch.Generator().manual_seed(seed))
         va_loader_ft = DataLoader(val_ds, batch_size=ft_bs, shuffle=False)
         te_loader_ft = DataLoader(test_ds, batch_size=ft_bs, shuffle=False)
-        max_steps_ft = 4 if quick else (50 if num_channels > 500 else (70 if num_channels > 200 else 90))
+        max_steps_ft = 4 if quick else max_steps_per_epoch
         for h in horizons:
             finetune_res[str(h)] = _probe_or_finetune_horizon(
                 adapter, pretrained_state, tr_loader_ft, va_loader_ft, te_loader_ft,
@@ -589,6 +615,9 @@ def evaluate_track_b_ssl(
                 freeze_epochs=1 if quick else freeze_epochs,
                 max_steps_per_epoch=max_steps_ft,
                 seed=seed,
+                backbone_lr=backbone_lr,
+                head_lr=head_lr,
+                patience=patience,
             )
 
     return {
@@ -605,19 +634,23 @@ def evaluate_track_b_dlinear(
     context_len: int = 336,
     probe_epochs: int = 15,
     batch_size: int = 64,
+    max_steps_per_epoch: int = 200,
+    patience: int = 4,
+    val_max_windows: Optional[int] = 1024,
+    use_revin: bool = False,
     seed: int = 42,
     quick: bool = False,
 ) -> Dict[str, Any]:
-    """Supervised DLinear anchor (L=336) with val checkpointing on stride=1 FULL test split."""
+    """Supervised DLinear anchor (Vanilla AAAI'23 when use_revin=False, RevIN-DLinear when True)."""
     max_h = max(horizons)
     train_ds = build_dataset(dataset_name, "train", context_len=context_len, horizon=max_h, stride=1, seed=seed, max_windows=64 if quick else None)
-    val_ds = build_dataset(dataset_name, "val", context_len=context_len, horizon=max_h, stride=1, seed=seed, max_windows=24 if quick else 512)
+    val_ds = build_dataset(dataset_name, "val", context_len=context_len, horizon=max_h, stride=1, seed=seed, max_windows=24 if quick else val_max_windows)
     test_ds = build_dataset(dataset_name, "test", context_len=context_len, horizon=max_h, stride=1, seed=seed, max_windows=24 if quick else None)
 
     num_channels = train_ds[0][0].size(-1)
     bs = _get_batch_sizes(num_channels, batch_size, quick, finetune=False)
     epochs = 2 if quick else probe_epochs
-    max_steps = 4 if quick else 200
+    max_steps = 4 if quick else max_steps_per_epoch
 
     tr_loader = DataLoader(train_ds, batch_size=bs, shuffle=True, generator=torch.Generator().manual_seed(seed))
     va_loader = DataLoader(val_ds, batch_size=bs, shuffle=False)
@@ -627,13 +660,14 @@ def evaluate_track_b_dlinear(
     params_first = 0
     for idx_h, h in enumerate(horizons):
         torch.manual_seed(seed)
-        model = DLinear(context_len, h, num_channels).to(device)
+        model = DLinear(context_len, h, num_channels, use_revin=use_revin).to(device)
         if idx_h == 0:
             params_first = sum(p.numel() for p in model.parameters())
         opt = torch.optim.AdamW(model.parameters(), lr=5e-3, weight_decay=1e-2)
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, epochs))
         best_val = float("inf")
         best_state = copy.deepcopy(model.state_dict())
+        no_improve = 0
 
         for _ in range(epochs):
             model.train()
@@ -659,9 +693,14 @@ def evaluate_track_b_dlinear(
                     v_sq += float(err.square().sum().item())
                     v_cnt += int(err.numel())
             v_mse = v_sq / max(1, v_cnt)
-            if v_mse < best_val:
+            if v_mse < best_val - 1e-6:
                 best_val = v_mse
                 best_state = copy.deepcopy(model.state_dict())
+                no_improve = 0
+            else:
+                no_improve += 1
+                if patience > 0 and no_improve >= patience:
+                    break
 
         model.load_state_dict(best_state)
         model.eval()

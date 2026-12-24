@@ -11,7 +11,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from .base import SSLAdapter, chunked_channel_apply, revin_normalize, subsample_channels
+from .base import SSLAdapter, chunked_channel_apply, resolve_patch_len, revin_normalize, subsample_channels
 
 
 def _sincos_pos_embed(num_patches: int, embed_dim: int) -> torch.Tensor:
@@ -165,15 +165,14 @@ class TSJEPAAdapter(SSLAdapter):
         seed: int = 42,
     ) -> None:
         super().__init__(num_channels=num_channels, context_len=context_len, config=config, seed=seed)
-        default_patch = 12 if context_len % 12 == 0 else 4
-        self.max_train_channels = int(self.config.get("max_train_channels", 32))
+        self.max_train_channels = int(self.config.get("max_train_channels", 64))
         self.chunk_size = int(self.config.get("chunk_size", 64))
         self.mask_ratio = float(self.config.get("mask_ratio", 0.4))
         self._last_ema = 0.996
         torch.manual_seed(self.seed)
         self.model = TSJEPAModel(
             seq_len=context_len,
-            patch_len=int(self.config.get("patch_len", default_patch)),
+            patch_len=resolve_patch_len(self.config, context_len),
             embed_dim=int(self.config.get("d_model", 128)),
             pred_dim=int(self.config.get("d_pred", 64)),
             nhead=int(self.config.get("n_heads", 4)),
@@ -269,3 +268,51 @@ class TSJEPAAdapter(SSLAdapter):
             "channel_repr": chan_flat.float(),
             "norm_stats": tuple(s.float() for s in stats),
         }
+
+    @torch.no_grad()
+    def _latent_anomaly_chunk(self, x_chunk: torch.Tensor) -> torch.Tensor:
+        b, l, c = x_chunk.shape
+        x_flat = x_chunk.transpose(1, 2).reshape(b * c, l)
+        patches = self.model.patchify(x_flat)  # [N, P, patch_len]
+        n, p, _ = patches.shape
+        full_target = self.model.target_encoder(patches, keep_idx=None)
+        full_target = F.layer_norm(full_target.float(), (full_target.size(-1),))
+        positions = torch.arange(p, device=x_chunk.device)
+        n_blocks = min(4, max(2, p))
+        err_patch = torch.zeros((n, p), device=x_chunk.device, dtype=torch.float32)
+        for block in positions.tensor_split(n_blocks):
+            if block.numel() == 0 or block.numel() >= p:
+                continue
+            tgt_idx = block.unsqueeze(0).expand(n, -1)
+            keep_mask = torch.ones(p, device=x_chunk.device, dtype=torch.bool)
+            keep_mask[block] = False
+            ctx_idx = positions[keep_mask].unsqueeze(0).expand(n, -1)
+            ctx_latent = self.model.context_encoder(patches, keep_idx=ctx_idx)
+            pred_latent = self.model.predictor(ctx_latent, ctx_idx=ctx_idx, tgt_idx=tgt_idx).float()
+            tgt_latent = full_target[:, block, :]
+            err_patch[:, block] = (pred_latent - tgt_latent).square().mean(dim=-1)
+        err_ch = err_patch.reshape(b, c, p)
+        return err_ch
+
+    @torch.no_grad()
+    def latent_anomaly_score(self, x: torch.Tensor) -> torch.Tensor:
+        """Symmetric 4-block contiguous temporal pure-JEPA prediction surprise [B, L, C]."""
+        self.model.eval()
+        x = x.to(self.device)
+        x_norm, _ = revin_normalize(x)
+        err_patch = chunked_channel_apply(x_norm, self._latent_anomaly_chunk, chunk_size=self.chunk_size)  # [B, C, P]
+        err_full = err_patch.transpose(1, 2).repeat_interleave(self.model.patch_len, dim=1)
+        if err_full.size(1) < x.size(1):
+            err_full = F.pad(err_full, (0, 0, 0, x.size(1) - err_full.size(1)), mode="replicate")
+        return torch.nan_to_num(err_full[:, : x.size(1), :], nan=0.0, posinf=1e4, neginf=0.0)
+
+
+class TSJEPARandomAdapter(TSJEPAAdapter):
+    """Same-backbone Random Init (w/o JEPA pretraining) control for TS-JEPA (2x2 diagnostic)."""
+
+    name = "tsjepa_random"
+
+    def __init__(self, num_channels: int, context_len: int = 336, config=None, seed: int = 42) -> None:
+        cfg = dict(config or {})
+        cfg["random_init"] = True
+        super().__init__(num_channels=num_channels, context_len=context_len, config=cfg, seed=seed)

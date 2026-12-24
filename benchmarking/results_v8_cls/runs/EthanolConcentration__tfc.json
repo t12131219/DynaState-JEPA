@@ -1,0 +1,47 @@
+{
+  "dataset": "EthanolConcentration",
+  "model": "tfc",
+  "num_channels": 3,
+  "seq_len": 384,
+  "num_classes": 4,
+  "pretrain": {
+    "final_loss": 5.669397354125977,
+    "mean_loss": 6.784387081861496,
+    "steps": 800,
+    "best_step": 800,
+    "best_val_loss": null,
+    "train_seconds": 34.05980727499991,
+    "step_ms": 42.57475909374989,
+    "peak_vram_mb": 229.00341796875,
+    "num_params": 1995072,
+    "trainable_params": 1995072
+  },
+  "linear_probe": {
+    "accuracy": 0.26996197718631176,
+    "macro_precision": 0.26427985285795136,
+    "macro_recall": 0.2703962703962704,
+    "macro_f1": 0.26581032954267547,
+    "best_c": 1.0
+  },
+  "linear_probe_equal_scale": {
+    "accuracy": 0.3269961977186312,
+    "macro_precision": 0.32567449034694895,
+    "macro_recall": 0.3274475524475524,
+    "macro_f1": 0.32537833191764753,
+    "best_c": 100.0
+  },
+  "linear_probe_pure_neural": {
+    "accuracy": 0.26996197718631176,
+    "macro_precision": 0.26427985285795136,
+    "macro_recall": 0.2703962703962704,
+    "macro_f1": 0.26581032954267547,
+    "best_c": 1.0
+  },
+  "finetune": {
+    "accuracy": 0.25475285171102663,
+    "macro_precision": 0.2414857609710551,
+    "macro_recall": 0.25460372960372957,
+    "macro_f1": 0.24058531274864767
+  },
+  "elapsed_seconds": 40.8829408169986
+}

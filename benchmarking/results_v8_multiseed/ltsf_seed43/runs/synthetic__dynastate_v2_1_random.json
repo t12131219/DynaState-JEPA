@@ -1,0 +1,72 @@
+{
+  "dataset": "synthetic",
+  "model": "dynastate_v2_1_random",
+  "num_channels": 12,
+  "context_len": 336,
+  "pretrain": {
+    "final_loss": null,
+    "mean_loss": null,
+    "steps": 0,
+    "best_step": 0,
+    "best_val_loss": null,
+    "train_seconds": 0.0,
+    "step_ms": 0.0,
+    "peak_vram_mb": 0.0,
+    "num_params": 1773344,
+    "trainable_params": 1012364
+  },
+  "track_a": {
+    "ood_var_r2": 0.19333870788854315,
+    "ood_var_raw_r2": 0.15217176162977183,
+    "hidden_channels_count": 3,
+    "global_effective_rank": 31.694915771484375,
+    "global_participation_ratio": 14.226959228515625,
+    "synthetic_state_r2": {
+      "s_slow": 0.24305025224468035,
+      "s_osc": 0.41041056426013267,
+      "s_fast": 0.0018768660917015678
+    },
+    "synthetic_regime_acc": 0.416988416988417
+  },
+  "track_b": {
+    "linear_probe": {
+      "96": {
+        "mse": 2.686279358010999,
+        "mae": 1.2747990295838738
+      },
+      "192": {
+        "mse": 2.801501738380076,
+        "mae": 1.2988930659272464
+      },
+      "336": {
+        "mse": 2.941613030496963,
+        "mae": 1.3289469955677535
+      },
+      "720": {
+        "mse": 3.0125485605552114,
+        "mae": 1.3497566867908728
+      }
+    },
+    "finetune": {
+      "96": {
+        "mse": 2.7479661746933064,
+        "mae": 1.28847841312451
+      },
+      "192": {
+        "mse": 2.85667256477794,
+        "mae": 1.3109201320189674
+      },
+      "336": {
+        "mse": 2.891198338802187,
+        "mae": 1.318890950891791
+      },
+      "720": {
+        "mse": 2.9611644427112913,
+        "mae": 1.3395766649294798
+      }
+    }
+  },
+  "track_c": {},
+  "track_d": {},
+  "elapsed_seconds": 330.0883966649999
+}

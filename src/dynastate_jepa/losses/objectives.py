@@ -5,17 +5,23 @@ import torch
 
 class MaskGenerator:
     def __init__(self, p_ch=.15, short_horizon=1, gamma=True, cross_channel=True,
-                 proportional_mask: bool = False, suffix_prob: float = 0.0):
+                 proportional_mask: bool = False, suffix_prob: float = 0.0,
+                 mode_probs=None):
         self.p_ch, self.short_horizon, self.gamma = p_ch, short_horizon, gamma
         self.cross_channel = cross_channel
         self.proportional_mask = proportional_mask
         self.suffix_prob = suffix_prob
+        self.mode_probs = tuple(float(v) for v in mode_probs) if mode_probs is not None else None
 
     def __call__(self, batch, patches, channels, device=None, generator=None):
         if patches < 2 or channels < 1:
             raise ValueError("Masking requires at least two patches and one channel")
         random = dict(device=device, generator=generator)
-        kind = torch.randint(3 if self.gamma else 2, (batch,), **random)
+        if self.mode_probs is not None and self.gamma:
+            probs = torch.tensor(self.mode_probs, device=device, dtype=torch.float32)
+            kind = torch.multinomial(probs, batch, replacement=True, generator=generator)
+        else:
+            kind = torch.randint(3 if self.gamma else 2, (batch,), **random)
         if channels == 1 or not self.cross_channel:
             kind.fill_(1)
         order = torch.rand(batch, channels, **random).argsort(-1)

@@ -157,9 +157,14 @@ def build_dataset(
     horizon: int = 0,
     stride: int = 1,
     seed: int = 42,
+    data_seed: int = 42,
     max_windows: Optional[int] = None,
 ) -> Dataset:
-    """Construct chronological train/val/test dataset with standard LTSF boundaries."""
+    """Construct chronological train/val/test dataset with standard LTSF boundaries.
+
+    ``data_seed`` is decoupled from training ``seed`` so multi-seed runs evaluate on the
+    exact same synthetic realization (fixing cross-seed synthetic dataset drift).
+    """
     if dataset_name not in DATASET_REGISTRY:
         raise ValueError(f"Unknown dataset '{dataset_name}'. Valid: {list(DATASET_REGISTRY)}")
     info = DATASET_REGISTRY[dataset_name]
@@ -170,7 +175,7 @@ def build_dataset(
             seq_len=context_len,
             stride=stride,
             split=split,
-            seed=seed,
+            seed=data_seed,
             pred_len=horizon,
         )
     else:
