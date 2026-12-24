@@ -19,6 +19,7 @@ ssl_models:
   - tsjepa
   - tsjepa_random
   - shufflemtm
+  - timesiam
   - ts2vec
   - tfc
 
@@ -115,5 +116,16 @@ model_configs:
     n_heads: 4
     n_layers: 3
     lambda_tf: 0.2
+    max_train_channels: 64
+    chunk_size: 64
+  timesiam:
+    patch_len: auto
+    d_model: 224
+    n_heads: 4
+    e_layers: 3
+    d_layers: 1
+    d_ff: 448
+    num_lineages: 4
+    mask_ratio: 0.4
     max_train_channels: 64
     chunk_size: 64

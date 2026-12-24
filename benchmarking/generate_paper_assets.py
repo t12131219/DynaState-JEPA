@@ -2,6 +2,7 @@
 
 All numbers are loaded directly from verified Protocol v8 JSON artifacts (zero hard-coding):
   - benchmarking/results_v8_ltsf/sota_results.json
+  - benchmarking/results_v8_sup_sota/sup_sota_results.json
   - benchmarking/results_v8_cls/cls_results.json
   - benchmarking/results_v8_ad/ad_results.json
   - benchmarking/results_v8_highlights/ssl_highlights.json
@@ -37,10 +38,13 @@ PALETTE = {
     "tsjepa": "#D95F02",                 # Vermilion Orange
     "tsjepa_random": "#E6A07C",          # Light Coral
     "shufflemtm": "#7570B3",             # Muted Purple
+    "timesiam": "#E7298A",               # Magenta Rose (ICML'24)
     "ts2vec": "#C59B00",                 # Warm Ochre
     "tfc": "#A65628",                    # Earth Brown
     "dlinear": "#444444",                # Charcoal
     "revin_dlinear": "#2C3E50",          # Dark Steel
+    "patchtst_sup": "#17BECF",           # Cyan Teal (ICLR'23 Sup.)
+    "itransformer_sup": "#6B8E23",       # Olive Green (ICLR'24 Sup.)
 }
 
 LABELS = {
@@ -50,10 +54,13 @@ LABELS = {
     "tsjepa": "TS-JEPA",
     "tsjepa_random": "TS-JEPA (Rand.)",
     "shufflemtm": "ShuffleMTM",
+    "timesiam": "TimeSiam",
     "ts2vec": "TS2Vec",
     "tfc": "TF-C",
     "dlinear": "DLinear (Sup.)",
     "revin_dlinear": "RevIN-DLinear (Sup.)",
+    "patchtst_sup": "PatchTST (Sup.)",
+    "itransformer_sup": "iTransformer (Sup.)",
 }
 
 SHORT_LABELS = {
@@ -63,10 +70,13 @@ SHORT_LABELS = {
     "tsjepa": "TS-JEPA",
     "tsjepa_random": "TS-JEPA\n(Rand.)",
     "shufflemtm": "ShuffleMTM",
+    "timesiam": "TimeSiam",
     "ts2vec": "TS2Vec",
     "tfc": "TF-C",
     "dlinear": "DLinear",
     "revin_dlinear": "RevIN-DLinear",
+    "patchtst_sup": "PatchTST\n(Sup.)",
+    "itransformer_sup": "iTransformer\n(Sup.)",
 }
 
 TEX_NAMES = {
@@ -76,10 +86,13 @@ TEX_NAMES = {
     "tsjepa": "TS-JEPA",
     "tsjepa_random": "TS-JEPA (Rand.)",
     "shufflemtm": "ShuffleMTM",
+    "timesiam": "TimeSiam",
     "ts2vec": "TS2Vec",
     "tfc": "TF-C",
     "dlinear": "DLinear",
     "revin_dlinear": "RevIN-DLinear",
+    "patchtst_sup": "PatchTST (Sup.)",
+    "itransformer_sup": "iTransformer (Sup.)",
 }
 
 
@@ -108,6 +121,13 @@ def setup_mpl() -> None:
 
 def load_all_results() -> Dict[str, Any]:
     ltsf42 = json.loads((BENCH / "results_v8_ltsf" / "sota_results.json").read_text())
+    sup_sota_p = BENCH / "results_v8_sup_sota" / "sup_sota_results.json"
+    if sup_sota_p.exists():
+        sup_sota = json.loads(sup_sota_p.read_text())
+        for ds, entries in sup_sota.items():
+            if ds in ltsf42:
+                for mk, mv in entries.items():
+                    ltsf42[ds][mk] = mv
     cls42 = json.loads((BENCH / "results_v8_cls" / "cls_results.json").read_text())
     ad42 = json.loads((BENCH / "results_v8_ad" / "ad_results.json").read_text())
     hl = json.loads((BENCH / "results_v8_highlights" / "ssl_highlights.json").read_text())
@@ -182,16 +202,16 @@ def write_table1_ltsf(data: Dict[str, Any]) -> None:
     ds_disp = {"weather": "Weather", "ETTh1": "ETTh1", "ETTh2": "ETTh2", "electricity": "ECL", "traffic": "Traffic"}
     horizons = [96, 192, 336, 720]
     models = [
-        "dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm",
-        "tfc", "ts2vec", "dlinear", "revin_dlinear",
+        "dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam",
+        "tfc", "ts2vec", "dlinear", "revin_dlinear", "patchtst_sup", "itransformer_sup",
     ]
-    pretrained_cands = ["dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "tfc", "ts2vec"]
+    pretrained_cands = ["dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam", "tfc", "ts2vec"]
 
     col_spec = "ll" + "c" * len(models)
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Long-term multivariate forecasting (End-to-End Fine-Tuning, $L=336$, stride=1 full test split, MSE $\downarrow$ / MAE $\downarrow$) under Protocol v8. \textbf{Bold} and \underline{underline} mark the best and second-best among self-supervised models (equalized $\sim$1.6--2.0M params). Supervised Vanilla DLinear (AAAI'23, no RevIN) and RevIN-DLinear are shown as reference anchors.}",
+        r"\caption{Long-term multivariate forecasting (End-to-End Fine-Tuning, $L=336$, stride=1 full test split, MSE $\downarrow$ / MAE $\downarrow$) under Protocol v8. \textbf{Bold} and \underline{underline} mark the best and second-best among self-supervised models (equalized $\sim$1.6--2.0M params, including TimeSiam ICML'24). Supervised Vanilla DLinear (AAAI'23), RevIN-DLinear, PatchTST (ICLR'23), and iTransformer (ICLR'24) trained under the exact same Protocol v8 budget are shown as reference anchors.}",
         r"\label{tab:ltsf_main}",
         r"\resizebox{\textwidth}{!}{%",
         rf"\begin{{tabular}}{{{col_spec}}}",
@@ -252,8 +272,8 @@ def write_table2_uea10(data: Dict[str, Any]) -> None:
     cls42 = data["cls"]
     cls_seeds = data["cls_seeds"]
     uea_ds = sorted(cls42["datasets"].keys())
-    models = ["dynastate_v2_1", "dynastate_v2_1_random", "dynastate_v2_0", "tsjepa", "tsjepa_random", "shufflemtm", "ts2vec", "tfc"]
-    pretrained = ["dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "ts2vec", "tfc"]
+    models = ["dynastate_v2_1", "dynastate_v2_1_random", "dynastate_v2_0", "tsjepa", "tsjepa_random", "shufflemtm", "timesiam", "ts2vec", "tfc"]
+    pretrained = ["dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam", "ts2vec", "tfc"]
 
     col_spec = "l" + "c" * len(models)
     lines = [
@@ -316,8 +336,8 @@ def write_table3_mtsad5(data: Dict[str, Any]) -> None:
     ad42 = data["ad"]
     ad_seeds = data["ad_seeds"]
     ad_ds = ["SMD", "MSL", "SMAP", "PSM", "SWaT"]
-    models = ["dynastate_v2_1", "dynastate_v2_1_random", "dynastate_v2_0", "tsjepa", "tsjepa_random", "shufflemtm", "ts2vec", "tfc"]
-    patch_ssl = ["dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "tfc"]
+    models = ["dynastate_v2_1", "dynastate_v2_1_random", "dynastate_v2_0", "tsjepa", "tsjepa_random", "shufflemtm", "timesiam", "ts2vec", "tfc"]
+    patch_ssl = ["dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam", "tfc"]
 
     col_spec = "l" + "c" * len(models)
     lines = [
@@ -541,7 +561,7 @@ def make_fig1_pareto_radar(data: Dict[str, Any]) -> None:
     uea_ds = sorted(cls42["datasets"].keys())
     ad_ds = ["SMD", "MSL", "SMAP", "PSM", "SWaT"]
 
-    radar_models = ["dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "tfc"]
+    radar_models = ["dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam", "tfc"]
     raw_scores: Dict[str, List[float]] = {}
     for m in radar_models:
         # 1. LTSF 5-DS Accuracy (higher = better: 1 / Avg FT MSE)
@@ -563,8 +583,8 @@ def make_fig1_pareto_radar(data: Dict[str, Any]) -> None:
     hi = arr.max(axis=0)
     normed = {m: 0.20 + 0.80 * (np.array(raw_scores[m]) - lo) / np.maximum(hi - lo, 1e-8) for m in radar_models}
 
-    fig = plt.figure(figsize=(12.4, 5.2))
-    gs = fig.add_gridspec(1, 2, width_ratios=[1.08, 1.0], wspace=0.28)
+    fig = plt.figure(figsize=(12.8, 5.2))
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.06, 1.0], wspace=0.36)
 
     # --- Panel A: 5-Axis Radar ---
     ax1 = fig.add_subplot(gs[0, 0], polar=True)
@@ -589,21 +609,21 @@ def make_fig1_pareto_radar(data: Dict[str, Any]) -> None:
     ax1.set_yticklabels(["", "", "", ""], fontsize=8)
     ax1.grid(color="#CCCCCC", linestyle="--", linewidth=0.7)
 
-    plot_order = ["tfc", "shufflemtm", "tsjepa", "dynastate_v2_0", "dynastate_v2_1"]
+    plot_order = ["tfc", "timesiam", "shufflemtm", "tsjepa", "dynastate_v2_0", "dynastate_v2_1"]
     for m in plot_order:
         vals = normed[m].tolist() + [normed[m][0]]
-        lw = 2.8 if m == "dynastate_v2_1" else (2.0 if m == "dynastate_v2_0" else 1.6)
-        ls = "-" if m in ("dynastate_v2_1", "tsjepa") else "--"
-        alpha_fill = 0.18 if m == "dynastate_v2_1" else 0.04
+        lw = 2.8 if m == "dynastate_v2_1" else (2.0 if m == "dynastate_v2_0" else 1.55)
+        ls = "-" if m in ("dynastate_v2_1", "tsjepa") else ("-." if m == "timesiam" else "--")
+        alpha_fill = 0.18 if m == "dynastate_v2_1" else 0.035
         zord = 10 if m == "dynastate_v2_1" else 5
-        ax1.plot(angles, vals, color=PALETTE[m], linewidth=lw, linestyle=ls, label=LABELS[m], zorder=zord, marker="o", markersize=4.5 if m == "dynastate_v2_1" else 3.2)
+        ax1.plot(angles, vals, color=PALETTE[m], linewidth=lw, linestyle=ls, label=LABELS[m], zorder=zord, marker="o", markersize=4.5 if m == "dynastate_v2_1" else 3.0)
         ax1.fill(angles, vals, color=PALETTE[m], alpha=alpha_fill, zorder=zord - 1)
     ax1.set_title("(a) Multi-Task Capability Radar (Normalized, All Patch SSL)", pad=22)
-    ax1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, frameon=False, fontsize=8.8)
+    ax1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=3, frameon=False, fontsize=8.4)
 
     # --- Panel B: Pareto Frontier Scatter (LTSF vs. Native AD, bubble size = UEA Acc, color = OOD R2) ---
     ax2 = fig.add_subplot(gs[0, 1])
-    scatter_models = ["dynastate_v2_1", "dynastate_v2_0", "dynastate_v2_1_random", "tsjepa", "tsjepa_random", "shufflemtm", "tfc"]
+    scatter_models = ["dynastate_v2_1", "dynastate_v2_0", "dynastate_v2_1_random", "tsjepa", "tsjepa_random", "shufflemtm", "timesiam", "tfc"]
     xs, ys, sizes = [], [], []
     for m in scatter_models:
         ft5 = float(np.mean([_ltsf_mse_mae(ltsf, ds, m, h, prefer_ft=True)[0] for ds in reals for h in (96, 192, 336, 720)]))
@@ -621,27 +641,33 @@ def make_fig1_pareto_radar(data: Dict[str, Any]) -> None:
     dlin_ft5 = float(np.mean([_ltsf_mse_mae(ltsf, ds, "dlinear", h, prefer_ft=False)[0] for ds in reals for h in (96, 192, 336, 720)]))
     rdlin_ft5 = float(np.mean([_ltsf_mse_mae(ltsf, ds, "revin_dlinear", h, prefer_ft=False)[0] for ds in reals for h in (96, 192, 336, 720)]))
     ax2.axvline(rdlin_ft5, color="#2C3E50", linestyle=":", linewidth=1.3, alpha=0.75)
-    ax2.text(rdlin_ft5 + 0.0008, 0.5742, "RevIN-DLinear (0.3112)", fontsize=7.8, color="#2C3E50", va="bottom", ha="right")
+    ax2.text(rdlin_ft5 + 0.0006, 0.5740, "RevIN-DLinear (0.3112)", fontsize=7.6, color="#2C3E50", va="bottom", ha="right")
+    if "itransformer_sup" in ltsf["weather"]:
+        itr_ft5 = float(np.mean([_ltsf_mse_mae(ltsf, ds, "itransformer_sup", h, prefer_ft=False)[0] for ds in reals for h in (96, 192, 336, 720)]))
+        ax2.axvline(itr_ft5, color="#6B8E23", linestyle="--", linewidth=1.2, alpha=0.7)
+        ax2.text(itr_ft5 + 0.0006, 0.6082, f"iTransformer ({itr_ft5:.4f})", fontsize=7.6, color="#556B2F", va="top", ha="right")
     ax2.axvline(dlin_ft5, color="#666666", linestyle="-.", linewidth=1.3, alpha=0.7)
-    ax2.text(dlin_ft5 + 0.0008, 0.5742, "DLinear (0.3274)", fontsize=7.8, color="#555555", va="bottom", ha="right")
+    ax2.text(dlin_ft5 + 0.0006, 0.5740, "DLinear (0.3274)", fontsize=7.6, color="#555555", va="bottom", ha="right")
 
     # Custom clean non-overlapping label positions (in inverted x-axis: +dx moves LEFT, -dx moves RIGHT)
     offsets = {
-        "dynastate_v2_1": (0.0020, 0.0025),
+        "dynastate_v2_1": (0.0000, -0.0030),
         "dynastate_v2_0": (-0.0018, 0.0018),
         "dynastate_v2_1_random": (0.0005, 0.0020),
-        "tsjepa": (0.0022, -0.0024),
-        "tsjepa_random": (-0.0020, -0.0004),
-        "shufflemtm": (0.0015, 0.0016),
+        "tsjepa": (0.0016, -0.0027),
+        "tsjepa_random": (-0.0020, -0.0006),
+        "shufflemtm": (0.0014, 0.0016),
+        "timesiam": (0.0012, 0.0019),
         "tfc": (-0.0018, -0.0010),
     }
     ha_map = {
-        "dynastate_v2_1": "right",
+        "dynastate_v2_1": "center",
         "dynastate_v2_0": "left",
         "dynastate_v2_1_random": "center",
         "tsjepa": "right",
         "tsjepa_random": "left",
         "shufflemtm": "right",
+        "timesiam": "center",
         "tfc": "left",
     }
     for m, x, y in zip(scatter_models, xs, ys):
@@ -790,22 +816,25 @@ def make_fig3_2x2_diagnostic(data: Dict[str, Any]) -> None:
     ax = axes[2]
     hc_ds = ["weather", "electricity", "traffic"]
     hc_disp = ["Weather\n(C=21)", "ECL\n(C=321)", "Traffic\n(C=862)"]
-    cmp_models = ["dynastate_v2_1", "tsjepa", "shufflemtm", "revin_dlinear", "dlinear"]
+    cmp_models = ["dynastate_v2_1", "tsjepa", "shufflemtm", "timesiam"]
+    if "patchtst_sup" in ltsf["weather"]:
+        cmp_models += ["patchtst_sup", "itransformer_sup"]
+    cmp_models.append("revin_dlinear")
     x3 = np.arange(len(hc_ds))
-    w3 = 0.155
+    w3 = 0.80 / len(cmp_models)
     for i, m in enumerate(cmp_models):
         vals = [float(np.mean([_ltsf_mse_mae(ltsf, ds, m, h, prefer_ft=True)[0] for h in (96, 192, 336, 720)])) for ds in hc_ds]
         offset = (i - (len(cmp_models) - 1) / 2.0) * w3
         bars = ax.bar(x3 + offset, vals, w3, label=LABELS[m].replace(" (Ours)", ""), color=PALETTE[m], edgecolor="black" if m == "dynastate_v2_1" else "none", linewidth=0.9)
         if m == "dynastate_v2_1":
             for bar, v in zip(bars, vals):
-                ax.text(bar.get_x() + bar.get_width() / 2, v + 0.007, f"{v:.3f}", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=PALETTE[m])
+                ax.text(bar.get_x() + bar.get_width() / 2, v + 0.008, f"{v:.3f}", ha="center", va="bottom", fontsize=7.4, fontweight="bold", color=PALETTE[m])
     ax.set_xticks(x3)
     ax.set_xticklabels(hc_disp)
-    ax.set_ylim(0, 0.49)
+    ax.set_ylim(0, 0.51)
     ax.set_ylabel("4-Horizon Avg E2E FT MSE ↓")
     ax.set_title("(c) Coupled High-Dim. LTSF Scaling")
-    ax.legend(frameon=False, loc="upper left", fontsize=7.8, ncol=1)
+    ax.legend(frameon=False, loc="upper left", fontsize=7.2, ncol=2, columnspacing=0.8)
 
     fig.tight_layout()
     _save_fig(fig, "fig3_2x2_jepa_diagnostic")

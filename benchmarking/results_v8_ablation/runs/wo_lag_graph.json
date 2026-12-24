@@ -1,0 +1,51 @@
+{
+  "id": "wo_lag_graph",
+  "label": "w/o Causal Lag Graph",
+  "overrides": {
+    "use_lag_graph": false
+  },
+  "weather": {
+    "lp_avg_mse": 0.23600916125124882,
+    "ft_avg_mse": 0.23094812130270437,
+    "ood_var_r2": 0.3701552157795595,
+    "eff_rank": 19.47601890563965
+  },
+  "ETTh1": {
+    "lp_avg_mse": 0.39867308286782294,
+    "ft_avg_mse": 0.4000903860194469,
+    "ood_var_r2": 0.13416413358327195,
+    "eff_rank": 14.428827285766602
+  },
+  "synthetic": {
+    "lp_avg_mse": 2.8751271587109293,
+    "ft_avg_mse": 2.887317684549719,
+    "ood_var_r2": 0.14933805725504967,
+    "eff_rank": 32.93543243408203,
+    "s_slow": 0.3125592560542041,
+    "s_osc": 0.3658847093854376,
+    "regime_acc": 0.416988416988417
+  },
+  "SpokenArabicDigits": {
+    "lp_acc": 0.91268758526603,
+    "lp_f1": 0.9124450683420088,
+    "pure_neural_acc": 0.8944974988631196
+  },
+  "UWaveGestureLibrary": {
+    "lp_acc": 0.73125,
+    "lp_f1": 0.7232366140953781,
+    "pure_neural_acc": 0.71875
+  },
+  "MSL": {
+    "native_auroc": 0.5805028013250032,
+    "native_vus_pr": 0.15024386595517653,
+    "combined_auroc": 0.5618406640837277,
+    "combined_vus_pr": 0.1581210005385825
+  },
+  "SMAP": {
+    "native_auroc": 0.44022819333553276,
+    "native_vus_pr": 0.12038406443049038,
+    "combined_auroc": 0.43480386480040895,
+    "combined_vus_pr": 0.12110213633101459
+  },
+  "elapsed_seconds": 1584.8312799470004
+}

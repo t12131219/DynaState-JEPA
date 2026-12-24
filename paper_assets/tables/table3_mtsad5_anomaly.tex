@@ -3,24 +3,24 @@
 \caption{MTSAD-5 standard anomaly detection under Protocol v8. Top: \textbf{100\% Native Zero-Downstream-Head SSL} (AUROC $\uparrow$ / VUS-PR $\uparrow$). Bottom: Combined with normal-only linear recon head (AUROC / VUS-PR / PA-F1) and 3-Seed Mean $\pm$ Std. \textbf{Bold} marks best among Patch/Transformer SSL models; TS2Vec (non-RevIN CNN) is shown for reference.}
 \label{tab:mtsad5}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lcccccccc}
+\begin{tabular}{lccccccccc}
 \toprule
-Dataset / Protocol & \textbf{DynaState v2.1} & DynaState (Rand.) & DynaState v2.0 & TS-JEPA & TS-JEPA (Rand.) & ShuffleMTM & TS2Vec & TF-C \\
+Dataset / Protocol & \textbf{DynaState v2.1} & DynaState (Rand.) & DynaState v2.0 & TS-JEPA & TS-JEPA (Rand.) & ShuffleMTM & TimeSiam & TS2Vec & TF-C \\
 \midrule
-\multicolumn{9}{l}{\textit{Panel A: 100\% Native Zero-Downstream-Head SSL (AUROC $\uparrow$ / VUS-PR $\uparrow$)}} \\
-SMD & \underline{0.6370} / 0.1111 & 0.6136 / 0.1038 & \textbf{0.6418} / 0.1110 & 0.6060 / 0.0908 & 0.5516 / 0.0866 & 0.6023 / 0.0722 & 0.7513 / 0.1688 & 0.6275 / 0.0761 \\
-MSL & \underline{0.5868} / 0.1561 & 0.5299 / 0.1426 & 0.5639 / 0.1488 & 0.5720 / 0.1391 & 0.5627 / 0.1302 & \textbf{0.5947} / 0.1451 & 0.5344 / 0.1446 & 0.5849 / 0.1264 \\
-SMAP & \textbf{0.4967} / 0.1343 & 0.4484 / 0.1307 & \underline{0.4817} / 0.1306 & 0.4604 / 0.1169 & 0.4717 / 0.1187 & 0.4389 / 0.1187 & 0.4333 / 0.1080 & 0.4510 / 0.1195 \\
-PSM & 0.5225 / 0.3178 & 0.5157 / 0.3233 & 0.5173 / 0.3145 & \underline{0.5355} / 0.3155 & 0.5127 / 0.3133 & 0.5215 / 0.3040 & 0.7074 / 0.4877 & \textbf{0.5363} / 0.3332 \\
-SWaT & 0.7732 / 0.2871 & 0.8260 / 0.7132 & 0.7602 / 0.2632 & 0.7312 / 0.2439 & 0.8143 / 0.6925 & \underline{0.7772} / 0.3620 & 0.8149 / 0.7225 & \textbf{0.8053} / 0.6481 \\
+\multicolumn{10}{l}{\textit{Panel A: 100\% Native Zero-Downstream-Head SSL (AUROC $\uparrow$ / VUS-PR $\uparrow$)}} \\
+SMD & \underline{0.6370} / 0.1111 & 0.6136 / 0.1038 & \textbf{0.6418} / 0.1110 & 0.6060 / 0.0908 & 0.5516 / 0.0866 & 0.6023 / 0.0722 & 0.6102 / 0.0839 & 0.7513 / 0.1688 & 0.6275 / 0.0761 \\
+MSL & \underline{0.5868} / 0.1561 & 0.5299 / 0.1426 & 0.5639 / 0.1488 & 0.5720 / 0.1391 & 0.5627 / 0.1302 & \textbf{0.5947} / 0.1451 & 0.5826 / 0.1417 & 0.5344 / 0.1446 & 0.5849 / 0.1264 \\
+SMAP & \textbf{0.4967} / 0.1343 & 0.4484 / 0.1307 & \underline{0.4817} / 0.1306 & 0.4604 / 0.1169 & 0.4717 / 0.1187 & 0.4389 / 0.1187 & 0.4320 / 0.1165 & 0.4333 / 0.1080 & 0.4510 / 0.1195 \\
+PSM & 0.5225 / 0.3178 & 0.5157 / 0.3233 & 0.5173 / 0.3145 & \underline{0.5355} / 0.3155 & 0.5127 / 0.3133 & 0.5215 / 0.3040 & 0.5202 / 0.3078 & 0.7074 / 0.4877 & \textbf{0.5363} / 0.3332 \\
+SWaT & 0.7732 / 0.2871 & 0.8260 / 0.7132 & 0.7602 / 0.2632 & 0.7312 / 0.2439 & 0.8143 / 0.6925 & \underline{0.7772} / 0.3620 & 0.7732 / 0.3458 & 0.8149 / 0.7225 & \textbf{0.8053} / 0.6481 \\
 \midrule
-\textbf{5-DS Native Avg (Seed 42)} & \textbf{0.6032} / 0.2013 & 0.5867 / 0.2827 & 0.5930 / 0.1936 & 0.5810 / 0.1812 & 0.5826 / 0.2683 & 0.5869 / 0.2004 & 0.6483 / 0.3263 & \underline{0.6010} / 0.2606 \\
-\textbf{3-Seed Native AUROC} & \textbf{0.6016$\pm$0.0101} & 0.5735$\pm$0.0295 & -- & 0.5840$\pm$0.0058 & -- & 0.5831$\pm$0.0035 & 0.6557$\pm$0.0066 & -- \\
+\textbf{5-DS Native Avg (Seed 42)} & \textbf{0.6032} / 0.2013 & 0.5867 / 0.2827 & 0.5930 / 0.1936 & 0.5810 / 0.1812 & 0.5826 / 0.2683 & 0.5869 / 0.2004 & 0.5837 / 0.1991 & 0.6483 / 0.3263 & \underline{0.6010} / 0.2606 \\
+\textbf{3-Seed Native AUROC} & \textbf{0.6016$\pm$0.0101} & 0.5735$\pm$0.0295 & -- & 0.5840$\pm$0.0058 & -- & 0.5831$\pm$0.0035 & -- & 0.6557$\pm$0.0066 & -- \\
 \midrule
-\multicolumn{9}{l}{\textit{Panel B: Combined Score with Normal-Only Linear Recon Head (5-DS Avg)}} \\
-5-DS Avg AUROC / VUS-PR & \textbf{0.6540} / \textbf{0.3287} & 0.6566 / 0.3277 & \underline{0.6443} / 0.3243 & 0.6429 / 0.3235 & 0.6411 / 0.3259 & 0.6374 / 0.3255 & 0.6688 / \underline{0.3284} & 0.6345 / 0.3270 \\
-5-DS Avg PA-F1 (Legacy) & \underline{0.8520} & 0.8582 & 0.8435 & 0.8396 & 0.8342 & \textbf{0.8520} & 0.7982 & 0.8365 \\
-\textbf{3-Seed Combined VUS-PR} & \textbf{0.3266$\pm$0.0018} & 0.3259$\pm$0.0031 & -- & 0.3221$\pm$0.0037 & -- & 0.3220$\pm$0.0041 & 0.3272$\pm$0.0028 & -- \\
+\multicolumn{10}{l}{\textit{Panel B: Combined Score with Normal-Only Linear Recon Head (5-DS Avg)}} \\
+5-DS Avg AUROC / VUS-PR & \textbf{0.6540} / \textbf{0.3287} & 0.6566 / 0.3277 & \underline{0.6443} / 0.3243 & 0.6429 / 0.3235 & 0.6411 / 0.3259 & 0.6374 / 0.3255 & 0.6413 / 0.3267 & 0.6688 / \underline{0.3284} & 0.6345 / 0.3270 \\
+5-DS Avg PA-F1 (Legacy) & \underline{0.8520} & 0.8582 & 0.8435 & 0.8396 & 0.8342 & \textbf{0.8520} & 0.8507 & 0.7982 & 0.8365 \\
+\textbf{3-Seed Combined VUS-PR} & \textbf{0.3266$\pm$0.0018} & 0.3259$\pm$0.0031 & -- & 0.3221$\pm$0.0037 & -- & 0.3220$\pm$0.0041 & -- & 0.3272$\pm$0.0028 & -- \\
 \bottomrule
 \end{tabular}%
 }

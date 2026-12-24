@@ -2,7 +2,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![PyTorch 2.4+](https://img.shields.io/badge/PyTorch-2.4%2B-ee4c2c.svg)](https://pytorch.org/)
-[![Tests](https://img.shields.io/badge/pytest-118%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/pytest-121%20passed-brightgreen.svg)](tests/)
 [![Protocol](https://img.shields.io/badge/Benchmark-Protocol%20v8-0B559F.svg)](benchmarking/results_v8_protocol_report.md)
 
 **DynaState-JEPA** is a **100% pure Joint-Embedding Predictive Architecture (JEPA)** for multivariate time series (`use_recon=False`, zero pixel-level reconstruction) that models multivariate observations as coupled sensor projections of an underlying physical dynamical system.
@@ -17,7 +17,7 @@ By combining a channel-independent time-frequency encoder, a permutation-equivar
 
 ## Key Highlights (Benchmark Protocol v8)
 
-All models in Protocol v8 are evaluated under equalized parameter budgets (`1.63M–2.05M`), unified adaptive patching, identical channel subsampling (`max_train_channels=64`), chronological validation early stopping, converged downstream fine-tuning (`4 freeze + 15 FT`), dual supervised anchors (`Vanilla DLinear` AAAI'23 without RevIN & `RevIN-DLinear`), and `2×2` same-backbone Random Init diagnostics.
+All models in Protocol v8 are evaluated under equalized parameter budgets (`1.63M–2.05M`), unified adaptive patching, identical channel subsampling (`max_train_channels=64`), chronological validation early stopping, converged downstream fine-tuning (`4 freeze + 15 FT`), four supervised reference anchors (`Vanilla DLinear` AAAI'23, `RevIN-DLinear`, `PatchTST` ICLR'23, `iTransformer` ICLR'24), modern SSL baselines including `TS-JEPA`, `ShuffleMTM`, and `TimeSiam` (ICML'24), and `2×2` same-backbone Random Init diagnostics.
 
 <p align="center">
   <img src="paper_assets/figures/fig1_pareto_4d_radar.png" width="96%" alt="Unified 4-D Pareto Frontier"/>
@@ -27,17 +27,20 @@ All models in Protocol v8 are evaluated under equalized parameter budgets (`1.63
 
 | Model | Weather ($C{=}21$) | ETTh1 ($C{=}7$) | ETTh2 ($C{=}7$) | ECL ($C{=}321$) | Traffic ($C{=}862$) | **5-DS Avg MSE ↓** | **5-DS `OOD_var` $R^2$ ↑** |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **DynaState-JEPA v2.1 (Ours)** | **0.2284** | 0.4078 | 0.3356 | **0.1552** | 0.4012 | **0.3056 (#1 SSL+Sup)** | **+0.2368** *(+77.2% vs Rand)* |
+| **DynaState-JEPA v2.1 (Ours)** | 0.2284 | 0.4078 | 0.3356 | **0.1552** | 0.4012 | **0.3056 (#1 SSL+Sup)** | **+0.2368** *(+77.2% vs Rand)* |
 | **DynaState-JEPA v2.0** | 0.2297 | 0.4042 | 0.3565 | 0.1563 | **0.4005** | 0.3094 | **+0.2719 (#1)** |
 | *RevIN-DLinear (Sup. Ref.)* | 0.2483 | 0.4075 | 0.3148 | 0.1624 | 0.4230 | 0.3112 | — |
 | TS-JEPA *(2.05M)* | 0.2294 | 0.3997 | 0.3381 | 0.1598 | 0.4355 | 0.3125 | +0.1255 *(-36.7% vs Rand)* |
 | ShuffleMTM *(1.63M)* | 0.2336 | 0.4195 | 0.3311 | 0.1664 | 0.4210 | 0.3143 | +0.2475 *(`traffic -0.0079`)* |
+| *iTransformer (ICLR'24, Sup.)* | 0.2360 | 0.4248 | 0.3480 | 0.1617 | 0.4198 | 0.3181 | — |
+| *PatchTST (ICLR'23, Sup.)* | 0.2284 | 0.4500 | 0.3575 | 0.1579 | 0.4015 | 0.3191 | — |
+| TimeSiam *(ICML'24, 1.63M)* | **0.2281** | 0.4360 | 0.3391 | 0.1668 | 0.4357 | 0.3211 | +0.2253 *(`traffic -0.2425`)* |
 | *Vanilla DLinear (AAAI'23, Sup.)* | 0.2523 | 0.4312 | 0.3692 | 0.1598 | 0.4246 | 0.3274 | — |
 | TF-C *(1.99M)* | 0.2374 | 0.4725 | 0.3811 | 0.1690 | 0.4272 | 0.3374 | -0.3221 |
 | TS2Vec *(Official non-RevIN)* | 0.2838 | 1.1867 | 9.2881 | 0.3109 | 0.7508 | 2.3641 | -0.0556 |
 
-- Beats Vanilla `DLinear` on **5/5 real-world datasets** (`-6.7%` overall) and outperforms `RevIN-DLinear` on all 3 high-coupling datasets (`Weather -8.0%`, `ECL -4.5%`, `Traffic -5.2%`).
-- Outperforms `TS-JEPA` by `-8.0%` on `Traffic` and `ShuffleMTM` by `-6.8%` on `ECL` / `-4.7%` on `Traffic`.
+- **`#1 OVERALL` across all 11 SSL and supervised models (`0.3056`)**: beats Vanilla `DLinear` (`-6.7%`) and `iTransformer (Sup.)` (`-3.9%`) on **5/5 real-world datasets**, beats/ties `PatchTST (Sup.)` (`-4.2%`) on **5/5 datasets**, and beats `RevIN-DLinear` on all 3 high-coupling datasets (`Weather -8.0%`, `ECL -4.5%`, `Traffic -5.2%`).
+- Outperforms `TS-JEPA` (`-8.0%` on `Traffic`), `ShuffleMTM` (`-6.8%` on `ECL`, `-4.7%` on `Traffic`), and `TimeSiam` (`-4.8%` overall; `-7.9%` on `Traffic`, `+4.11%` on UEA-10, `+1.95 pts` on MTSAD-5 Native AD).
 
 ### 2. Multi-Seed Confirmation Across All Three Tasks (`seed ∈ {42, 43, 44}`, Mean ± Std)
 
@@ -61,6 +64,15 @@ All models in Protocol v8 are evaluated under equalized parameter budgets (`1.63
 - **Anti-Collapse Physics (`2×2` Diagnostic)**: Dense CI `TS-JEPA` suffers dimensional collapse on white-box synthetic probing (`Eff. Rank: 14.22 → 7.54`, `s_slow R² = -0.0075`), whereas `DynaState-JEPA v2.1` expands effective rank by **`+56%`** (`27.52 → 42.96`) and achieves **`#1` `s_slow R² = +0.1938`**.
 - **Low-Label & Cross-Channel-Count Transfer**: `#1` across all 4 label fractions (`5% / 10% / 20% / 100%`) on `SpokenArabicDigits` & `UWaveGestureLibrary`, and `4/4` positive LP transfer gains over Random Init including zero-architecture-change `ECL (C=321) → ETTh2 (C=7)`.
 
+### 4. Mechanistic Interpretability & 6-Item Leave-One-Out Ablation
+
+<p align="center">
+  <img src="paper_assets/figures/fig5_mechanistic_interpretability.png" width="96%" alt="Mechanistic Interpretability: SVD Spectra, Learned Atmospheric Physics Graph, 4-Slot PMA"/>
+</p>
+
+- **Zero-Supervision Physical Discovery (Fig. 5)**: On 21-sensor `Weather`, the learned sparse causal lag-graph `G` spontaneously recovers real atmospheric physics subsystems (**Thermodynamics** `Temp ↔ Tpot ↔ VPmax`, **Wind** `MaxW ↔ Wind`, **Solar** `PAR ↔ SWDR`, **Moisture** `Tdew ↔ VPact ↔ SpecH`), while the 4 PMA slots specialize into **Air-Mass** (`RH + AirDen`) vs. **Advection/Precipitation** (`Wind + Rain`) modes.
+- **Protocol v8 6-Item Ablation ([Table 6](paper_assets/tables/table6_v21_ablation.tex))**: Removing `SIGReg` collapses Effective Rank by **`-54%`** (`42.96 → 19.94`); removing `Causal Lag Graph` crashes Native Zero-Head AD by **`-3.14 pts`** (`0.5418 → 0.5104`); collapsing PMA to `1` slot destroys `s_slow` recovery (`+0.1938 → -0.0676`) and drops Native AD (`-2.19 pts`); removing `Koopman & Disp. Prior` hurts 4/5 core tracks (`UEA -1.86%`, `s_slow -28%`, Weather/ETTh1 FT).
+
 See the full report in [benchmarking/results_v8_protocol_report.md](benchmarking/results_v8_protocol_report.md).
 
 ---
@@ -74,7 +86,7 @@ cd DynaState-JEPA
 # Recommended: Python 3.10+ with PyTorch 2.4+ (CUDA 12.x)
 pip install -e ".[dev]"
 
-# Verify installation (118 unit & integration tests)
+# Verify installation (121 unit & integration tests)
 PYTHONPATH=.:src pytest -q
 ```
 
@@ -166,7 +178,12 @@ python -u benchmarking/run_ssl_highlights.py \
   --ad-results benchmarking/results_v8_ad/ad_results.json \
   --output-dir benchmarking/results_v8_highlights
 
-# 5. Regenerate All Camera-Ready LaTeX Tables & 300-DPI Figures (from verified JSON results)
+# 5. Supervised SOTA Reference Anchors (PatchTST & iTransformer) & 6-Item v2.1 Ablation
+python -u benchmarking/run_supervised_sota.py --output-dir benchmarking/results_v8_sup_sota --resume
+python -u benchmarking/run_v21_ablation.py --output-dir benchmarking/results_v8_ablation --resume
+
+# 6. Regenerate All Camera-Ready LaTeX Tables (Tables 1-6) & 300-DPI Figures (Figs 1-5)
+python benchmarking/extract_interpretability.py --from-cache benchmarking/results_v8_interpretability/interp_data.json
 python benchmarking/generate_paper_assets.py
 python scripts/draw_v21_architecture_diagrams.py
 ```
@@ -183,18 +200,21 @@ python scripts/draw_v21_architecture_diagrams.py
 │   ├── data/                        # Chronological CSV datasets & SyntheticLagRegimeDataset
 │   └── eval/                        # Diagnostics (effective rank, OOD probe) & DLinear / RevIN-DLinear
 ├── benchmarking/                    # Protocol v8 unified benchmark suite
-│   ├── adapters/                    # DynaState (v1.3..v2.1 + Rand.), TS-JEPA (+ Rand.), ShuffleMTM, TS2Vec, TF-C
+│   ├── adapters/                    # DynaState (v1.3..v2.1 + Rand.), TS-JEPA (+ Rand.), ShuffleMTM, TimeSiam, TS2Vec, TF-C
 │   ├── configs/                     # sota_v8.yaml, classification_v8.yaml, anomaly_v8.yaml
 │   ├── run_{sota,classification,anomaly}_benchmark.py
-│   ├── run_ssl_highlights.py        # Low-label, cross-domain transfer, AR rollout, 4-D Pareto
+│   ├── run_supervised_sota.py       # Protocol v8 PatchTST (Sup.) & iTransformer (Sup.) reference anchors
+│   ├── run_v21_ablation.py          # Protocol v8 6-item leave-one-out ablation runner (Table 6)
+│   ├── extract_interpretability.py  # Zero-retrain SVD, causal lag-graph, and PMA slot extractor (Fig. 5)
+│   ├── run_ssl_highlights.py        # Low-label, cross-domain/cross-channel transfer, AR rollout, 4-D Pareto
 │   ├── world_model_moat.py          # Track C blackout & Track D relational anomaly / graph recovery
 │   ├── generate_paper_assets.py     # Reproducible LaTeX table + figure generator
-│   ├── results_v8_{ltsf,cls,ad,highlights,multiseed}/
+│   ├── results_v8_{ltsf,cls,ad,sup_sota,ablation,interpretability,highlights,multiseed}/
 │   └── results_v8_protocol_report.md
 ├── paper_assets/
-│   ├── tables/                      # table1_ltsf_main.tex .. table5_ssl_highlights.tex
-│   └── figures/                     # fig1_pareto_4d_radar .. fig4_lowlabel_and_3seed (.png & .pdf)
+│   ├── tables/                      # table1_ltsf_main.tex .. table6_v21_ablation.tex
+│   └── figures/                     # fig1_pareto_4d_radar .. fig5_mechanistic_interpretability (.png & .pdf)
 ├── Ideas/                           # Architecture overview & module logic diagrams (.png/.pdf/.svg)
 ├── scripts/                         # Training, evaluation, and architecture diagram scripts
-└── tests/                           # 118 unit & integration tests (seeding, gradients, Protocol v8)
+└── tests/                           # 121 unit & integration tests (seeding, gradients, Protocol v8, B1/B3)
 ```

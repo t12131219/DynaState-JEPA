@@ -53,6 +53,7 @@ MODEL_DISPLAY_NAMES = {
     "ts2vec": "TS2Vec",
     "tfc": "TF-C",
     "shufflemtm": "ShuffleMTM",
+    "timesiam": "TimeSiam",
     "tsjepa": "TS-JEPA",
     "tsjepa_random": "TS-JEPA (Random Init)",
     "dlinear": "DLinear (AAAI'23, Sup.)",

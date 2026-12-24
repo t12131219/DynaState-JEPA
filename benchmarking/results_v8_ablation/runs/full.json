@@ -1,0 +1,50 @@
+{
+  "id": "full",
+  "label": "DynaState-JEPA v2.1 (Full)",
+  "overrides": {},
+  "weather": {
+    "lp_avg_mse": 0.23526148733012986,
+    "ft_avg_mse": 0.22839947350413387,
+    "ood_var_r2": 0.3510342400032907,
+    "eff_rank": 23.097612380981445
+  },
+  "ETTh1": {
+    "lp_avg_mse": 0.41723696464960125,
+    "ft_avg_mse": 0.40782956206061444,
+    "ood_var_r2": 0.16815450173868704,
+    "eff_rank": 13.443371772766113
+  },
+  "synthetic": {
+    "lp_avg_mse": 2.865345072503267,
+    "ft_avg_mse": 2.8478941766616552,
+    "ood_var_r2": 0.11004127218983277,
+    "eff_rank": 42.963233947753906,
+    "s_slow": 0.19378071602674407,
+    "s_osc": 0.39444209752217296,
+    "regime_acc": 0.47876447876447875
+  },
+  "SpokenArabicDigits": {
+    "lp_acc": 0.9185993633469759,
+    "lp_f1": 0.9186896281136387,
+    "pure_neural_acc": 0.9008640291041382
+  },
+  "UWaveGestureLibrary": {
+    "lp_acc": 0.74375,
+    "lp_f1": 0.7363698261785642,
+    "pure_neural_acc": 0.725
+  },
+  "MSL": {
+    "native_auroc": 0.5868257159703103,
+    "native_vus_pr": 0.156085394137741,
+    "combined_auroc": 0.5770509836656843,
+    "combined_vus_pr": 0.1643518426162468
+  },
+  "SMAP": {
+    "native_auroc": 0.4966786711415661,
+    "native_vus_pr": 0.13431807332034015,
+    "combined_auroc": 0.5064463934295211,
+    "combined_vus_pr": 0.13594700337960633
+  },
+  "elapsed_seconds": 0.0,
+  "reused_from_v8": true
+}

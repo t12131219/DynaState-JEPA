@@ -1,0 +1,362 @@
+{
+  "weather": {
+    "patchtst_sup": {
+      "dataset": "weather",
+      "model": "patchtst_sup",
+      "num_channels": 21,
+      "context_len": 336,
+      "num_params": 2984144,
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 0.14740416924783045,
+            "mae": 0.19735525633944798
+          },
+          "192": {
+            "mse": 0.19373881734932435,
+            "mae": 0.2406832649162637
+          },
+          "336": {
+            "mse": 0.2445131592891686,
+            "mae": 0.285285750314133
+          },
+          "720": {
+            "mse": 0.32789844447702493,
+            "mae": 0.3370613799612435
+          }
+        },
+        "finetune": {}
+      },
+      "elapsed_seconds": 113.155623569
+    },
+    "itransformer_sup": {
+      "dataset": "weather",
+      "model": "itransformer_sup",
+      "num_channels": 21,
+      "context_len": 336,
+      "num_params": 533712,
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 0.15837839624989883,
+            "mae": 0.2140120962729522
+          },
+          "192": {
+            "mse": 0.20273555343352184,
+            "mae": 0.25407921979110787
+          },
+          "336": {
+            "mse": 0.2501933065771417,
+            "mae": 0.2879954274576482
+          },
+          "720": {
+            "mse": 0.332666958154772,
+            "mae": 0.34473158195905934
+          }
+        },
+        "finetune": {}
+      },
+      "elapsed_seconds": 86.44569276100003
+    }
+  },
+  "ETTh1": {
+    "patchtst_sup": {
+      "dataset": "ETTh1",
+      "model": "patchtst_sup",
+      "num_channels": 7,
+      "context_len": 336,
+      "num_params": 2984144,
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 0.37833514608325725,
+            "mae": 0.40112308856843654
+          },
+          "192": {
+            "mse": 0.3835813121754045,
+            "mae": 0.4084428246015334
+          },
+          "336": {
+            "mse": 0.4882868342305976,
+            "mae": 0.4694916751280134
+          },
+          "720": {
+            "mse": 0.5497638584177115,
+            "mae": 0.5173989217679205
+          }
+        },
+        "finetune": {}
+      },
+      "elapsed_seconds": 37.28093297700002
+    },
+    "itransformer_sup": {
+      "dataset": "ETTh1",
+      "model": "itransformer_sup",
+      "num_channels": 7,
+      "context_len": 336,
+      "num_params": 533712,
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 0.3811726951233463,
+            "mae": 0.40731105357667924
+          },
+          "192": {
+            "mse": 0.4000386463188063,
+            "mae": 0.4217608527853927
+          },
+          "336": {
+            "mse": 0.4365477403543845,
+            "mae": 0.44550973185831194
+          },
+          "720": {
+            "mse": 0.48148380961906784,
+            "mae": 0.48831693742976134
+          }
+        },
+        "finetune": {}
+      },
+      "elapsed_seconds": 35.56362569199996
+    }
+  },
+  "ETTh2": {
+    "patchtst_sup": {
+      "dataset": "ETTh2",
+      "model": "patchtst_sup",
+      "num_channels": 7,
+      "context_len": 336,
+      "num_params": 2984144,
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 0.26298430013203744,
+            "mae": 0.329573980742345
+          },
+          "192": {
+            "mse": 0.35065306695897047,
+            "mae": 0.3996805555143104
+          },
+          "336": {
+            "mse": 0.3590631396272718,
+            "mae": 0.40135359582395835
+          },
+          "720": {
+            "mse": 0.4574447979617479,
+            "mae": 0.4700863103271927
+          }
+        },
+        "finetune": {}
+      },
+      "elapsed_seconds": 30.600770155999953
+    },
+    "itransformer_sup": {
+      "dataset": "ETTh2",
+      "model": "itransformer_sup",
+      "num_channels": 7,
+      "context_len": 336,
+      "num_params": 533712,
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 0.2766702648236898,
+            "mae": 0.3393716814445421
+          },
+          "192": {
+            "mse": 0.32269998755814056,
+            "mae": 0.3715055688497544
+          },
+          "336": {
+            "mse": 0.3560901651176291,
+            "mae": 0.3998029527456228
+          },
+          "720": {
+            "mse": 0.43671701627034626,
+            "mae": 0.4592620184980131
+          }
+        },
+        "finetune": {}
+      },
+      "elapsed_seconds": 29.88255540700004
+    }
+  },
+  "electricity": {
+    "patchtst_sup": {
+      "dataset": "electricity",
+      "model": "patchtst_sup",
+      "num_channels": 321,
+      "context_len": 336,
+      "num_params": 2984144,
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 0.1228263781437565,
+            "mae": 0.22337073849559258
+          },
+          "192": {
+            "mse": 0.14070402373688803,
+            "mae": 0.23826402152146486
+          },
+          "336": {
+            "mse": 0.16166358381107093,
+            "mae": 0.257758753760989
+          },
+          "720": {
+            "mse": 0.20649003298349206,
+            "mae": 0.29316171205625924
+          }
+        },
+        "finetune": {}
+      },
+      "elapsed_seconds": 519.8470939640001
+    },
+    "itransformer_sup": {
+      "dataset": "electricity",
+      "model": "itransformer_sup",
+      "num_channels": 321,
+      "context_len": 336,
+      "num_params": 533712,
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 0.12371582395982884,
+            "mae": 0.22738319331842533
+          },
+          "192": {
+            "mse": 0.1439312255479233,
+            "mae": 0.24580241032694386
+          },
+          "336": {
+            "mse": 0.16516042321797783,
+            "mae": 0.26502501659841765
+          },
+          "720": {
+            "mse": 0.21388062183349252,
+            "mae": 0.30510270677933116
+          }
+        },
+        "finetune": {}
+      },
+      "elapsed_seconds": 286.28918548700017
+    }
+  },
+  "traffic": {
+    "patchtst_sup": {
+      "dataset": "traffic",
+      "model": "patchtst_sup",
+      "num_channels": 862,
+      "context_len": 336,
+      "num_params": 2984144,
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 0.3755547020120464,
+            "mae": 0.25750101463411124
+          },
+          "192": {
+            "mse": 0.3865979780510873,
+            "mae": 0.2628920147950444
+          },
+          "336": {
+            "mse": 0.40209815691499984,
+            "mae": 0.27221094115328326
+          },
+          "720": {
+            "mse": 0.44187826479023584,
+            "mae": 0.2954009778615767
+          }
+        },
+        "finetune": {}
+      },
+      "elapsed_seconds": 560.3861922000001
+    },
+    "itransformer_sup": {
+      "dataset": "traffic",
+      "model": "itransformer_sup",
+      "num_channels": 862,
+      "context_len": 336,
+      "num_params": 533712,
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 0.38853933130811147,
+            "mae": 0.279497621555786
+          },
+          "192": {
+            "mse": 0.40351904836259833,
+            "mae": 0.28949784368712395
+          },
+          "336": {
+            "mse": 0.4213423934724784,
+            "mae": 0.3012297858652618
+          },
+          "720": {
+            "mse": 0.46590502579772036,
+            "mae": 0.3264373793003441
+          }
+        },
+        "finetune": {}
+      },
+      "elapsed_seconds": 344.4147361989999
+    }
+  },
+  "synthetic": {
+    "patchtst_sup": {
+      "dataset": "synthetic",
+      "model": "patchtst_sup",
+      "num_channels": 12,
+      "context_len": 336,
+      "num_params": 2984144,
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 2.6625868835512247,
+            "mae": 1.2697589343266762
+          },
+          "192": {
+            "mse": 2.8040251198114317,
+            "mae": 1.3001570820168296
+          },
+          "336": {
+            "mse": 2.9486081650582516,
+            "mae": 1.3309079683051388
+          },
+          "720": {
+            "mse": 2.9933457815471503,
+            "mae": 1.3479531433870193
+          }
+        },
+        "finetune": {}
+      },
+      "elapsed_seconds": 36.08466969600022
+    },
+    "itransformer_sup": {
+      "dataset": "synthetic",
+      "model": "itransformer_sup",
+      "num_channels": 12,
+      "context_len": 336,
+      "num_params": 533712,
+      "track_b": {
+        "linear_probe": {
+          "96": {
+            "mse": 2.6872199032140243,
+            "mae": 1.2787704860115288
+          },
+          "192": {
+            "mse": 2.7292380686290794,
+            "mae": 1.2882050792720878
+          },
+          "336": {
+            "mse": 2.861188713312782,
+            "mae": 1.3170674818402133
+          },
+          "720": {
+            "mse": 2.9094077682232506,
+            "mae": 1.3309152305295247
+          }
+        },
+        "finetune": {}
+      },
+      "elapsed_seconds": 33.15672983800005
+    }
+  }
+}

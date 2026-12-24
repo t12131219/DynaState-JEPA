@@ -51,6 +51,96 @@ class DLinear(nn.Module):
         return (self.trend(trend) + self.seasonal(seasonal)).transpose(1, 2)
 
 
+class PatchTSTSup(nn.Module):
+    """Supervised PatchTST (Nie et al., ICLR 2023) channel-independent forecasting reference."""
+
+    def __init__(
+        self,
+        seq_len: int,
+        pred_len: int,
+        channels: int,
+        *,
+        patch_len: int = 12,
+        d_model: int = 128,
+        n_heads: int = 4,
+        e_layers: int = 3,
+        d_ff: int = 256,
+        dropout: float = 0.1,
+    ) -> None:
+        super().__init__()
+        self.seq_len = seq_len
+        self.pred_len = pred_len
+        self.patch_len = patch_len
+        self.num_patches = seq_len // patch_len
+        self.revin = RevIN()
+        self.patch_embed = nn.Linear(patch_len, d_model)
+        self.pos_embed = nn.Parameter(torch.randn(1, self.num_patches, d_model) * 0.02)
+        layer = nn.TransformerEncoderLayer(
+            d_model=d_model,
+            nhead=n_heads,
+            dim_feedforward=d_ff,
+            dropout=dropout,
+            activation="gelu",
+            batch_first=True,
+            norm_first=True,
+        )
+        self.encoder = nn.TransformerEncoder(layer, num_layers=e_layers)
+        self.norm = nn.LayerNorm(d_model)
+        self.dropout = nn.Dropout(dropout)
+        self.head = nn.Linear(self.num_patches * d_model, pred_len)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x_norm, stats = self.revin(x)
+        b, t, c = x_norm.shape
+        patches = x_norm[:, : self.num_patches * self.patch_len, :].transpose(1, 2).reshape(
+            b * c, self.num_patches, self.patch_len
+        )
+        h = self.norm(self.encoder(self.patch_embed(patches) + self.pos_embed))
+        pred = self.head(self.dropout(h.flatten(1))).reshape(b, c, self.pred_len).transpose(1, 2)
+        return self.revin.inverse(pred, stats)
+
+
+class iTransformerSup(nn.Module):
+    """Supervised iTransformer (Liu et al., ICLR 2024) inverted variate-attention forecasting reference."""
+
+    def __init__(
+        self,
+        seq_len: int,
+        pred_len: int,
+        channels: int,
+        *,
+        d_model: int = 128,
+        n_heads: int = 4,
+        e_layers: int = 3,
+        d_ff: int = 256,
+        dropout: float = 0.1,
+    ) -> None:
+        super().__init__()
+        self.revin = RevIN()
+        self.variate_embed = nn.Linear(seq_len, d_model)
+        self.embed_drop = nn.Dropout(dropout)
+        layer = nn.TransformerEncoderLayer(
+            d_model=d_model,
+            nhead=n_heads,
+            dim_feedforward=d_ff,
+            dropout=dropout,
+            activation="gelu",
+            batch_first=True,
+            norm_first=True,
+        )
+        self.encoder = nn.TransformerEncoder(layer, num_layers=e_layers)
+        self.norm = nn.LayerNorm(d_model)
+        self.head = nn.Linear(d_model, pred_len)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x_norm, stats = self.revin(x)
+        # Invert: treat each variate's entire lookback sequence as a token [B, C, d_model]
+        tokens = self.embed_drop(self.variate_embed(x_norm.transpose(1, 2)))
+        h = self.norm(self.encoder(tokens))
+        pred = self.head(h).transpose(1, 2)  # [B, pred_len, C]
+        return self.revin.inverse(pred, stats)
+
+
 def _fit(head, dataset, device, objective, epochs, batch_size, lr, seed):
     head.to(device)
     opt = torch.optim.AdamW(head.parameters(), lr=lr, weight_decay=1e-2)

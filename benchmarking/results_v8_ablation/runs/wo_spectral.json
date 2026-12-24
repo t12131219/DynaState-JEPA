@@ -1,0 +1,51 @@
+{
+  "id": "wo_spectral",
+  "label": "w/o Spectral Periodic Res.",
+  "overrides": {
+    "use_spectral_residual": false
+  },
+  "weather": {
+    "lp_avg_mse": 0.23620251144093313,
+    "ft_avg_mse": 0.2271611460673123,
+    "ood_var_r2": 0.3681711190897709,
+    "eff_rank": 23.614280700683594
+  },
+  "ETTh1": {
+    "lp_avg_mse": 0.40467980097230605,
+    "ft_avg_mse": 0.4096045152431378,
+    "ood_var_r2": 0.12705863418449898,
+    "eff_rank": 12.654911994934082
+  },
+  "synthetic": {
+    "lp_avg_mse": 2.8591095077195914,
+    "ft_avg_mse": 2.8504016023029117,
+    "ood_var_r2": 0.15838736728333142,
+    "eff_rank": 44.12310028076172,
+    "s_slow": 0.19589271398301533,
+    "s_osc": 0.3775475818491367,
+    "regime_acc": 0.4826254826254826
+  },
+  "SpokenArabicDigits": {
+    "lp_acc": 0.9195088676671214,
+    "lp_f1": 0.9193016679529735,
+    "pure_neural_acc": 0.910868576625739
+  },
+  "UWaveGestureLibrary": {
+    "lp_acc": 0.759375,
+    "lp_f1": 0.7528933086433245,
+    "pure_neural_acc": 0.7625
+  },
+  "MSL": {
+    "native_auroc": 0.5871653014539883,
+    "native_vus_pr": 0.15220395809372525,
+    "combined_auroc": 0.5587990120605817,
+    "combined_vus_pr": 0.15999055927136274
+  },
+  "SMAP": {
+    "native_auroc": 0.48127747132741533,
+    "native_vus_pr": 0.12646188976857214,
+    "combined_auroc": 0.495211798661097,
+    "combined_vus_pr": 0.13115613771379594
+  },
+  "elapsed_seconds": 2869.5211309069964
+}

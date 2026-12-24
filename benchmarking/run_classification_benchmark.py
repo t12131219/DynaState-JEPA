@@ -42,6 +42,7 @@ MODEL_DISPLAY = {
     "dynastate_v1_6": "DynaState-JEPA v1.6",
     "dynastate_v1_5": "DynaState-JEPA v1.5",
     "shufflemtm": "ShuffleMTM",
+    "timesiam": "TimeSiam",
     "tsjepa": "TS-JEPA",
     "tsjepa_random": "TS-JEPA (Random Init)",
     "tfc": "TF-C",

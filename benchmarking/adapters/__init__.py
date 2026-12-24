@@ -11,6 +11,7 @@ from .dynastate_adapter import (DynaStateAdapter, DynaStateV14Adapter, DynaState
                                 DynaStateV21RandomAdapter)
 from .shufflemtm_adapter import ShuffleMTMAdapter
 from .tfc_adapter import TFCAdapter
+from .timesiam_adapter import TimeSiamAdapter
 from .ts2vec_adapter import TS2VecAdapter
 from .tsjepa_adapter import TSJEPAAdapter, TSJEPARandomAdapter
 
@@ -28,6 +29,7 @@ ADAPTER_REGISTRY: Dict[str, Type[SSLAdapter]] = {
     "ts2vec": TS2VecAdapter,
     "tfc": TFCAdapter,
     "shufflemtm": ShuffleMTMAdapter,
+    "timesiam": TimeSiamAdapter,
     "tsjepa": TSJEPAAdapter,
     "tsjepa_random": TSJEPARandomAdapter,
 }
@@ -63,6 +65,7 @@ __all__ = [
     "SSLAdapter",
     "ShuffleMTMAdapter",
     "TFCAdapter",
+    "TimeSiamAdapter",
     "TS2VecAdapter",
     "TSJEPAAdapter",
     "TSJEPARandomAdapter",
