@@ -350,16 +350,20 @@ def evaluate_track_d_graph_recovery(
     adapter.to(device).eval()
     test_ds = build_dataset("synthetic", "test", context_len=context_len, horizon=0, stride=16, seed=seed, max_windows=16 if quick else 64)
     y_true_all, y_score_all, topk_precs = [], [], []
+    y_true_pat, y_score_pat = [], []
     for x, meta in DataLoader(test_ds, batch_size=8, shuffle=False):
         x = x.to(device)
-        adj = meta["adj"][:, -1].float()  # [B, C, C] where adj[b, receiver, source] = 1
+        adj_full = meta["adj"].float()  # [B, L, C, C] where adj[b, t, receiver, source] = 1
+        adj = adj_full[:, -1]
+        regime = meta.get("regime")
         rep = adapter.model.encode(x, graphs=True)
         g = rep.get("G")
         if g is None:
-            return {"edge_auroc": None, "edge_ap": None, "topk_precision": None}
-        # Average attention weights across patches: [B, P, C, C] -> [B, C, C]
-        g_mean = g.mean(dim=1).float().cpu()
-        b, c, _ = g_mean.shape
+            return {"edge_auroc": None, "edge_ap": None, "topk_precision": None, "patch_aligned_edge_auroc": None}
+        g_cpu = g.detach().float().cpu()  # [B, P, C, C]
+        g_mean = g_cpu.mean(dim=1)
+        b, p, c, _ = g_cpu.shape
+        pl = x.size(1) // p
         off_diag = ~torch.eye(c, dtype=torch.bool)
         for bi in range(b):
             yt = (adj[bi][off_diag] > 0.5).numpy().astype(np.int64)
@@ -370,12 +374,25 @@ def evaluate_track_d_graph_recovery(
                 k = int(yt.sum())
                 top_idx = np.argsort(-ys)[:k]
                 topk_precs.append(float(yt[top_idx].mean()))
+            if regime is not None:
+                for pi in range(p):
+                    reg_p = regime[bi, pi * pl : (pi + 1) * pl]
+                    if (reg_p == reg_p[0]).all():
+                        yt_p = (adj_full[bi, pi * pl + pl // 2][off_diag] > 0.5).numpy().astype(np.int64)
+                        if yt_p.sum() > 0 and yt_p.sum() < len(yt_p):
+                            y_true_pat.append(yt_p)
+                            y_score_pat.append(g_cpu[bi, pi][off_diag].numpy().astype(np.float64))
     if not y_true_all:
-        return {"edge_auroc": None, "edge_ap": None, "topk_precision": None}
+        return {"edge_auroc": None, "edge_ap": None, "topk_precision": None, "patch_aligned_edge_auroc": None}
     yt_cat = np.concatenate(y_true_all)
     ys_cat = np.nan_to_num(np.concatenate(y_score_all), nan=0.0)
+    pat_auroc = (
+        float(roc_auc_score(np.concatenate(y_true_pat), np.nan_to_num(np.concatenate(y_score_pat), nan=0.0)))
+        if y_true_pat else None
+    )
     return {
         "edge_auroc": float(roc_auc_score(yt_cat, ys_cat)),
         "edge_ap": float(average_precision_score(yt_cat, ys_cat)),
         "topk_precision": float(np.mean(topk_precs)),
+        "patch_aligned_edge_auroc": pat_auroc,
     }

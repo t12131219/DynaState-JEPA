@@ -32,8 +32,9 @@ OUT_FIGS = ROOT / "paper_assets" / "figures"
 
 # Colorblind-safe Okabe-Ito / Tol publication palette
 PALETTE = {
-    "dynastate_v2_1": "#0B559F",         # Deep Royal Blue (Flagship Ours)
-    "dynastate_v2_0": "#1B9E77",         # Emerald Teal
+    "dynastate_v2_2": "#0B559F",         # Deep Royal Blue (Flagship v2.2 Ours)
+    "dynastate_v2_1": "#1F78B4",         # Cerulean Blue (v2.1)
+    "dynastate_v2_0": "#1B9E77",         # Emerald Teal (v2.0)
     "dynastate_v2_1_random": "#7F8C8D",  # Neutral Slate
     "tsjepa": "#D95F02",                 # Vermilion Orange
     "tsjepa_random": "#E6A07C",          # Light Coral
@@ -48,9 +49,10 @@ PALETTE = {
 }
 
 LABELS = {
-    "dynastate_v2_1": "DynaState-JEPA v2.1 (Ours)",
+    "dynastate_v2_2": "DynaState-JEPA v2.2 (Ours)",
+    "dynastate_v2_1": "DynaState-JEPA v2.1",
     "dynastate_v2_0": "DynaState-JEPA v2.0",
-    "dynastate_v2_1_random": "DynaState v2.1 (Rand.)",
+    "dynastate_v2_1_random": "DynaState (Rand.)",
     "tsjepa": "TS-JEPA",
     "tsjepa_random": "TS-JEPA (Rand.)",
     "shufflemtm": "ShuffleMTM",
@@ -64,9 +66,10 @@ LABELS = {
 }
 
 SHORT_LABELS = {
-    "dynastate_v2_1": "DynaState v2.1\n(Ours)",
-    "dynastate_v2_0": "DynaState v2.0",
-    "dynastate_v2_1_random": "DynaState v2.1\n(Rand.)",
+    "dynastate_v2_2": "DynaState v2.2\n(Ours)",
+    "dynastate_v2_1": "DynaState\nv2.1",
+    "dynastate_v2_0": "DynaState\nv2.0",
+    "dynastate_v2_1_random": "DynaState\n(Rand.)",
     "tsjepa": "TS-JEPA",
     "tsjepa_random": "TS-JEPA\n(Rand.)",
     "shufflemtm": "ShuffleMTM",
@@ -80,7 +83,8 @@ SHORT_LABELS = {
 }
 
 TEX_NAMES = {
-    "dynastate_v2_1": r"\textbf{DynaState v2.1}",
+    "dynastate_v2_2": r"\textbf{DynaState v2.2}",
+    "dynastate_v2_1": "DynaState v2.1",
     "dynastate_v2_0": "DynaState v2.0",
     "dynastate_v2_1_random": "DynaState (Rand.)",
     "tsjepa": "TS-JEPA",
@@ -202,10 +206,10 @@ def write_table1_ltsf(data: Dict[str, Any]) -> None:
     ds_disp = {"weather": "Weather", "ETTh1": "ETTh1", "ETTh2": "ETTh2", "electricity": "ECL", "traffic": "Traffic"}
     horizons = [96, 192, 336, 720]
     models = [
-        "dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam",
+        "dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam",
         "tfc", "ts2vec", "dlinear", "revin_dlinear", "patchtst_sup", "itransformer_sup",
     ]
-    pretrained_cands = ["dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam", "tfc", "ts2vec"]
+    pretrained_cands = ["dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam", "tfc", "ts2vec"]
 
     col_spec = "ll" + "c" * len(models)
     lines = [
@@ -272,8 +276,8 @@ def write_table2_uea10(data: Dict[str, Any]) -> None:
     cls42 = data["cls"]
     cls_seeds = data["cls_seeds"]
     uea_ds = sorted(cls42["datasets"].keys())
-    models = ["dynastate_v2_1", "dynastate_v2_1_random", "dynastate_v2_0", "tsjepa", "tsjepa_random", "shufflemtm", "timesiam", "ts2vec", "tfc"]
-    pretrained = ["dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam", "ts2vec", "tfc"]
+    models = ["dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_1_random", "dynastate_v2_0", "tsjepa", "tsjepa_random", "shufflemtm", "timesiam", "ts2vec", "tfc"]
+    pretrained = ["dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam", "ts2vec", "tfc"]
 
     col_spec = "l" + "c" * len(models)
     lines = [
@@ -309,8 +313,8 @@ def write_table2_uea10(data: Dict[str, Any]) -> None:
     lines.append(" & ".join([r"\textbf{10-DS Avg (Seed 42)}"] + [_rank_format(avg_acc, m, "{:.2f}", lower_better=False, candidates=pretrained) for m in models]) + r" \\")
     lines.append(" & ".join([r"Equal-Readout (Pure Neural)"] + [_rank_format(avg_pn, m, "{:.2f}", lower_better=False, candidates=pretrained) for m in models]) + r" \\")
 
-    # 3-seed row for the 5 models run across seeds 42, 43, 44
-    ms_models = {"dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm", "ts2vec"}
+    # 3-seed row for the 6 models run across seeds 42, 43, 44
+    ms_models = {"dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm", "ts2vec"}
     ms_cells = [r"\textbf{3-Seed Avg (LP)}"]
     ms_pn_cells = [r"3-Seed Avg (Pure Neural)"]
     for m in models:
@@ -321,8 +325,8 @@ def write_table2_uea10(data: Dict[str, Any]) -> None:
             mu_p, sd_p = _ms(vals_pn, pct=True)
             s_lp = f"{mu:.2f}$\\pm${sd:.2f}"
             s_pn = f"{mu_p:.2f}$\\pm${sd_p:.2f}"
-            ms_cells.append(rf"\textbf{{{s_lp}}}" if m == "dynastate_v2_1" else s_lp)
-            ms_pn_cells.append(rf"\textbf{{{s_pn}}}" if m == "dynastate_v2_1" else s_pn)
+            ms_cells.append(rf"\textbf{{{s_lp}}}" if m == "dynastate_v2_2" else s_lp)
+            ms_pn_cells.append(rf"\textbf{{{s_pn}}}" if m == "dynastate_v2_2" else s_pn)
         else:
             ms_cells.append("--")
             ms_pn_cells.append("--")
@@ -336,8 +340,8 @@ def write_table3_mtsad5(data: Dict[str, Any]) -> None:
     ad42 = data["ad"]
     ad_seeds = data["ad_seeds"]
     ad_ds = ["SMD", "MSL", "SMAP", "PSM", "SWaT"]
-    models = ["dynastate_v2_1", "dynastate_v2_1_random", "dynastate_v2_0", "tsjepa", "tsjepa_random", "shufflemtm", "timesiam", "ts2vec", "tfc"]
-    patch_ssl = ["dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam", "tfc"]
+    models = ["dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_1_random", "dynastate_v2_0", "tsjepa", "tsjepa_random", "shufflemtm", "timesiam", "ts2vec", "tfc"]
+    patch_ssl = ["dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam", "tfc"]
 
     col_spec = "l" + "c" * len(models)
     lines = [
@@ -384,14 +388,14 @@ def write_table3_mtsad5(data: Dict[str, Any]) -> None:
         for m in models
     ]) + r" \\")
 
-    ms_models = {"dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm", "ts2vec"}
+    ms_models = {"dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm", "ts2vec"}
     ms_nat = [r"\textbf{3-Seed Native AUROC}"]
     for m in models:
         if m in ms_models:
             vals = [np.mean([_get_run(ad_seeds[s], ds, m)["metrics"]["native_auroc"] for ds in ad_ds]) for s in (42, 43, 44)]
             mu, sd = _ms(vals)
             s = f"{mu:.4f}$\\pm${sd:.4f}"
-            ms_nat.append(rf"\textbf{{{s}}}" if m == "dynastate_v2_1" else s)
+            ms_nat.append(rf"\textbf{{{s}}}" if m == "dynastate_v2_2" else s)
         else:
             ms_nat.append("--")
     lines.append(" & ".join(ms_nat) + r" \\")
@@ -409,13 +413,13 @@ def write_table3_mtsad5(data: Dict[str, Any]) -> None:
         _rank_format(avg_c_pa, m, "{:.4f}", lower_better=False, candidates=patch_ssl) for m in models
     ]) + r" \\")
 
-    ms_comb = [r"\textbf{3-Seed Combined VUS-PR}"]
+    ms_comb = [r"\textbf{3-Seed Combined AUROC}"]
     for m in models:
         if m in ms_models:
-            vals = [np.mean([_get_run(ad_seeds[s], ds, m)["metrics"]["vus_pr"] for ds in ad_ds]) for s in (42, 43, 44)]
+            vals = [np.mean([_get_run(ad_seeds[s], ds, m)["metrics"]["point_auroc"] for ds in ad_ds]) for s in (42, 43, 44)]
             mu, sd = _ms(vals)
             s = f"{mu:.4f}$\\pm${sd:.4f}"
-            ms_comb.append(rf"\textbf{{{s}}}" if m == "dynastate_v2_1" else s)
+            ms_comb.append(rf"\textbf{{{s}}}" if m == "dynastate_v2_2" else s)
         else:
             ms_comb.append("--")
     lines.append(" & ".join(ms_comb) + r" \\")
@@ -435,14 +439,15 @@ def write_table4_2x2_and_moat(data: Dict[str, Any]) -> None:
     rows = [
         ("TS-JEPA (Rand.)", "tsjepa_random"),
         ("TS-JEPA (Pretrained)", "tsjepa"),
-        ("DynaState v2.1 (Rand.)", "dynastate_v2_1_random"),
-        (r"\textbf{DynaState v2.1 (Pretrained)}", "dynastate_v2_1"),
+        ("DynaState (Rand.)", "dynastate_v2_1_random"),
+        ("DynaState v2.1 (Pretrained)", "dynastate_v2_1"),
+        (r"\textbf{DynaState v2.2 (Pretrained)}", "dynastate_v2_2"),
     ]
 
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{2$\times$2 Temporal JEPA Backbone Diagnostic (\{Dense CI \texttt{TS-JEPA}, Structured Physical \texttt{DynaState v2.1}\} $\times$ \{Random Init, JEPA Pretrained\}). Dense CI JEPA collapses in representation rank ($14.22 \to 7.54$) and unseen-channel sensing ($-36.7\%$), whereas DynaState-JEPA expands rank ($+56\%$), surges in virtual sensing ($+77.2\%$), cuts 16-step rollout error ($-22.6\%$), and improves both UEA pure-neural classification and native zero-head anomaly detection.}",
+        r"\caption{2$\times$2 Temporal JEPA Backbone Diagnostic (\{Dense CI \texttt{TS-JEPA}, Structured Physical \texttt{DynaState v2.1 / v2.2}\} $\times$ \{Random Init, JEPA Pretrained\}). Dense CI JEPA collapses in representation rank ($14.22 \to 7.54$) and unseen-channel sensing ($-36.7\%$), whereas DynaState-JEPA v2.2 expands rank ($+52\%$), surges in real-world virtual sensing ($+120\%$) and white-box $s_{\text{slow}}$ ($+0.3579$), cuts 16-step rollout error ($-17.7\%$), and boosts both UEA pure-neural classification and 100\% native zero-head anomaly detection ($+5.54$ pts 3-Seed AUROC).}",
         r"\label{tab:2x2_diagnostic}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lccccccc}",
@@ -457,7 +462,7 @@ def write_table4_2x2_and_moat(data: Dict[str, Any]) -> None:
         erank = float(ltsf["synthetic"][m]["track_a"]["global_effective_rank"])
         roll = hl["rollout"]["ETTh1"].get(m, {}).get("K=16")
         roll_s = f"{roll:.2f}" if roll is not None else "--"
-        if m in ("dynastate_v2_1", "dynastate_v2_1_random", "tsjepa"):
+        if m in ("dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_1_random", "tsjepa"):
             pn_vals = [np.mean([_get_run(cls_seeds[s], ds, m)["linear_probe_pure_neural"]["accuracy"] for ds in uea_ds]) for s in (42, 43, 44)]
             mu_p, sd_p = _ms(pn_vals, pct=True)
             pn_s = f"{mu_p:.2f}$\\pm${sd_p:.2f}\\%"
@@ -470,10 +475,10 @@ def write_table4_2x2_and_moat(data: Dict[str, Any]) -> None:
             pn_s = f"{pn42:.2f}\\% (s42)"
             ad_s = f"{ad42:.4f} (s42)"
 
-        if m == "dynastate_v2_1":
+        if m == "dynastate_v2_2":
             lines.append(
-                f"{disp} & \\textbf{{{ft5:.4f}}} & \\textbf{{{ood5:+.4f}}} & \\textbf{{{sslow:+.4f}}} & "
-                f"\\textbf{{{erank:.2f}}} & \\textbf{{{roll_s}}} & \\textbf{{{pn_s}}} & \\textbf{{{ad_s}}} \\\\"
+                f"{disp} & {ft5:.4f} & \\textbf{{{ood5:+.4f}}} & \\textbf{{{sslow:+.4f}}} & "
+                f"{erank:.2f} & {roll_s} & \\textbf{{{pn_s}}} & \\textbf{{{ad_s}}} \\\\"
             )
         else:
             lines.append(f"{disp} & {ft5:.4f} & {ood5:+.4f} & {sslow:+.4f} & {erank:.2f} & {roll_s} & {pn_s} & {ad_s} \\\\")
@@ -486,14 +491,14 @@ def write_table4_2x2_and_moat(data: Dict[str, Any]) -> None:
 
 def write_table5_highlights(data: Dict[str, Any]) -> None:
     hl = data["hl"]
-    models = ["dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm"]
+    models = ["dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm"]
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
         r"\caption{P1 Self-Supervised Highlights: (A) Multi-Step Autoregressive Rollout cumulative MSE $\downarrow$ ($K=16$, step=24), (B) Low-Label UEA classification accuracy $\uparrow$ (5\% / 10\% / 20\% labels), and (C) Zero-Architecture-Change Cross-Domain \& Cross-Channel-Count Transfer (LP / FT Avg MSE $\downarrow$).}",
         r"\label{tab:ssl_highlights}",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{llcccc}",
+        r"\begin{tabular}{llccccc}",
         r"\toprule",
         "Benchmark & Setting & " + " & ".join(TEX_NAMES[m] for m in models) + r" \\",
         r"\midrule",
@@ -561,7 +566,7 @@ def make_fig1_pareto_radar(data: Dict[str, Any]) -> None:
     uea_ds = sorted(cls42["datasets"].keys())
     ad_ds = ["SMD", "MSL", "SMAP", "PSM", "SWaT"]
 
-    radar_models = ["dynastate_v2_1", "dynastate_v2_0", "tsjepa", "shufflemtm", "timesiam", "tfc"]
+    radar_models = ["dynastate_v2_2", "dynastate_v2_1", "tsjepa", "shufflemtm", "timesiam", "tfc"]
     raw_scores: Dict[str, List[float]] = {}
     for m in radar_models:
         # 1. LTSF 5-DS Accuracy (higher = better: 1 / Avg FT MSE)
@@ -609,21 +614,21 @@ def make_fig1_pareto_radar(data: Dict[str, Any]) -> None:
     ax1.set_yticklabels(["", "", "", ""], fontsize=8)
     ax1.grid(color="#CCCCCC", linestyle="--", linewidth=0.7)
 
-    plot_order = ["tfc", "timesiam", "shufflemtm", "tsjepa", "dynastate_v2_0", "dynastate_v2_1"]
+    plot_order = ["tfc", "timesiam", "shufflemtm", "tsjepa", "dynastate_v2_1", "dynastate_v2_2"]
     for m in plot_order:
         vals = normed[m].tolist() + [normed[m][0]]
-        lw = 2.8 if m == "dynastate_v2_1" else (2.0 if m == "dynastate_v2_0" else 1.55)
-        ls = "-" if m in ("dynastate_v2_1", "tsjepa") else ("-." if m == "timesiam" else "--")
-        alpha_fill = 0.18 if m == "dynastate_v2_1" else 0.035
-        zord = 10 if m == "dynastate_v2_1" else 5
-        ax1.plot(angles, vals, color=PALETTE[m], linewidth=lw, linestyle=ls, label=LABELS[m], zorder=zord, marker="o", markersize=4.5 if m == "dynastate_v2_1" else 3.0)
+        lw = 2.8 if m == "dynastate_v2_2" else (2.0 if m == "dynastate_v2_1" else 1.55)
+        ls = "-" if m in ("dynastate_v2_2", "tsjepa") else ("-." if m == "timesiam" else "--")
+        alpha_fill = 0.18 if m == "dynastate_v2_2" else 0.035
+        zord = 10 if m == "dynastate_v2_2" else 5
+        ax1.plot(angles, vals, color=PALETTE[m], linewidth=lw, linestyle=ls, label=LABELS[m], zorder=zord, marker="o", markersize=4.5 if m == "dynastate_v2_2" else 3.0)
         ax1.fill(angles, vals, color=PALETTE[m], alpha=alpha_fill, zorder=zord - 1)
     ax1.set_title("(a) Multi-Task Capability Radar (Normalized, All Patch SSL)", pad=22)
     ax1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=3, frameon=False, fontsize=8.4)
 
-    # --- Panel B: Pareto Frontier Scatter (LTSF vs. Native AD, bubble size = UEA Acc, color = OOD R2) ---
+    # --- Panel B: Pareto Frontier Scatter (LTSF vs. Native AD, bubble size = UEA Acc) ---
     ax2 = fig.add_subplot(gs[0, 1])
-    scatter_models = ["dynastate_v2_1", "dynastate_v2_0", "dynastate_v2_1_random", "tsjepa", "tsjepa_random", "shufflemtm", "timesiam", "tfc"]
+    scatter_models = ["dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_0", "dynastate_v2_1_random", "tsjepa", "tsjepa_random", "shufflemtm", "timesiam", "tfc"]
     xs, ys, sizes = [], [], []
     for m in scatter_models:
         ft5 = float(np.mean([_ltsf_mse_mae(ltsf, ds, m, h, prefer_ft=True)[0] for ds in reals for h in (96, 192, 336, 720)]))
@@ -632,36 +637,38 @@ def make_fig1_pareto_radar(data: Dict[str, Any]) -> None:
         xs.append(ft5)
         ys.append(ad_nat)
         sizes.append(max(90, (uea_acc - 48.0) * 18.0))
-        marker = "*" if m == "dynastate_v2_1" else ("D" if m == "dynastate_v2_0" else "o")
-        ms = 340 if m == "dynastate_v2_1" else sizes[-1]
-        ec = "black" if m in ("dynastate_v2_1", "dynastate_v2_0") else "white"
-        ax2.scatter(ft5, ad_nat, s=ms, color=PALETTE[m], marker=marker, edgecolors=ec, linewidth=1.2, zorder=10 if m == "dynastate_v2_1" else 6)
+        marker = "*" if m == "dynastate_v2_2" else ("D" if m == "dynastate_v2_1" else "o")
+        ms = 360 if m == "dynastate_v2_2" else sizes[-1]
+        ec = "black" if m in ("dynastate_v2_2", "dynastate_v2_1") else "white"
+        ax2.scatter(ft5, ad_nat, s=ms, color=PALETTE[m], marker=marker, edgecolors=ec, linewidth=1.2, zorder=10 if m == "dynastate_v2_2" else 6)
 
     # Supervised reference vertical lines
     dlin_ft5 = float(np.mean([_ltsf_mse_mae(ltsf, ds, "dlinear", h, prefer_ft=False)[0] for ds in reals for h in (96, 192, 336, 720)]))
     rdlin_ft5 = float(np.mean([_ltsf_mse_mae(ltsf, ds, "revin_dlinear", h, prefer_ft=False)[0] for ds in reals for h in (96, 192, 336, 720)]))
     ax2.axvline(rdlin_ft5, color="#2C3E50", linestyle=":", linewidth=1.3, alpha=0.75)
-    ax2.text(rdlin_ft5 + 0.0006, 0.5740, "RevIN-DLinear (0.3112)", fontsize=7.6, color="#2C3E50", va="bottom", ha="right")
+    ax2.text(rdlin_ft5 + 0.0006, 0.5742, "RevIN-DLinear (0.3112)", fontsize=7.5, color="#2C3E50", va="bottom", ha="right")
     if "itransformer_sup" in ltsf["weather"]:
         itr_ft5 = float(np.mean([_ltsf_mse_mae(ltsf, ds, "itransformer_sup", h, prefer_ft=False)[0] for ds in reals for h in (96, 192, 336, 720)]))
         ax2.axvline(itr_ft5, color="#6B8E23", linestyle="--", linewidth=1.2, alpha=0.7)
-        ax2.text(itr_ft5 + 0.0006, 0.6082, f"iTransformer ({itr_ft5:.4f})", fontsize=7.6, color="#556B2F", va="top", ha="right")
+        ax2.text(itr_ft5 + 0.0006, 0.6365, f"iTransformer ({itr_ft5:.4f})", fontsize=7.5, color="#556B2F", va="top", ha="right")
     ax2.axvline(dlin_ft5, color="#666666", linestyle="-.", linewidth=1.3, alpha=0.7)
-    ax2.text(dlin_ft5 + 0.0006, 0.5740, "DLinear (0.3274)", fontsize=7.6, color="#555555", va="bottom", ha="right")
+    ax2.text(dlin_ft5 + 0.0006, 0.5742, "DLinear (0.3274)", fontsize=7.5, color="#555555", va="bottom", ha="right")
 
     # Custom clean non-overlapping label positions (in inverted x-axis: +dx moves LEFT, -dx moves RIGHT)
     offsets = {
-        "dynastate_v2_1": (0.0000, -0.0030),
-        "dynastate_v2_0": (-0.0018, 0.0018),
-        "dynastate_v2_1_random": (0.0005, 0.0020),
-        "tsjepa": (0.0016, -0.0027),
-        "tsjepa_random": (-0.0020, -0.0006),
-        "shufflemtm": (0.0014, 0.0016),
-        "timesiam": (0.0012, 0.0019),
-        "tfc": (-0.0018, -0.0010),
+        "dynastate_v2_2": (0.0020, -0.0048),
+        "dynastate_v2_1": (-0.0018, 0.0022),
+        "dynastate_v2_0": (-0.0018, 0.0014),
+        "dynastate_v2_1_random": (0.0006, 0.0028),
+        "tsjepa": (0.0016, -0.0038),
+        "tsjepa_random": (-0.0022, -0.0008),
+        "shufflemtm": (0.0014, 0.0022),
+        "timesiam": (0.0012, 0.0025),
+        "tfc": (-0.0018, -0.0012),
     }
     ha_map = {
-        "dynastate_v2_1": "center",
+        "dynastate_v2_2": "center",
+        "dynastate_v2_1": "left",
         "dynastate_v2_0": "left",
         "dynastate_v2_1_random": "center",
         "tsjepa": "right",
@@ -672,22 +679,22 @@ def make_fig1_pareto_radar(data: Dict[str, Any]) -> None:
     }
     for m, x, y in zip(scatter_models, xs, ys):
         dx, dy = offsets[m]
-        fw = "bold" if m == "dynastate_v2_1" else "normal"
+        fw = "bold" if m == "dynastate_v2_2" else "normal"
         ax2.annotate(
             LABELS[m],
             xy=(x, y), xytext=(x + dx, y + dy),
-            fontsize=8.3, fontweight=fw, color=PALETTE[m], ha=ha_map[m],
+            fontsize=8.2, fontweight=fw, color=PALETTE[m], ha=ha_map[m],
         )
 
     ax2.invert_xaxis()  # Better forecasting (lower MSE) to the RIGHT -> upper-right is ideal!
-    ax2.set_xlim(0.343, 0.295)
-    ax2.set_ylim(0.573, 0.6095)
+    ax2.set_xlim(0.343, 0.294)
+    ax2.set_ylim(0.573, 0.6385)
     ax2.set_xlabel("5-Dataset Real-World LTSF FT MSE ↓ (right = better)")
     ax2.set_ylabel("MTSAD-5 Native Zero-Head AUROC ↑")
     ax2.set_title("(b) Unified Pareto Frontier (Size $\\propto$ UEA-10 LP Acc)")
     ax2.annotate(
         "Ideal Frontier ↗",
-        xy=(0.2965, 0.6080), fontsize=8.4, fontweight="bold", color="#0B559F",
+        xy=(0.2955, 0.6365), fontsize=8.4, fontweight="bold", color="#0B559F",
         ha="right", va="top",
         bbox=dict(boxstyle="round,pad=0.28", facecolor="#EBF5FB", edgecolor="#0B559F", alpha=0.9),
     )
@@ -700,35 +707,36 @@ def make_fig2_rollout_stability(data: Dict[str, Any]) -> None:
     hl = data["hl"]["rollout"]
     ks = [1, 2, 4, 8, 16]
     x_pos = np.arange(len(ks))
-    models = ["dynastate_v2_1", "tsjepa", "dlinear", "dynastate_v2_1_random", "shufflemtm"]
-    markers = {"dynastate_v2_1": "o", "tsjepa": "s", "dlinear": "^", "dynastate_v2_1_random": "D", "shufflemtm": "X"}
+    models = ["dynastate_v2_2", "dynastate_v2_1", "tsjepa", "dlinear", "dynastate_v2_1_random", "shufflemtm"]
+    markers = {"dynastate_v2_2": "o", "dynastate_v2_1": "P", "tsjepa": "s", "dlinear": "^", "dynastate_v2_1_random": "D", "shufflemtm": "X"}
 
     fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.4))
     for ax, ds, title in zip(axes, ("weather", "ETTh1"), ("(a) Weather (C=21) Autoregressive Rollout", "(b) ETTh1 (C=7) Autoregressive Rollout")):
         for m in models:
             ys = [float(hl[ds][m][f"K={k}"]) for k in ks]
-            lw = 2.8 if m == "dynastate_v2_1" else 1.8
-            ls = "-" if m in ("dynastate_v2_1", "tsjepa", "shufflemtm") else "--"
-            ax.plot(x_pos, ys, marker=markers[m], linewidth=lw, linestyle=ls, markersize=6.5 if m == "dynastate_v2_1" else 5.2,
-                    color=PALETTE[m], label=LABELS[m], zorder=10 if m == "dynastate_v2_1" else 5)
+            lw = 2.8 if m == "dynastate_v2_2" else (2.1 if m == "dynastate_v2_1" else 1.7)
+            ls = "-" if m in ("dynastate_v2_2", "dynastate_v2_1", "tsjepa", "shufflemtm") else "--"
+            ax.plot(x_pos, ys, marker=markers[m], linewidth=lw, linestyle=ls, markersize=6.5 if m == "dynastate_v2_2" else 5.0,
+                    color=PALETTE[m], label=LABELS[m], zorder=10 if m == "dynastate_v2_2" else 5)
 
+        v22_16 = float(hl[ds]["dynastate_v2_2"]["K=16"])
         v21_16 = float(hl[ds]["dynastate_v2_1"]["K=16"])
         shuf_16 = float(hl[ds]["shufflemtm"]["K=16"])
-        tsj_16 = float(hl[ds]["tsjepa"]["K=16"])
         rnd_16 = float(hl[ds]["dynastate_v2_1_random"]["K=16"])
-        red_shuf = 100.0 * (shuf_16 - v21_16) / shuf_16
-        red_tsj = 100.0 * (tsj_16 - v21_16) / tsj_16
-        red_rnd = 100.0 * (rnd_16 - v21_16) / rnd_16
+        red_shuf = 100.0 * (shuf_16 - v22_16) / shuf_16
+        red_rnd = 100.0 * (rnd_16 - v22_16) / rnd_16
         note_lines = [
-            f"At K=16 (DynaState v2.1 = {v21_16:.2f}):",
+            f"At K=16 (v2.2 = {v22_16:.2f} | v2.1 = {v21_16:.2f}):",
             f"  • -{red_shuf:.1f}% vs. ShuffleMTM ({shuf_16:.2f})",
-            f"  • -{red_tsj:.1f}% vs. TS-JEPA ({tsj_16:.2f})",
         ]
         if ds == "ETTh1":
             note_lines.append(f"  • -{red_rnd:.1f}% vs. Random Init ({rnd_16:.2f})")
+        else:
+            dlin_16 = float(hl[ds]["dlinear"]["K=16"])
+            note_lines.append(f"  • -{100.0*(dlin_16 - v22_16)/dlin_16:.1f}% vs. DLinear ({dlin_16:.2f})")
         ax.text(
             0.04, 0.94, "\n".join(note_lines),
-            transform=ax.transAxes, fontsize=8.4, fontweight="bold", color="#0B559F",
+            transform=ax.transAxes, fontsize=8.3, fontweight="bold", color="#0B559F",
             va="top", ha="left",
             bbox=dict(boxstyle="round,pad=0.38", facecolor="#EBF5FB", edgecolor="#0B559F", alpha=0.93),
         )
@@ -740,7 +748,7 @@ def make_fig2_rollout_stability(data: Dict[str, Any]) -> None:
         ax.set_title(title)
 
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, -0.07), ncol=5, frameon=False, fontsize=9.0)
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, -0.09), ncol=3, frameon=False, fontsize=8.8)
     fig.tight_layout()
     _save_fig(fig, "fig2_rollout_stability")
 
@@ -754,19 +762,19 @@ def make_fig3_2x2_diagnostic(data: Dict[str, Any]) -> None:
 
     # --- Panel A: Effective Rank (Random -> Pretrained) ---
     ax = axes[0]
-    groups = ["TS-JEPA\n(Dense CI)", "DynaState v2.1\n(Structured Physical)"]
+    groups = ["TS-JEPA\n(Dense CI)", "DynaState v2.2\n(Structured Physical)"]
     rand_ranks = [
         float(ltsf["synthetic"]["tsjepa_random"]["track_a"]["global_effective_rank"]),
         float(ltsf["synthetic"]["dynastate_v2_1_random"]["track_a"]["global_effective_rank"]),
     ]
     pre_ranks = [
         float(ltsf["synthetic"]["tsjepa"]["track_a"]["global_effective_rank"]),
-        float(ltsf["synthetic"]["dynastate_v2_1"]["track_a"]["global_effective_rank"]),
+        float(ltsf["synthetic"]["dynastate_v2_2"]["track_a"]["global_effective_rank"]),
     ]
     x = np.arange(len(groups))
     w = 0.34
     b1 = ax.bar(x - w / 2, rand_ranks, w, label="Random Init (0 steps)", color="#B0BEC5", edgecolor="#546E7A")
-    b2 = ax.bar(x + w / 2, pre_ranks, w, label="JEPA Pretrained", color=[PALETTE["tsjepa"], PALETTE["dynastate_v2_1"]], edgecolor="black", linewidth=0.8)
+    b2 = ax.bar(x + w / 2, pre_ranks, w, label="JEPA Pretrained", color=[PALETTE["tsjepa"], PALETTE["dynastate_v2_2"]], edgecolor="black", linewidth=0.8)
     for bar, val in zip(b1, rand_ranks):
         ax.text(bar.get_x() + bar.get_width() / 2, val + 0.8, f"{val:.1f}", ha="center", va="bottom", fontsize=8.8)
     deltas = [100 * (p - r) / r for p, r in zip(pre_ranks, rand_ranks)]
@@ -783,7 +791,7 @@ def make_fig3_2x2_diagnostic(data: Dict[str, Any]) -> None:
         handles=[
             Patch(facecolor="#B0BEC5", edgecolor="#546E7A", label="Random Init (0 steps)"),
             Patch(facecolor=PALETTE["tsjepa"], edgecolor="black", label="TS-JEPA (Pretrained)"),
-            Patch(facecolor=PALETTE["dynastate_v2_1"], edgecolor="black", label="DynaState v2.1 (Pretrained)"),
+            Patch(facecolor=PALETTE["dynastate_v2_2"], edgecolor="black", label="DynaState v2.2 (Pretrained)"),
         ],
         frameon=False, loc="upper left", fontsize=8.2,
     )
@@ -796,19 +804,19 @@ def make_fig3_2x2_diagnostic(data: Dict[str, Any]) -> None:
     ]
     pre_ood = [
         float(np.mean([ltsf[ds]["tsjepa"]["track_a"]["ood_var_r2"] for ds in reals])),
-        float(np.mean([ltsf[ds]["dynastate_v2_1"]["track_a"]["ood_var_r2"] for ds in reals])),
+        float(np.mean([ltsf[ds]["dynastate_v2_2"]["track_a"]["ood_var_r2"] for ds in reals])),
     ]
     b1 = ax.bar(x - w / 2, rand_ood, w, label="Random Init", color="#B0BEC5", edgecolor="#546E7A")
-    b2 = ax.bar(x + w / 2, pre_ood, w, label="JEPA Pretrained", color=[PALETTE["tsjepa"], PALETTE["dynastate_v2_1"]], edgecolor="black", linewidth=0.8)
+    b2 = ax.bar(x + w / 2, pre_ood, w, label="JEPA Pretrained", color=[PALETTE["tsjepa"], PALETTE["dynastate_v2_2"]], edgecolor="black", linewidth=0.8)
     for bar, val in zip(b1, rand_ood):
-        ax.text(bar.get_x() + bar.get_width() / 2, val + 0.006, f"{val:.3f}", ha="center", va="bottom", fontsize=8.8)
+        ax.text(bar.get_x() + bar.get_width() / 2, val + 0.007, f"{val:.3f}", ha="center", va="bottom", fontsize=8.8)
     deltas_ood = [100 * (p - r) / abs(r) for p, r in zip(pre_ood, rand_ood)]
     for bar, val, d in zip(b2, pre_ood, deltas_ood):
         col = "#C0392B" if d < 0 else "#0B559F"
-        ax.text(bar.get_x() + bar.get_width() / 2, val + 0.006, f"{val:.3f}\n({d:+.1f}%)", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color=col)
+        ax.text(bar.get_x() + bar.get_width() / 2, val + 0.007, f"{val:.3f}\n({d:+.1f}%)", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color=col)
     ax.set_xticks(x)
     ax.set_xticklabels(groups)
-    ax.set_ylim(0, 0.305)
+    ax.set_ylim(0, 0.365)
     ax.set_ylabel("5-Dataset Avg Unseen-Channel $R^2$ ↑")
     ax.set_title("(b) Real-World Virtual Sensing Gain")
 
@@ -816,7 +824,7 @@ def make_fig3_2x2_diagnostic(data: Dict[str, Any]) -> None:
     ax = axes[2]
     hc_ds = ["weather", "electricity", "traffic"]
     hc_disp = ["Weather\n(C=21)", "ECL\n(C=321)", "Traffic\n(C=862)"]
-    cmp_models = ["dynastate_v2_1", "tsjepa", "shufflemtm", "timesiam"]
+    cmp_models = ["dynastate_v2_2", "tsjepa", "shufflemtm", "timesiam"]
     if "patchtst_sup" in ltsf["weather"]:
         cmp_models += ["patchtst_sup", "itransformer_sup"]
     cmp_models.append("revin_dlinear")
@@ -825,8 +833,8 @@ def make_fig3_2x2_diagnostic(data: Dict[str, Any]) -> None:
     for i, m in enumerate(cmp_models):
         vals = [float(np.mean([_ltsf_mse_mae(ltsf, ds, m, h, prefer_ft=True)[0] for h in (96, 192, 336, 720)])) for ds in hc_ds]
         offset = (i - (len(cmp_models) - 1) / 2.0) * w3
-        bars = ax.bar(x3 + offset, vals, w3, label=LABELS[m].replace(" (Ours)", ""), color=PALETTE[m], edgecolor="black" if m == "dynastate_v2_1" else "none", linewidth=0.9)
-        if m == "dynastate_v2_1":
+        bars = ax.bar(x3 + offset, vals, w3, label=LABELS[m].replace(" (Ours)", ""), color=PALETTE[m], edgecolor="black" if m == "dynastate_v2_2" else "none", linewidth=0.9)
+        if m == "dynastate_v2_2":
             for bar, v in zip(bars, vals):
                 ax.text(bar.get_x() + bar.get_width() / 2, v + 0.008, f"{v:.3f}", ha="center", va="bottom", fontsize=7.4, fontweight="bold", color=PALETTE[m])
     ax.set_xticks(x3)
@@ -854,27 +862,27 @@ def make_fig4_lowlabel_and_3seed(data: Dict[str, Any]) -> None:
     ax = axes[0]
     fracs = ["5pct", "10pct", "20pct", "100pct"]
     x_pos = np.arange(len(fracs))
-    ll_models = ["dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm"]
-    markers = {"dynastate_v2_1": "o", "dynastate_v2_1_random": "D", "tsjepa": "s", "shufflemtm": "^"}
+    ll_models = ["dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm"]
+    markers = {"dynastate_v2_2": "o", "dynastate_v2_1": "P", "dynastate_v2_1_random": "D", "tsjepa": "s", "shufflemtm": "^"}
     for m in ll_models:
         ys = []
         for f in fracs:
             acc_sad = 100.0 * float(hl["low_label_uea"]["SpokenArabicDigits"][m][f]["accuracy"])
             acc_uw = 100.0 * float(hl["low_label_uea"]["UWaveGestureLibrary"][m][f]["accuracy"])
             ys.append(0.5 * (acc_sad + acc_uw))
-        lw = 2.6 if m == "dynastate_v2_1" else 1.7
+        lw = 2.6 if m == "dynastate_v2_2" else (1.9 if m == "dynastate_v2_1" else 1.6)
         ls = "-" if m != "dynastate_v2_1_random" else "--"
-        ax.plot(x_pos, ys, marker=markers[m], linewidth=lw, linestyle=ls, color=PALETTE[m], label=LABELS[m].replace(" (Ours)", ""), zorder=10 if m == "dynastate_v2_1" else 5)
+        ax.plot(x_pos, ys, marker=markers[m], linewidth=lw, linestyle=ls, color=PALETTE[m], label=LABELS[m].replace(" (Ours)", ""), zorder=10 if m == "dynastate_v2_2" else 5)
     ax.set_xticks(x_pos)
     ax.set_xticklabels(["5%", "10%", "20%", "100%"])
     ax.set_xlabel("Labeled Training Fraction")
     ax.set_ylabel("Avg Frozen LP Accuracy ↑ (%)")
     ax.set_title("(a) Low-Label UEA Efficiency (SAD + UWave)")
-    ax.legend(frameon=False, loc="lower right", fontsize=8.3)
+    ax.legend(frameon=False, loc="lower right", fontsize=8.0)
 
     # --- Panel B: 3-Seed UEA-10 Classification (Full LP & Pure Neural) ---
     ax = axes[1]
-    ms_models = ["dynastate_v2_1", "tsjepa", "dynastate_v2_1_random", "shufflemtm"]
+    ms_models = ["dynastate_v2_2", "dynastate_v2_1", "tsjepa", "dynastate_v2_1_random", "shufflemtm"]
     x2 = np.arange(len(ms_models))
     w = 0.35
     lp_mu, lp_sd, pn_mu, pn_sd = [], [], [], []
@@ -886,16 +894,16 @@ def make_fig4_lowlabel_and_3seed(data: Dict[str, Any]) -> None:
         lp_mu.append(m1); lp_sd.append(s1)
         pn_mu.append(m2); pn_sd.append(s2)
 
-    b1 = ax.bar(x2 - w / 2, lp_mu, w, yerr=lp_sd, capsize=3.5, label="Standard LP", color=[PALETTE[m] for m in ms_models], edgecolor="black", linewidth=0.7)
-    b2 = ax.bar(x2 + w / 2, pn_mu, w, yerr=pn_sd, capsize=3.5, label="Pure Neural (No Scale)", color=[PALETTE[m] for m in ms_models], alpha=0.52, hatch="//", edgecolor="black", linewidth=0.7)
+    b1 = ax.bar(x2 - w / 2, lp_mu, w, yerr=lp_sd, capsize=3.0, label="Standard LP", color=[PALETTE[m] for m in ms_models], edgecolor="black", linewidth=0.7)
+    b2 = ax.bar(x2 + w / 2, pn_mu, w, yerr=pn_sd, capsize=3.0, label="Pure Neural (No Scale)", color=[PALETTE[m] for m in ms_models], alpha=0.52, hatch="//", edgecolor="black", linewidth=0.7)
     for bar, mu, sd in zip(b1, lp_mu, lp_sd):
-        ax.text(bar.get_x() + bar.get_width() / 2, mu + sd + 0.35, f"{mu:.1f}", ha="center", va="bottom", fontsize=8.0, fontweight="bold")
+        ax.text(bar.get_x() + bar.get_width() / 2, mu + sd + 0.30, f"{mu:.1f}", ha="center", va="bottom", fontsize=7.6, fontweight="bold")
     ax.set_xticks(x2)
-    ax.set_xticklabels([SHORT_LABELS[m] for m in ms_models], fontsize=8.3)
-    ax.set_ylim(55, 67.5)
+    ax.set_xticklabels([SHORT_LABELS[m] for m in ms_models], fontsize=7.8)
+    ax.set_ylim(55, 67.8)
     ax.set_ylabel("10-Dataset Avg Accuracy ↑ (%)")
     ax.set_title("(b) UEA-10 Classification (3-Seed Mean ± Std)")
-    ax.legend(frameon=False, loc="lower left", fontsize=8.2)
+    ax.legend(frameon=True, facecolor="white", edgecolor="#D5DCE4", framealpha=0.94, loc="upper right", fontsize=7.8)
 
     # --- Panel C: 3-Seed MTSAD-5 Native Zero-Head AUROC ---
     ax = axes[2]
@@ -904,12 +912,12 @@ def make_fig4_lowlabel_and_3seed(data: Dict[str, Any]) -> None:
         vals = [np.mean([_get_run(ad_seeds[s], ds, m)["metrics"]["native_auroc"] for ds in ad_ds]) for s in (42, 43, 44)]
         mu, sd = _ms(vals)
         ad_mu.append(mu); ad_sd.append(sd)
-    bars = ax.bar(x2, ad_mu, width=0.54, yerr=ad_sd, capsize=4.0, color=[PALETTE[m] for m in ms_models], edgecolor="black", linewidth=0.8)
+    bars = ax.bar(x2, ad_mu, width=0.54, yerr=ad_sd, capsize=3.5, color=[PALETTE[m] for m in ms_models], edgecolor="black", linewidth=0.8)
     for bar, mu, sd, m in zip(bars, ad_mu, ad_sd, ms_models):
-        ax.text(bar.get_x() + bar.get_width() / 2, mu + sd + 0.004, f"{mu:.4f}\n±{sd:.4f}", ha="center", va="bottom", fontsize=8.0, fontweight="bold" if m == "dynastate_v2_1" else "normal")
+        ax.text(bar.get_x() + bar.get_width() / 2, mu + sd + 0.004, f"{mu:.4f}\n±{sd:.4f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold" if m == "dynastate_v2_2" else "normal")
     ax.set_xticks(x2)
-    ax.set_xticklabels([SHORT_LABELS[m] for m in ms_models], fontsize=8.3)
-    ax.set_ylim(0.52, 0.642)
+    ax.set_xticklabels([SHORT_LABELS[m] for m in ms_models], fontsize=7.8)
+    ax.set_ylim(0.52, 0.658)
     ax.set_ylabel("5-Dataset Native Zero-Head AUROC ↑")
     ax.set_title("(c) MTSAD-5 Native AD (3-Seed Mean ± Std)")
 

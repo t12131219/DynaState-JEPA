@@ -16,17 +16,17 @@
     "trainable_params": 1047180
   },
   "track_a": {
-    "ood_var_r2": 0.12022629328585284,
-    "ood_var_raw_r2": -0.047097532139804554,
+    "ood_var_r2": 0.12729312400652473,
+    "ood_var_raw_r2": -0.02432950280819855,
     "hidden_channels_count": 3,
-    "global_effective_rank": 58.716148376464844,
-    "global_participation_ratio": 33.83354568481445,
+    "global_effective_rank": 41.71016311645508,
+    "global_participation_ratio": 21.839923858642578,
     "synthetic_state_r2": {
-      "s_slow": 0.13560226480226567,
-      "s_osc": 0.3289411088143579,
-      "s_fast": 0.06281634082221665
+      "s_slow": 0.3579012473476537,
+      "s_osc": 0.3788965484714625,
+      "s_fast": 0.11237739592705664
     },
-    "synthetic_regime_acc": 0.4362934362934363
+    "synthetic_regime_acc": 0.444015444015444
   },
   "track_b": {
     "linear_probe": {
@@ -68,26 +68,26 @@
   },
   "track_c": {
     "blackout_30pct": {
-      "mse": 0.43269544961417017,
-      "r2": 0.15874020107980386,
+      "mse": 0.4329873068712674,
+      "r2": 0.15817276322567822,
       "dead_channels": 4,
       "alpha": 100.0
     },
     "blackout_50pct": {
-      "mse": 0.4236208783655877,
-      "r2": 0.08461692984512867,
+      "mse": 0.4228988318924571,
+      "r2": 0.08617716719678806,
       "dead_channels": 6,
       "alpha": 1000.0
     }
   },
   "track_d": {
     "anomaly": {
-      "surprise_auroc": 0.522552490234375,
-      "surprise_ap": 0.5095263533876278,
-      "regime_distance_auroc": 0.365753173828125,
-      "regime_distance_ap": 0.4115005306666717,
-      "total_auroc": 0.5131683349609375,
-      "total_ap": 0.500871014490258,
+      "surprise_auroc": 0.5663299560546875,
+      "surprise_ap": 0.5385844598058611,
+      "regime_distance_auroc": 0.44085693359375,
+      "regime_distance_ap": 0.4484887115540914,
+      "total_auroc": 0.553497314453125,
+      "total_ap": 0.5260534519911744,
       "graph_break_auroc": 0.5713958740234375,
       "graph_break_ap": 0.5300600816844963,
       "raw_corr_baseline_auroc": 0.9532318115234375,
@@ -96,7 +96,8 @@
     "graph_recovery": {
       "edge_auroc": 0.501458360743889,
       "edge_ap": 0.2724739067539853,
-      "topk_precision": 0.2756152669632925
+      "topk_precision": 0.2756152669632925,
+      "patch_aligned_edge_auroc": 0.49982560028491857
     }
   },
   "elapsed_seconds": 534.3346456990002

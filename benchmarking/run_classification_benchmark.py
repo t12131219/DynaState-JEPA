@@ -39,6 +39,7 @@ MODEL_DISPLAY = {
     "dynastate_v2_1": "DynaState-JEPA v2.1 (Ours)",
     "dynastate_v2_1_random": "DynaState v2.1 (Random Init)",
     "dynastate_v2_2": "DynaState-JEPA v2.2 (Ours)",
+    "dynastate_v2_2_random": "DynaState v2.2 (Random Init)",
     "dynastate_v1_9": "DynaState-JEPA v1.9 (Ours)",
     "dynastate_v1_6": "DynaState-JEPA v1.6",
     "dynastate_v1_5": "DynaState-JEPA v1.5",

@@ -3,25 +3,25 @@
 \caption{UEA-10 multivariate time-series classification under Protocol v8 (Frozen Linear Probing Accuracy $\uparrow$, \%). Bottom rows report the Equal-Readout Control (Pure Neural without global scale summary) and 3-Seed Mean $\pm$ Std (seeds 42--44). \textbf{Bold} / \underline{underline}: best / second-best among pretrained SSL models.}
 \label{tab:uea10}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccccccc}
+\begin{tabular}{lcccccccccc}
 \toprule
-Dataset & \textbf{DynaState v2.1} & DynaState (Rand.) & DynaState v2.0 & TS-JEPA & TS-JEPA (Rand.) & ShuffleMTM & TimeSiam & TS2Vec & TF-C \\
+Dataset & \textbf{DynaState v2.2} & DynaState v2.1 & DynaState (Rand.) & DynaState v2.0 & TS-JEPA & TS-JEPA (Rand.) & ShuffleMTM & TimeSiam & TS2Vec & TF-C \\
 \midrule
-EthanolConcentration & 57.41 & 57.41 & \underline{57.79} & \textbf{73.38} & 61.22 & 51.71 & 47.53 & 24.71 & 27.00 \\
-FaceDetection & 55.79 & 55.59 & \textbf{57.58} & \underline{57.09} & 56.58 & 52.41 & 54.11 & 56.07 & 50.54 \\
-Handwriting & \underline{23.65} & 22.59 & 23.29 & 20.82 & 21.76 & 13.29 & 13.18 & \textbf{35.41} & 16.71 \\
-Heartbeat & 64.39 & 60.00 & 66.34 & \underline{69.27} & 69.27 & \underline{69.27} & 67.32 & \underline{69.27} & \textbf{70.24} \\
-JapaneseVowels & 53.51 & 55.95 & \underline{58.65} & 43.51 & 44.59 & 46.49 & 47.03 & \textbf{94.59} & 35.14 \\
-PEMS-SF & 80.92 & 83.24 & 82.08 & \textbf{91.33} & 83.24 & 80.35 & 78.03 & 68.79 & \underline{87.28} \\
-SelfRegulationSCP1 & \underline{80.89} & 83.28 & \textbf{81.57} & 78.84 & 81.91 & 78.50 & 80.55 & 76.45 & 68.26 \\
-SelfRegulationSCP2 & \underline{54.44} & 52.22 & \underline{54.44} & 52.22 & 56.67 & \textbf{56.11} & 51.11 & 53.89 & 52.78 \\
-SpokenArabicDigits & \underline{91.86} & 89.59 & 91.22 & 88.86 & 87.09 & 89.95 & 89.72 & \textbf{92.13} & 77.04 \\
-UWaveGestureLibrary & \underline{74.38} & 71.56 & \textbf{75.94} & 69.06 & 61.88 & 62.50 & 67.50 & 69.06 & 52.50 \\
+EthanolConcentration & \underline{58.94} & 57.41 & 57.41 & 57.79 & \textbf{73.38} & 61.22 & 51.71 & 47.53 & 24.71 & 27.00 \\
+FaceDetection & 56.19 & 55.79 & 55.59 & \textbf{57.58} & \underline{57.09} & 56.58 & 52.41 & 54.11 & 56.07 & 50.54 \\
+Handwriting & \underline{23.88} & 23.65 & 22.59 & 23.29 & 20.82 & 21.76 & 13.29 & 13.18 & \textbf{35.41} & 16.71 \\
+Heartbeat & 67.80 & 64.39 & 60.00 & 66.34 & \underline{69.27} & 69.27 & \underline{69.27} & 67.32 & \underline{69.27} & \textbf{70.24} \\
+JapaneseVowels & 52.16 & 53.51 & 55.95 & \underline{58.65} & 43.51 & 44.59 & 46.49 & 47.03 & \textbf{94.59} & 35.14 \\
+PEMS-SF & 84.39 & 80.92 & 83.24 & 82.08 & \textbf{91.33} & 83.24 & 80.35 & 78.03 & 68.79 & \underline{87.28} \\
+SelfRegulationSCP1 & \textbf{81.91} & 80.89 & 83.28 & \underline{81.57} & 78.84 & 81.91 & 78.50 & 80.55 & 76.45 & 68.26 \\
+SelfRegulationSCP2 & 53.89 & \underline{54.44} & 52.22 & \underline{54.44} & 52.22 & 56.67 & \textbf{56.11} & 51.11 & 53.89 & 52.78 \\
+SpokenArabicDigits & 91.77 & \underline{91.86} & 89.59 & 91.22 & 88.86 & 87.09 & 89.95 & 89.72 & \textbf{92.13} & 77.04 \\
+UWaveGestureLibrary & \textbf{77.19} & 74.38 & 71.56 & \underline{75.94} & 69.06 & 61.88 & 62.50 & 67.50 & 69.06 & 52.50 \\
 \midrule
-\textbf{10-DS Avg (Seed 42)} & 63.72 & 63.14 & \textbf{64.89} & \underline{64.44} & 62.42 & 60.06 & 59.61 & 64.04 & 53.75 \\
-Equal-Readout (Pure Neural) & 63.12 & 61.66 & 63.18 & \textbf{64.44} & 62.42 & 60.06 & 59.61 & \underline{64.04} & 53.75 \\
-\textbf{3-Seed Avg (LP)} & \textbf{64.06$\pm$0.44} & 62.99$\pm$0.13 & -- & 63.32$\pm$1.01 & -- & 59.71$\pm$0.62 & -- & 64.90$\pm$1.39 & -- \\
-3-Seed Avg (Pure Neural) & \textbf{63.38$\pm$0.29} & 61.89$\pm$0.22 & -- & 63.32$\pm$1.01 & -- & 59.71$\pm$0.62 & -- & 64.90$\pm$1.39 & -- \\
+\textbf{10-DS Avg (Seed 42)} & \underline{64.81} & 63.72 & 63.14 & \textbf{64.89} & 64.44 & 62.42 & 60.06 & 59.61 & 64.04 & 53.75 \\
+Equal-Readout (Pure Neural) & 63.99 & 63.12 & 61.66 & 63.18 & \textbf{64.44} & 62.42 & 60.06 & 59.61 & \underline{64.04} & 53.75 \\
+\textbf{3-Seed Avg (LP)} & \textbf{64.56$\pm$0.26} & 64.06$\pm$0.44 & 62.99$\pm$0.13 & -- & 63.32$\pm$1.01 & -- & 59.71$\pm$0.62 & -- & 64.90$\pm$1.39 & -- \\
+3-Seed Avg (Pure Neural) & \textbf{63.74$\pm$0.27} & 63.38$\pm$0.29 & 61.89$\pm$0.22 & -- & 63.32$\pm$1.01 & -- & 59.71$\pm$0.62 & -- & 64.90$\pm$1.39 & -- \\
 \bottomrule
 \end{tabular}%
 }

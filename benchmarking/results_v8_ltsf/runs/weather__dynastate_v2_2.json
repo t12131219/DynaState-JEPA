@@ -16,11 +16,11 @@
     "trainable_params": 1047180
   },
   "track_a": {
-    "ood_var_r2": 0.34081739698143143,
-    "ood_var_raw_r2": -0.030884380708993932,
+    "ood_var_r2": 0.36971955561246495,
+    "ood_var_raw_r2": 0.0604719724566107,
     "hidden_channels_count": 5,
-    "global_effective_rank": 29.357025146484375,
-    "global_participation_ratio": 8.607616424560547
+    "global_effective_rank": 16.085105895996094,
+    "global_participation_ratio": 7.748992443084717
   },
   "track_b": {
     "linear_probe": {
@@ -62,26 +62,26 @@
   },
   "track_c": {
     "blackout_30pct": {
-      "mse": 0.6443904231816784,
-      "r2": 0.48523360257485787,
+      "mse": 0.5979038586971552,
+      "r2": 0.5223690416929885,
       "dead_channels": 6,
       "alpha": 10.0
     },
     "blackout_50pct": {
-      "mse": 0.6816457176336537,
-      "r2": 0.37979974779234515,
+      "mse": 0.6388944571150488,
+      "r2": 0.418697289242292,
       "dead_channels": 10,
       "alpha": 10.0
     }
   },
   "track_d": {
     "anomaly": {
-      "surprise_auroc": 0.4589080810546875,
-      "surprise_ap": 0.47153746127150953,
-      "regime_distance_auroc": 0.39508056640625,
-      "regime_distance_ap": 0.44583022373262793,
-      "total_auroc": 0.43072509765625,
-      "total_ap": 0.454284775769338,
+      "surprise_auroc": 0.4450225830078125,
+      "surprise_ap": 0.46931298275012523,
+      "regime_distance_auroc": 0.36883544921875,
+      "regime_distance_ap": 0.4363552292343229,
+      "total_auroc": 0.4112701416015625,
+      "total_ap": 0.45155411260202527,
       "graph_break_auroc": 0.98388671875,
       "graph_break_ap": 0.9828955784905702,
       "raw_corr_baseline_auroc": 0.8653411865234375,

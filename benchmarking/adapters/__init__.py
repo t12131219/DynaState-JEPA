@@ -8,7 +8,8 @@ from .base import SSLAdapter
 from .dynastate_adapter import (DynaStateAdapter, DynaStateV14Adapter, DynaStateV15Adapter,
                                 DynaStateV16Adapter, DynaStateV17Adapter, DynaStateV18Adapter,
                                 DynaStateV19Adapter, DynaStateV20Adapter, DynaStateV21Adapter,
-                                DynaStateV21RandomAdapter, DynaStateV22Adapter)
+                                DynaStateV21RandomAdapter, DynaStateV22Adapter,
+                                DynaStateV22RandomAdapter)
 from .shufflemtm_adapter import ShuffleMTMAdapter
 from .tfc_adapter import TFCAdapter
 from .timesiam_adapter import TimeSiamAdapter
@@ -27,6 +28,7 @@ ADAPTER_REGISTRY: Dict[str, Type[SSLAdapter]] = {
     "dynastate_v2_1": DynaStateV21Adapter,
     "dynastate_v2_1_random": DynaStateV21RandomAdapter,
     "dynastate_v2_2": DynaStateV22Adapter,
+    "dynastate_v2_2_random": DynaStateV22RandomAdapter,
     "ts2vec": TS2VecAdapter,
     "tfc": TFCAdapter,
     "shufflemtm": ShuffleMTMAdapter,
@@ -64,6 +66,7 @@ __all__ = [
     "DynaStateV21Adapter",
     "DynaStateV21RandomAdapter",
     "DynaStateV22Adapter",
+    "DynaStateV22RandomAdapter",
     "SSLAdapter",
     "ShuffleMTMAdapter",
     "TFCAdapter",

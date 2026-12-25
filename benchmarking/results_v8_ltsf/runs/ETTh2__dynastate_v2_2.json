@@ -16,11 +16,11 @@
     "trainable_params": 1047180
   },
   "track_a": {
-    "ood_var_r2": 0.16998998010545557,
-    "ood_var_raw_r2": -5.518530335900967,
+    "ood_var_r2": 0.16742655897451744,
+    "ood_var_raw_r2": -4.810469077593951,
     "hidden_channels_count": 2,
-    "global_effective_rank": 25.888614654541016,
-    "global_participation_ratio": 11.441089630126953
+    "global_effective_rank": 14.788989067077637,
+    "global_participation_ratio": 7.289143085479736
   },
   "track_b": {
     "linear_probe": {
@@ -62,14 +62,14 @@
   },
   "track_c": {
     "blackout_30pct": {
-      "mse": 0.6540015221035085,
-      "r2": 0.15120259632134053,
+      "mse": 0.7355760125928648,
+      "r2": 0.04533095322321256,
       "dead_channels": 2,
-      "alpha": 1000.0
+      "alpha": 100.0
     },
     "blackout_50pct": {
-      "mse": 0.6719356596021904,
-      "r2": 0.10144247389206042,
+      "mse": 0.6518118612331926,
+      "r2": 0.128353369630273,
       "dead_channels": 4,
       "alpha": 100.0
     }

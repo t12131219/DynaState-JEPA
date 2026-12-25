@@ -140,7 +140,7 @@ def extract_all(ckpt_dir: Path, out_dir: Path, device: torch.device) -> Dict[str
 
     for ds in ("synthetic", "weather"):
         result["spectra"][ds] = {}
-        for m in ("dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "tsjepa_random"):
+        for m in ("dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "tsjepa_random"):
             ckpt = ckpt_dir / f"{ds}__{m}.pt"
             if not ckpt.exists():
                 print(f"  [WARN] Missing checkpoint: {ckpt}", flush=True)
@@ -152,7 +152,7 @@ def extract_all(ckpt_dir: Path, out_dir: Path, device: torch.device) -> Dict[str
             if device.type == "cuda":
                 torch.cuda.empty_cache()
 
-    for m in ("dynastate_v2_1", "dynastate_v2_1_random"):
+    for m in ("dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_1_random"):
         ckpt = ckpt_dir / f"weather__{m}.pt"
         if ckpt.exists():
             print(f"  [EXTRACT WEATHER PHYSICS] {m}", flush=True)
@@ -191,9 +191,11 @@ def plot_fig5(data: Dict[str, Any], fig_dir: Path) -> None:
     # --- Panel A: Latent Singular Value Spectrum (Synthetic) ---
     ax1 = fig.add_subplot(gs[0, 0])
     spec = data["spectra"]["synthetic"]
+    flagship_m = "dynastate_v2_2" if "dynastate_v2_2" in spec else "dynastate_v2_1"
+    flagship_lbl = "DynaState v2.2 (Pretrained)" if flagship_m == "dynastate_v2_2" else "DynaState v2.1 (Pretrained)"
     style = {
-        "dynastate_v2_1": ("#0B559F", "-", 2.6, "DynaState v2.1 (Pretrained)"),
-        "dynastate_v2_1_random": ("#7F8C8D", "--", 1.8, "DynaState v2.1 (Rand.)"),
+        flagship_m: ("#0B559F", "-", 2.6, flagship_lbl),
+        "dynastate_v2_1_random": ("#7F8C8D", "--", 1.8, "DynaState (Rand.)"),
         "tsjepa": ("#D95F02", "-", 2.4, "TS-JEPA (Pretrained)"),
         "tsjepa_random": ("#E6A07C", "--", 1.8, "TS-JEPA (Rand.)"),
     }
@@ -216,7 +218,8 @@ def plot_fig5(data: Dict[str, Any], fig_dir: Path) -> None:
 
     # --- Panel B: Learned Physical Causal Lag-Graph G on Weather (Top-14 Core Physical Sensors) ---
     ax2 = fig.add_subplot(gs[0, 1])
-    phys = data["weather_physics"]["dynastate_v2_1"]
+    phys_key = "dynastate_v2_2" if "dynastate_v2_2" in data["weather_physics"] else "dynastate_v2_1"
+    phys = data["weather_physics"][phys_key]
     names = phys["sensor_names"]
     g_mat = np.array(phys["graph_G"], dtype=np.float64)
     # Show 14 most interpretable physical atmospheric variables (group thermal, moisture, wind, solar)

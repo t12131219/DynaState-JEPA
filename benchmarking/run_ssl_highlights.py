@@ -169,7 +169,7 @@ def run_low_label_ltsf(
     quick: bool,
 ) -> Dict[str, Any]:
     datasets = ["ETTh1"] if quick else ["ETTh1", "weather"]
-    models = ["dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm"]
+    models = ["dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm"]
     fracs = [0.10, 1.0] if quick else [0.05, 0.10, 0.20, 1.0]
     horizons = [96] if quick else [96, 336]
     context_len = int(cfg.get("context_len", 336))
@@ -226,7 +226,7 @@ def run_low_label_uea(
     datasets = ["EthanolConcentration"] if quick else [
         "EthanolConcentration", "FaceDetection", "SpokenArabicDigits", "UWaveGestureLibrary"
     ]
-    models = ["dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm"]
+    models = ["dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm"]
     fracs = [0.10, 1.0] if quick else [0.05, 0.10, 0.20, 1.0]
     tr_cfg = cls_cfg.get("training", {})
     steps = 5 if quick else int(tr_cfg.get("pretrain_steps", 800))
@@ -296,7 +296,7 @@ def run_cross_domain_transfer(
         [("weather", "ETTh1")] if quick
         else [("ETTh2", "ETTh1"), ("ETTh1", "ETTh2"), ("weather", "ETTh1"), ("electricity", "ETTh2")]
     )
-    models = ["dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm"]
+    models = ["dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm"]
     horizons = [96] if quick else [96, 336]
     context_len = int(cfg.get("context_len", 336))
     tr_cfg = cfg.get("training", {})
@@ -345,7 +345,7 @@ def run_multistep_rollout(
 ) -> Dict[str, Any]:
     """TS-JEPA Fig. 3 style autoregressive rollout cumulative MSE at K in {1, 2, 4, 8, 16} (step=24)."""
     datasets = ["synthetic"] if quick else ["synthetic", "weather", "ETTh1"]
-    models = ["dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm"]
+    models = ["dynastate_v2_2", "dynastate_v2_1", "dynastate_v2_1_random", "tsjepa", "shufflemtm"]
     step_h = 24
     max_k = 4 if quick else 16
     eval_ks = [1, 2, 4] if quick else [1, 2, 4, 8, 16]

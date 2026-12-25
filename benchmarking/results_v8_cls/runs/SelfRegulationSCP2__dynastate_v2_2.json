@@ -17,31 +17,31 @@
     "trainable_params": 1047820
   },
   "linear_probe": {
-    "accuracy": 0.49444444444444446,
-    "macro_precision": 0.4944382647385984,
-    "macro_recall": 0.49444444444444446,
-    "macro_f1": 0.4943039733259239,
-    "best_c": 1.0
+    "accuracy": 0.5388888888888889,
+    "macro_precision": 0.5388936905790838,
+    "macro_recall": 0.5388888888888889,
+    "macro_f1": 0.5388746566252045,
+    "best_c": 0.01
   },
   "linear_probe_equal_scale": {
-    "accuracy": 0.49444444444444446,
-    "macro_precision": 0.4944382647385984,
-    "macro_recall": 0.49444444444444446,
-    "macro_f1": 0.4943039733259239,
-    "best_c": 1.0
+    "accuracy": 0.5388888888888889,
+    "macro_precision": 0.5388936905790838,
+    "macro_recall": 0.5388888888888889,
+    "macro_f1": 0.5388746566252045,
+    "best_c": 0.01
   },
   "linear_probe_pure_neural": {
-    "accuracy": 0.45555555555555555,
-    "macro_precision": 0.45520159283225486,
-    "macro_recall": 0.45555555555555555,
-    "macro_f1": 0.454477981197427,
-    "best_c": 1.0
+    "accuracy": 0.5388888888888889,
+    "macro_precision": 0.5388936905790838,
+    "macro_recall": 0.5388888888888889,
+    "macro_f1": 0.5388746566252045,
+    "best_c": 0.01
   },
   "finetune": {
-    "accuracy": 0.5666666666666667,
-    "macro_precision": 0.5688424273329933,
-    "macro_recall": 0.5666666666666667,
-    "macro_f1": 0.5632155301144848
+    "accuracy": 0.5777777777777777,
+    "macro_precision": 0.5803161652218256,
+    "macro_recall": 0.5777777777777777,
+    "macro_f1": 0.5744151319064211
   },
   "elapsed_seconds": 150.2575972630002
 }

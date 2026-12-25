@@ -570,93 +570,17 @@ class DynaStateV21RandomAdapter(DynaStateV21Adapter):
 
 
 class DynaStateV22Adapter(DynaStateV21Adapter):
-    """v2.2 Flagship (Direction 1 + Direction 2):
-    - Direction 1 (MTSAD): 4th-order Butterworth HybridRevIN (preserves flat/DC anomaly levels
-      while staying 96-99.9% shift-invariant on continuous series), active stuck-sensor inclusion
-      in SparseLagGraphAttention, and 100% pure-JEPA dual-axis (temporal-block + cross-channel
-      leave-group-out) latent anomaly scoring.
-    - Direction 2 (UEA): Stage-1 mask-aware multi-scale LocalDWConvGate + permutation-invariant
-      pure-neural temporal max-pool, macro-state drift slope, and cross-channel dispersion readout.
+    """v2.2 Flagship (Direction 1 + Direction 2, lean 980-D readout):
+    - Direction 1 (MTSAD): 4th-order Butterworth HybridRevIN (gate_tau=0.07, preserves flat/DC
+      anomaly levels while staying >99.9% shift-invariant on continuous series), active stuck-sensor
+      inclusion in SparseLagGraphAttention, and 100% pure-JEPA dual-axis (temporal-block +
+      cross-channel leave-group-out) latent anomaly scoring.
+    - Direction 2 (UEA): Stage-1 mask-aware multi-scale LocalDWConvGate with zero extra readout
+      dimensions (inherits the exact lean 980-D permutation-invariant readout of v2.0/v2.1).
     """
 
     name = "dynastate_v2_2"
     default_v22_mode = True
-
-    def _format_v20_global_repr(self, rep, channels, *, normalize_neural_blocks: bool = False):
-        b = rep["z_fast"].size(0)
-        slots = rep["S_L3_slots"][:, -1].flatten(1).float()
-        global_slots = rep["S_global_slots"].flatten(1).float()
-        slow = rep["S_L3"].float()
-        early_s, mid_s, late_s = slow.tensor_split(3, dim=1)
-        if late_s.size(1) == 0:
-            mid_s, late_s = slow.mean(1, keepdim=True), mid_s
-        slow_pyramid = torch.cat(
-            (
-                early_s.mean(1),
-                mid_s.mean(1),
-                late_s.mean(1),
-                slow.amax(1),
-                slow.std(1, unbiased=False),
-                late_s.mean(1) - early_s.mean(1),
-            ),
-            dim=-1,
-        )
-
-        fast = rep["z_fast"][:, channels].float()
-        h1 = rep["h_L1"][:, channels].float()
-        stats = tuple(stat.float() for stat in rep["norm_stats"])
-        mu, sd = stats
-        if fast.size(1):
-            early_f, mid_f, late_f = fast.tensor_split(3, dim=2)
-            if late_f.size(2) == 0:
-                mid_f, late_f = fast.mean(2, keepdim=True), mid_f
-            fast_t_max = fast.amax(2)
-            fast_pyramid = torch.cat(
-                (
-                    early_f.mean(2).mean(1),
-                    mid_f.mean(2).mean(1),
-                    late_f.mean(2).mean(1),
-                    fast.std(2, unbiased=False).amax(1),
-                    fast_t_max.mean(1),
-                    fast_t_max.amax(1),
-                    fast.mean(2).std(1, unbiased=False),
-                ),
-                dim=-1,
-            )
-            h1_summary = torch.cat(
-                (
-                    h1.mean((1, 2)),
-                    h1.amax(2).mean(1),
-                    h1.mean(2).std(1, unbiased=False),
-                ),
-                dim=-1,
-            )
-            mu_v, log_sd_v = mu[..., channels], sd[..., channels].log()
-            scale_raw = torch.cat(
-                (
-                    mu_v.mean(-1),
-                    mu_v.std(-1, unbiased=False),
-                    log_sd_v.mean(-1),
-                    log_sd_v.std(-1, unbiased=False),
-                ),
-                dim=-1,
-            )
-            scale_summary = torch.asinh(scale_raw.clamp(-1e3, 1e3))
-        else:
-            fast_pyramid = fast.new_zeros((b, 7 * self.model.d_fast))
-            h1_summary = h1.new_zeros((b, 3 * self.model.d_model))
-            scale_summary = mu.new_zeros((b, 4))
-
-        neural = (slots, global_slots, slow_pyramid, fast_pyramid, h1_summary)
-        include_scale = bool(self.config.get("include_scale_summary", True))
-        if normalize_neural_blocks:
-            blocks = [F.layer_norm(blk, (blk.size(-1),)) for blk in neural]
-            if include_scale:
-                blocks.append(scale_summary)
-            return torch.cat(blocks, dim=-1), stats
-        if include_scale:
-            return torch.cat((*neural, scale_summary), dim=-1), stats
-        return torch.cat(neural, dim=-1), stats
 
     @torch.no_grad()
     def latent_anomaly_score(self, x: torch.Tensor) -> torch.Tensor:
@@ -711,3 +635,14 @@ class DynaStateV22Adapter(DynaStateV21Adapter):
 
         err_full = err_patch.transpose(1, 2).repeat_interleave(self.model.patch_len, dim=1)
         return torch.nan_to_num(err_full, nan=0.0, posinf=1e4, neginf=0.0)
+
+
+class DynaStateV22RandomAdapter(DynaStateV22Adapter):
+    """Same-backbone Random Init (w/o JEPA pretraining) control for DynaState-JEPA v2.2."""
+
+    name = "dynastate_v2_2_random"
+
+    def __init__(self, num_channels: int, context_len: int = 336, config=None, seed: int = 42) -> None:
+        cfg = dict(config or {})
+        cfg["random_init"] = True
+        super().__init__(num_channels=num_channels, context_len=context_len, config=cfg, seed=seed)
