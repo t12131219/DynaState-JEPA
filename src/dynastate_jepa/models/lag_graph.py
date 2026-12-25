@@ -16,7 +16,8 @@ class SparseLagGraphAttention(nn.Module):
     def __init__(self, d_model, seq_len, top_k=4, lag_window=3, loo_mask=True,
                  lag_rank=8, causal_lag: bool = True, use_innovation: bool = True,
                  fast_spectra: bool = False, patch_len: int | None = None,
-                 dual_band_spectra: bool = False, tri_region_moe: bool = False):
+                 dual_band_spectra: bool = False, tri_region_moe: bool = False,
+                 keep_active_constants: bool = False):
         super().__init__()
         self.top_k, self.lag_window, self.loo_mask = top_k, lag_window, loo_mask
         self.causal_lag = causal_lag or tri_region_moe
@@ -24,6 +25,7 @@ class SparseLagGraphAttention(nn.Module):
         self.fast_spectra = fast_spectra
         self.dual_band_spectra = dual_band_spectra or tri_region_moe
         self.tri_region_moe = tri_region_moe
+        self.keep_active_constants = keep_active_constants
         self.last_moe_loss = None
         dual_band_spectra = self.dual_band_spectra
         self.patch_len = patch_len
@@ -149,7 +151,11 @@ class SparseLagGraphAttention(nn.Module):
         offset = raw.float().gather(1, first)
         centered = (raw.float() - offset).masked_fill(~sample_visible, 0)
         variance = sums(centered.square()) / count - (sums(centered) / count).square()
-        variable = (variance >= 1e-12) & source_visible
+        if self.keep_active_constants:
+            abs_mean = (sums(raw.float().masked_fill(~sample_visible, 0)) / count).abs()
+            variable = ((variance >= 1e-12) | (abs_mean >= 0.25)) & source_visible
+        else:
+            variable = (variance >= 1e-12) & source_visible
         return torch.where(variable.any(-1, keepdim=True), variable, source_visible)
 
     @torch.no_grad()

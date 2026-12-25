@@ -50,6 +50,7 @@ MODEL_DISPLAY_NAMES = {
     "dynastate_v2_0": "DynaState-JEPA v2.0",
     "dynastate_v2_1": "DynaState-JEPA v2.1 (Ours)",
     "dynastate_v2_1_random": "DynaState v2.1 (Random Init)",
+    "dynastate_v2_2": "DynaState-JEPA v2.2 (Ours)",
     "ts2vec": "TS2Vec",
     "tfc": "TF-C",
     "shufflemtm": "ShuffleMTM",

@@ -8,10 +8,12 @@ from torch.nn import functional as F
 
 
 class RevIN(nn.Module):
-    def __init__(self, eps=1e-5, scale_floor=0.0):
+    def __init__(self, eps=1e-5, scale_floor=0.0, gate_tau=0.0, flat_floor=0.5):
         super().__init__()
         self.eps = eps
         self.scale_floor = float(scale_floor)
+        self.gate_tau = float(gate_tau)
+        self.flat_floor = float(flat_floor)
 
     def forward(self, x, visible=None):
         if visible is None:
@@ -19,6 +21,22 @@ class RevIN(nn.Module):
         count = visible.sum(1, keepdim=True).clamp_min(1)
         mean = x.masked_fill(~visible, 0).sum(1, keepdim=True) / count
         variance = (x - mean).masked_fill(~visible, 0).square().sum(1, keepdim=True) / count
+        if self.gate_tau > 0.0:
+            # 4th-order Butterworth variance gate (DynaState v2.2):
+            # preserves absolute DC level on flat/binary/quasi-stationary channels (g -> 0)
+            # while maintaining full shift-invariant RevIN on continuous dynamic series (g -> 1).
+            var2 = variance.square()
+            tau4 = self.gate_tau ** 4
+            gate = var2 / (var2 + tau4)
+            eff_mean = gate * mean
+            eff_eps = (
+                self.eps
+                + self.scale_floor * self.scale_floor
+                + (1.0 - gate) * (self.flat_floor * self.flat_floor)
+            )
+            scale = torch.where(visible.any(1, keepdim=True), (variance + eff_eps).sqrt(), 1.)
+            eff_mean, scale = eff_mean.detach(), scale.detach()
+            return ((x - eff_mean) / scale).masked_fill(~visible, 0), (eff_mean, scale)
         eff_eps = self.eps + self.scale_floor * self.scale_floor
         scale = torch.where(visible.any(1, keepdim=True), (variance + eff_eps).sqrt(), 1.)
         mean, scale = mean.detach(), scale.detach()
@@ -360,3 +378,32 @@ class HyperspherePrototypeHead(nn.Module):
             states = F.normalize(states.float(), dim=-1)
             prototypes = F.normalize(self.prototypes.float(), dim=-1)
             return (states @ prototypes.T) / self.tau
+
+
+class LocalDWConvGate(nn.Module):
+    """Mask-aware multi-scale depthwise-separable local transition gate (DynaState v2.2).
+
+    Injects local convolutional inductive bias along the patch axis (k=3, k=5) with strict
+    mask isolation (zero leakage from hidden patches) and zero-initialized residual scale.
+    """
+
+    def __init__(self, d_model: int):
+        super().__init__()
+        self.norm_in = nn.LayerNorm(d_model)
+        self.dw3 = nn.Conv1d(d_model, d_model, kernel_size=3, padding=1, groups=d_model)
+        self.dw5 = nn.Conv1d(d_model, d_model, kernel_size=5, padding=2, groups=d_model)
+        self.pw = nn.Linear(2 * d_model, d_model)
+        self.norm_out = nn.LayerNorm(d_model)
+        self.res_scale = nn.Parameter(torch.zeros(1, 1, d_model))
+
+    def forward(self, x: torch.Tensor, visible: torch.Tensor | None = None) -> torch.Tensor:
+        # x: [N, P, D], visible: [N, P] bool
+        h = self.norm_in(x)
+        if visible is not None:
+            h = h.masked_fill(~visible[..., None], 0.0)
+        ht = h.transpose(1, 2)  # [N, D, P]
+        local = torch.cat((F.gelu(self.dw3(ht)), F.gelu(self.dw5(ht))), dim=1).transpose(1, 2)
+        out = self.norm_out(self.pw(local))
+        if visible is not None:
+            out = out.masked_fill(~visible[..., None], 0.0)
+        return x + torch.tanh(self.res_scale).to(x.dtype) * out

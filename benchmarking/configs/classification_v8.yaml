@@ -17,6 +17,7 @@ datasets:
   - UWaveGestureLibrary
 
 ssl_models:
+  - dynastate_v2_2
   - dynastate_v2_1
   - dynastate_v2_1_random
   - dynastate_v2_0
@@ -35,6 +36,21 @@ training:
   lr: 0.001
 
 model_configs:
+  dynastate_v2_2:
+    n_slots: 4
+    patch_len: auto
+    d_model: 128
+    d_slow: 48
+    d_fast: 80
+    d_pred: 64
+    n_heads: 4
+    top_k: 4
+    lag_window: 3
+    causal_lag: true
+    sig_weight: 0.05
+    max_train_channels: 64
+    ema_start: 0.985
+    ema_end: 0.999
   dynastate_v2_1:
     n_slots: 4
     patch_len: auto

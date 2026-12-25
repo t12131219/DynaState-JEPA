@@ -12,8 +12,9 @@ from ..losses.objectives import MaskGenerator, compute_mvp_loss
 from ..losses.sigreg import SIGRegLoss
 from .lag_graph import SparseLagGraphAttention
 from .layers import (AttentivePMA, CausalMicroTCN, HyperspherePrototypeHead, LatentSLS,
-                     LegacyAttentivePMA, MaskedSTARCore, MovingAvgDecomp, MultiScaledScalarEncoder,
-                     MultiScaleDilatedTCN, RevIN, SpectralPeriodicResidual, TemporalBlock)
+                     LegacyAttentivePMA, LocalDWConvGate, MaskedSTARCore, MovingAvgDecomp,
+                     MultiScaledScalarEncoder, MultiScaleDilatedTCN, RevIN,
+                     SpectralPeriodicResidual, TemporalBlock)
 from .predictor import DeltaTAdaLNPredictor
 
 
@@ -67,16 +68,19 @@ class Encoder(nn.Module):
                  use_freq_residual: bool = False, v15_mode: bool = False,
                  v16_mode: bool = False, v17_mode: bool = False,
                  v18_mode: bool = False, v19_mode: bool = False,
-                 v20_mode: bool = False, v21_mode: bool = False,
+                 v20_mode: bool = False, v21_mode: bool = False, v22_mode: bool = False,
                  use_state_gate: bool = True,
-                 use_spectral_residual: bool = True):
+                 use_spectral_residual: bool = True,
+                 use_local_conv: bool = True,
+                 revin_gate_tau: float | None = None):
         super().__init__()
         if not isinstance(n_slots, int) or n_slots < 1:
             raise ValueError("n_slots must be a positive integer")
         if legacy_pma and n_slots != 1:
             raise ValueError("The legacy PMA exports one state slot")
         self.patch_len, self.d_slow = patch_len, d_slow
-        self.v21_mode = v21_mode
+        self.v22_mode = v22_mode
+        self.v21_mode = v21_mode = v21_mode or v22_mode
         self.v20_mode = v20_mode = v20_mode or v21_mode
         self.v19_mode = v19_mode
         self.v18_mode = v18_mode = v18_mode or v19_mode
@@ -84,7 +88,8 @@ class Encoder(nn.Module):
         v16_mode = v16_mode or v17_mode or v20_mode
         self.use_freq_residual = use_freq_residual or v15_mode or v16_mode
         self.v15_mode, self.v16_mode = v15_mode, v16_mode
-        self.revin = RevIN(scale_floor=0.05 if v20_mode else 0.0)
+        gate_tau = (0.07 if revin_gate_tau is None else float(revin_gate_tau)) if v22_mode else 0.0
+        self.revin = RevIN(scale_floor=0.05 if v20_mode else 0.0, gate_tau=gate_tau, flat_floor=0.50)
         self.decomp = MovingAvgDecomp()
         self.tokenizer = MultiScaleDilatedTCN(d_model, patch_len)
         self.raw_patch_proj = nn.Linear(patch_len, d_model) if self.use_freq_residual else None
@@ -100,6 +105,7 @@ class Encoder(nn.Module):
             for block in self.stage1:
                 block.out = nn.Sequential(block.out, nn.Dropout(0.1))
                 block.ff.insert(3, nn.Dropout(0.1))
+        self.local_conv_gate = LocalDWConvGate(d_model) if (v22_mode and use_local_conv) else None
         self.freq_residual = (
             SpectralPeriodicResidual(d_model, seq_len // patch_len, ac_mean_fill=v15_mode or v16_mode)
             if (self.use_freq_residual and use_spectral_residual) else None
@@ -108,7 +114,8 @@ class Encoder(nn.Module):
             SparseLagGraphAttention(d_model, seq_len, top_k, lag_window, use_loo_mask,
                                     causal_lag=causal_lag, use_innovation=use_innovation,
                                     fast_spectra=v15_mode, patch_len=patch_len,
-                                    dual_band_spectra=v16_mode, tri_region_moe=v17_mode)
+                                    dual_band_spectra=v16_mode, tri_region_moe=v17_mode,
+                                    keep_active_constants=v22_mode)
             for _ in range(2)) if use_lag_graph else nn.ModuleList()
         cross_init = -2.0 if v16_mode else (1.0 if v15_mode else 0.0)
         self.cross_mix_gate = (
@@ -189,6 +196,8 @@ class Encoder(nn.Module):
         vis_flat = visible.flatten(0, 1)
         for block in self.stage1:
             h = block(h, vis_flat)
+        if self.local_conv_gate is not None:
+            h = self.local_conv_gate(h, vis_flat)
         if self.freq_residual is not None:
             h = self.freq_residual(h, vis_flat)
         h1 = h.reshape_as(tokens)
@@ -312,9 +321,10 @@ class DynaStateJEPA(nn.Module):
                  use_freq_residual: bool = False, v15_mode: bool = False,
                  slot_ortho_weight: float = 0.0, v16_mode: bool = False, v17_mode: bool = False,
                  v18_mode: bool = False, v19_mode: bool = False, v20_mode: bool = False,
-                 v21_mode: bool = False,
+                 v21_mode: bool = False, v22_mode: bool = False,
                  use_state_gate: bool = True, use_spectral_residual: bool = True,
-                 use_koopman_disp: bool = True):
+                 use_koopman_disp: bool = True, use_local_conv: bool = True,
+                 revin_gate_tau: float | None = None):
         super().__init__()
         if (min(seq_len, patch_len, d_model, d_pred, n_heads, d_slow, d_fast, top_k) < 1
                 or seq_len % patch_len or seq_len // patch_len < 2 or lag_window < 0
@@ -324,7 +334,8 @@ class DynaStateJEPA(nn.Module):
         self.seq_len, self.patch_len = seq_len, patch_len
         self.d_model, self.d_slow, self.d_fast = d_model, d_slow, d_fast
         self.n_slots, self.legacy_pma = n_slots, legacy_pma
-        self.v21_mode = v21_mode
+        self.v22_mode = v22_mode
+        self.v21_mode = v21_mode = v21_mode or v22_mode
         self.v20_mode = v20_mode = v20_mode or v21_mode
         self.v19_mode = v19_mode
         self.v18_mode = v18_mode = v18_mode or v19_mode
@@ -349,8 +360,11 @@ class DynaStateJEPA(nn.Module):
                                use_freq_residual=self.use_freq_residual, v15_mode=v15_mode,
                                v16_mode=v16_mode, v17_mode=v17_mode, v18_mode=v18_mode,
                                v19_mode=v19_mode, v20_mode=v20_mode, v21_mode=v21_mode,
+                               v22_mode=v22_mode,
                                use_state_gate=use_state_gate,
-                               use_spectral_residual=use_spectral_residual)
+                               use_spectral_residual=use_spectral_residual,
+                               use_local_conv=use_local_conv,
+                               revin_gate_tau=revin_gate_tau)
         if v18_mode:
             self.idempotent_loss = LatentIdempotentLoss()
         self.target_encoder = copy.deepcopy(self.encoder).requires_grad_(False).eval()
